@@ -100,6 +100,9 @@ export function QoderCampaigns(props: QoderCampaignsProps): ReactElement {
   const language = hostLanguage(t)
   const controller = useRef<AbortController | null>(null)
   const [state, setState] = useState<CampaignsState>({ feed: null, error: undefined, noCredential: false, loading: true })
+  // 活动默认收成一行摘要；点开才展开瓦片。读不到/没有凭据时保留一句短提示，
+  // 详细原因仍在展开区，不能因为折叠就把失败说成「没有活动」。
+  const [open, setOpen] = useState(false)
 
   useEffect(() => {
     controller.current?.abort()
@@ -141,70 +144,97 @@ export function QoderCampaigns(props: QoderCampaignsProps): ReactElement {
 
   const { feed, error, noCredential, loading } = state
   const campaigns = feed?.campaigns ?? []
+  const claimable = campaigns.filter(campaign =>
+    campaign.actionType === 'CLAIM_BENEFIT' && campaign.claimStatus === 'CLAIMABLE').length
+  const summary = loading && campaigns.length === 0
+    ? t('row.campaignsLoading')
+    : error !== undefined
+      ? t('row.campaignsUnavailableShort')
+      : noCredential
+        ? t('row.campaignsNoCredentialShort')
+        : claimable > 0
+          ? t('row.campaignsClaimableCount', { count: String(claimable) })
+          : campaigns.length > 0
+            ? t('row.campaignsCount', { count: String(campaigns.length) })
+            : null
 
   return (
-    <div className="dsm-qoder-campaigns">
-      <p className="dsm-qoder-campaigns-title">{t('row.campaignsTitle')}</p>
+    <div className={`dsm-qoder-campaigns${open ? ' dsm-qoder-campaigns-open' : ''}`}>
+      <div className="dsm-qoder-campaigns-head">
+        <button
+          type="button"
+          className="dsm-qoder-campaigns-toggle"
+          aria-expanded={open}
+          aria-label={`${t(open ? 'row.collapse' : 'row.expand')}: ${t('row.campaignsTitle')}`}
+          onClick={() => { setOpen(value => !value) }}
+        >
+          <span className="dsm-qoder-campaigns-title">{t('row.campaignsTitle')}</span>
+          {summary === null ? null : <span className="dsm-qoder-campaigns-summary">{summary}</span>}
+          <span className="dsm-qoder-chevron" aria-hidden="true" />
+        </button>
+      </div>
 
-      {error !== undefined ? (
-        <p className="dsm-qoder-campaigns-error" role="alert">
-          {t('row.campaignsError', { message: error })}
-        </p>
-      ) : null}
+      <div className="dsm-qoder-campaigns-body" hidden={!open}>
+        {error !== undefined ? (
+          <p className="dsm-qoder-campaigns-error" role="alert">
+            {t('row.campaignsError', { message: error })}
+          </p>
+        ) : null}
 
-      {/* issue #47：无凭据时给出可执行的下一步，而不是让用户对着一个错误码猜。 */}
-      {noCredential ? (
-        <p className="dsm-qoder-campaigns-hint">{t('row.campaignsNoCredential')}</p>
-      ) : null}
+        {/* issue #47：无凭据时给出可执行的下一步，而不是让用户对着一个错误码猜。 */}
+        {noCredential ? (
+          <p className="dsm-qoder-campaigns-hint">{t('row.campaignsNoCredential')}</p>
+        ) : null}
 
-      {error === undefined && loading && campaigns.length === 0 ? (
-        <p className="dsm-qoder-campaigns-empty">{t('row.campaignsLoading')}</p>
-      ) : null}
+        {error === undefined && loading && campaigns.length === 0 ? (
+          <p className="dsm-qoder-campaigns-empty">{t('row.campaignsLoading')}</p>
+        ) : null}
 
-      {error === undefined && !loading && campaigns.length === 0 ? (
-        <p className="dsm-qoder-campaigns-empty">{t('row.campaignsEmpty')}</p>
-      ) : null}
+        {error === undefined && !loading && campaigns.length === 0 ? (
+          <p className="dsm-qoder-campaigns-empty">{t('row.campaignsEmpty')}</p>
+        ) : null}
 
-      {/* 活动按**瓦片**排，而不是一行一条压到底：正文这一栏有 ~580px 宽，而原来
-          每条活动只用到最左边那 200px，右侧整片空白，三条活动就要吃掉近 300px
-          高度。现在每条是一个等高的小卡片，`auto-fill` 让它跟着栏宽自动排两列
-          （窄屏退回一列）。高度也不再随描述行数变化——描述限两行、页脚贴底，
-          所以几行文字的多条活动在视觉上是同一排格子，而不是参差不齐的一列。 */}
-      <div className="dsm-qoder-campaigns-grid">
-        {campaigns.map(campaign => {
-          const row = rowOf(campaign, feed ?? { campaigns: [] }, language, t)
-          const claimKey = campaign.actionType === 'CLAIM_BENEFIT' ? claimKeyOf(campaign.claimStatus) : undefined
-          const status = claimKey === undefined ? undefined : t(CLAIM_KEYS[claimKey])
-          return (
-            <div className="dsm-qoder-campaign-row" key={row.key}>
-              <div className="dsm-qoder-campaign-row-head">
-                <span className="dsm-qoder-campaign-row-title">{row.title}</span>
-                {/* 额度是这类活动唯一能被量化的事实，所以它是标题行里的强调项，
-                    而不是跟在状态后面的第三个灰字标签。 */}
-                {row.amount !== undefined ? (
-                  <span className="dsm-qoder-campaign-row-amount">+{row.amount} Credits</span>
+        {/* 活动按**瓦片**排，而不是一行一条压到底：正文这一栏有 ~580px 宽，而原来
+            每条活动只用到最左边那 200px，右侧整片空白，三条活动就要吃掉近 300px
+            高度。现在每条是一个等高的小卡片，`auto-fill` 让它跟着栏宽自动排两列
+            （窄屏退回一列）。高度也不再随描述行数变化——描述限两行、页脚贴底，
+            所以几行文字的多条活动在视觉上是同一排格子，而不是参差不齐的一列。 */}
+        <div className="dsm-qoder-campaigns-grid">
+          {campaigns.map(campaign => {
+            const row = rowOf(campaign, feed ?? { campaigns: [] }, language, t)
+            const claimKey = campaign.actionType === 'CLAIM_BENEFIT' ? claimKeyOf(campaign.claimStatus) : undefined
+            const status = claimKey === undefined ? undefined : t(CLAIM_KEYS[claimKey])
+            return (
+              <div className="dsm-qoder-campaign-row" key={row.key}>
+                <div className="dsm-qoder-campaign-row-head">
+                  <span className="dsm-qoder-campaign-row-title">{row.title}</span>
+                  {/* 额度是这类活动唯一能被量化的事实，所以它是标题行里的强调项，
+                      而不是跟在状态后面的第三个灰字标签。 */}
+                  {row.amount !== undefined ? (
+                    <span className="dsm-qoder-campaign-row-amount">+{row.amount} Credits</span>
+                  ) : null}
+                </div>
+                {row.description !== undefined && row.description !== '' ? (
+                  <p className="dsm-qoder-campaign-row-desc" title={row.description}>{row.description}</p>
                 ) : null}
+                {/* 页脚贴底（`margin-top:auto`）：状态与出口是每条活动的「结论」，
+                    它们必须落在同一条基线上，否则两列的瓦片会像没对齐的表格。 */}
+                <div className="dsm-qoder-campaign-row-foot">
+                  {status !== undefined ? (
+                    <span className={`dsm-qoder-campaign-row-status dsm-qoder-campaign-row-status-${row.claimStatus?.toLowerCase() ?? 'unknown'}`}>
+                      {status}
+                    </span>
+                  ) : <span />}
+                  {row.detailUrl !== undefined ? (
+                    <a className="dsm-qoder-campaign-row-link" href={row.detailUrl} target="_blank" rel="noreferrer">
+                      {t('row.campaignDetails')}
+                    </a>
+                  ) : null}
+                </div>
               </div>
-              {row.description !== undefined && row.description !== '' ? (
-                <p className="dsm-qoder-campaign-row-desc" title={row.description}>{row.description}</p>
-              ) : null}
-              {/* 页脚贴底（`margin-top:auto`）：状态与出口是每条活动的「结论」，
-                  它们必须落在同一条基线上，否则两列的瓦片会像没对齐的表格。 */}
-              <div className="dsm-qoder-campaign-row-foot">
-                {status !== undefined ? (
-                  <span className={`dsm-qoder-campaign-row-status dsm-qoder-campaign-row-status-${row.claimStatus?.toLowerCase() ?? 'unknown'}`}>
-                    {status}
-                  </span>
-                ) : <span />}
-                {row.detailUrl !== undefined ? (
-                  <a className="dsm-qoder-campaign-row-link" href={row.detailUrl} target="_blank" rel="noreferrer">
-                    {t('row.campaignDetails')}
-                  </a>
-                ) : null}
-              </div>
-            </div>
-          )
-        })}
+            )
+          })}
+        </div>
       </div>
     </div>
   )

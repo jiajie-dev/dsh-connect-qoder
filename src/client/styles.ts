@@ -926,6 +926,125 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-campaign-row-status-claimed{background:var(--dsw-alias-bg-layer-2,#25262b);color:var(--dsw-alias-label-tertiary,#9aa0a8);border:1px solid var(--dsw-alias-border-l2,#36373b)}
 .dsm-qoder-campaign-row-link{font-size:12px;line-height:18px;color:var(--dsw-alias-brand-primary,#5686fe);text-decoration:none;white-space:nowrap;flex:none;margin-left:auto}
 .dsm-qoder-campaign-row-link:hover{text-decoration:underline}
+/* ── Quiet Console：现代简约皮肤（后置覆盖，不改既有规则的结构契约） ──
+   目标是把视觉层级收到「一层卡片 + 细分隔线 + 一个薄荷绿强调色」。
+   旧规则仍在上面保留：结构/间距测试按首次出现的规则断言，浏览器按层叠吃这里。 */
+.dsm-qoder-section,.dsm-qoder-page,.dsm-plugin-card{
+  --dsm-qoder-accent:var(--dsw-alias-state-success-primary,#22a06b);
+  --dsm-qoder-accent-soft:color-mix(in srgb,var(--dsm-qoder-accent) 14%,transparent);
+  --dsm-qoder-surface:var(--dsw-alias-bg-layer-2,#24262c);
+  --dsm-qoder-line:var(--dsw-alias-border-l1,#2c2d31);
+}
+.dsm-qoder-section{gap:8px}
+.dsm-qoder-section-heading{font-size:20px;font-weight:600;line-height:28px;letter-spacing:-.02em}
+.dsm-qoder-section-intro{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary,#9aa0a8)}
+.dsm-qoder-section-body .dsm-qoder-usage{padding-top:4px;gap:6px}
+.dsm-qoder-chevron{position:relative;display:inline-block;inline-size:14px;block-size:14px;flex:none;color:var(--dsw-alias-label-tertiary,#9aa0a8);transition:transform .18s ease}
+.dsm-qoder-chevron::before{content:"";position:absolute;left:4px;top:3px;inline-size:5px;block-size:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg)}
+[aria-expanded="true"] > .dsm-qoder-chevron{transform:rotate(180deg)}
+/* 作用域切换：一整块厚重的双卡改成克制的分段胶囊。 */
+.dsm-qoder-tabs{display:inline-flex;align-self:flex-start;width:auto;max-width:100%;padding:3px;gap:2px;border:1px solid var(--dsm-qoder-line);border-radius:10px;background:var(--dsm-qoder-surface)}
+.dsm-qoder-tab-cell{min-height:30px;padding:0 7px;gap:5px;border:0;border-radius:8px;background:transparent}
+.dsm-qoder-tab-cell:hover{background:rgba(127,127,127,.08)}
+.dsm-qoder-tab-cell-active{background:var(--dsm-qoder-accent-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dsm-qoder-accent) 32%,transparent)}
+.dsm-qoder-tab{font-size:12px;font-weight:500;line-height:18px;color:var(--dsw-alias-label-secondary,#b6bcc6)}
+.dsm-qoder-tab-active{font-weight:600;color:var(--dsw-alias-label-primary,#e6e6e6)}
+.dsm-qoder-tab-dot{width:6px;height:6px;margin-right:5px}
+.dsm-qoder-tab-switch{padding-left:7px;margin-left:1px;border-left:0}
+.dsm-qoder-tab-switch input{inline-size:14px;block-size:14px;accent-color:var(--dsm-qoder-accent)}
+/* 活动：默认一条摘要，展开才出瓦片。 */
+.dsm-qoder-campaigns{gap:0;margin-top:0;padding:0;border:1px solid var(--dsm-qoder-line);border-radius:10px;background:var(--dsm-qoder-surface)}
+.dsm-qoder-campaigns-toggle{appearance:none;display:flex;align-items:center;gap:8px;width:100%;padding:8px 12px;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.dsm-qoder-campaigns-toggle:hover{background:rgba(127,127,127,.06)}
+.dsm-qoder-campaigns-title{margin:0;font-size:12px;font-weight:600;line-height:18px;color:var(--dsw-alias-label-secondary,#b6bcc6)}
+.dsm-qoder-campaigns-summary{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary,#9aa0a8)}
+.dsm-qoder-campaigns-toggle .dsm-qoder-chevron{margin-left:auto}
+.dsm-qoder-campaigns-body{display:flex;flex-direction:column;gap:10px;margin:0 12px;padding:10px 0 12px;border-top:1px solid var(--dsm-qoder-line)}
+.dsm-qoder-campaigns-body[hidden]{display:none}
+/* 账号池：一层卡片、平面底色、一个强调色。 */
+.dsm-qoder-pool{gap:10px;padding:10px 0 2px;border-top:1px solid var(--dsm-qoder-line)}
+.dsm-qoder-pool-head{gap:8px;padding:0 2px}
+.dsm-qoder-pool-title{font-size:13px;font-weight:600;letter-spacing:.01em;color:var(--dsw-alias-label-secondary,#b6bcc6)}
+.dsm-qoder-pool-current-badge{background:var(--dsm-qoder-accent-soft);color:var(--dsm-qoder-accent);font-weight:600}
+.dsm-qoder-pool-modebar{gap:6px;padding:10px 12px;border:1px solid var(--dsm-qoder-line);border-radius:12px;background:var(--dsm-qoder-surface);background-image:none}
+.dsm-qoder-pool-modebar-row{gap:8px}
+.dsm-qoder-pool-modebar-label{font-size:12px;font-weight:500}
+.dsm-qoder-pool-modebar-state{padding:0 7px;font-size:11px;line-height:17px;color:var(--dsm-qoder-accent);background:var(--dsm-qoder-accent-soft);border:0}
+.dsm-qoder-pool-modebar > .dsm-qoder-pool-note,.dsm-qoder-pool-members-head .dsm-qoder-pool-note{position:absolute;inline-size:1px;block-size:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.dsm-qoder-pool-auto-checkin{padding-top:6px;border-top:1px solid var(--dsm-qoder-line)}
+.dsm-qoder-pool-auto-checkin-status{font-size:11px}
+.dsm-qoder-pool-note{font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary,#9aa0a8)}
+.dsm-qoder-pool .sw{width:32px;height:18px}
+.dsm-qoder-pool .sw-track::after{top:2px;left:2px;width:14px;height:14px}
+.dsm-qoder-pool .sw input:checked+.sw-track{background:var(--dsm-qoder-accent)}
+.dsm-qoder-pool .sw input:checked+.sw-track::after{transform:translateX(14px)}
+.dsm-qoder-pool-members{border:1px solid var(--dsm-qoder-line);border-radius:12px;background:var(--dsm-qoder-surface)}
+.dsm-qoder-pool-members-head{align-items:center;gap:8px;padding:10px 12px 8px}
+.dsm-qoder-pool-members-title{margin:0;font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary,#b6bcc6)}
+.dsm-qoder-pool-members-actions{gap:6px}
+.dsm-qoder-pool-small-btn{padding:2px 8px;font-size:11px}
+.dsm-qoder-pool-actions{padding:0 12px 8px}
+.dsm-qoder-pool-table{background:transparent;border-top:1px solid var(--dsm-qoder-line)}
+.dsm-qoder-pool-row{gap:6px 10px;padding:8px 12px;font-size:12px;transition:background .15s ease}
+.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head):hover{background:rgba(127,127,127,.055)}
+.dsm-qoder-pool-row-current{background:var(--dsm-qoder-accent-soft);box-shadow:inset 2px 0 0 var(--dsm-qoder-accent)}
+.dsm-qoder-pool-row-current:hover{background:color-mix(in srgb,var(--dsm-qoder-accent) 18%,transparent)!important}
+.dsm-qoder-pool-account{gap:8px}
+.dsm-qoder-pool-account-line{gap:5px}
+.dsm-qoder-pool-account-name b{font-size:12.5px;font-weight:600}
+.dsm-qoder-pool-credits{font-size:12px;color:var(--dsw-alias-label-tertiary,#9aa0a8)}
+.dsm-qoder-pool-credits b{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.dsm-qoder-pool-excluded{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:16px;color:color-mix(in srgb,var(--dsw-alias-state-warn-primary,#f59e0b) 76%,var(--dsw-alias-label-tertiary,#9aa0a8))}
+.dsm-qoder-pool-row-toggle{appearance:none;display:inline-flex;align-items:center;justify-content:center;inline-size:24px;block-size:24px;margin:0;padding:0;flex:none;border:0;border-radius:6px;background:transparent;cursor:pointer}
+.dsm-qoder-pool-row-toggle:hover{background:rgba(127,127,127,.12)}
+.dsm-qoder-pool-row-toggle:focus-visible{outline:2px solid var(--dsm-qoder-accent);outline-offset:1px}
+/* 默认折叠：只显示账号/积分/折叠按钮；展开后才恢复原有完整行。 */
+.dsm-qoder-pool-table:not(.dsm-qoder-pool-table-open) .dsm-qoder-pool-row-head{display:none}
+.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head):not(.dsm-qoder-pool-row-open){display:flex;flex-wrap:nowrap;align-items:center;min-height:42px;padding:6px 10px 6px 12px}
+.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head):not(.dsm-qoder-pool-row-open) > .dsm-qoder-pool-account{flex:1 1 auto;width:100%}
+.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head):not(.dsm-qoder-pool-row-open) > .dsm-qoder-pool-probe,
+.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head):not(.dsm-qoder-pool-row-open) > .dsm-qoder-pool-checkin,
+.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head):not(.dsm-qoder-pool-row-open) > .dsm-qoder-pool-row-actions{display:none}
+.dsm-qoder-pool-row-open .dsm-qoder-pool-excluded{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:17px}
+.dsm-qoder-pool-row-open{padding-top:10px;padding-bottom:10px}
+/* 低频工具与设置：从整块长表单收成折叠入口。 */
+.dsm-qoder-pool-tools{gap:6px;justify-content:flex-start;padding:0;border:0;border-radius:0;background:transparent}
+.dsm-qoder-pool-tools .dsm-qoder-bar-actions{gap:6px}
+.dsm-qoder-pool-tools .dsm-btn{padding:4px 10px;font-size:12px}
+.dsm-qoder-pool-tools > .dsm-qoder-bar:first-of-type > .dsm-qoder-bar-actions > .dsm-btn-outline{background:var(--dsm-qoder-accent);border-color:transparent;color:#07130f;font-weight:600}
+.dsm-qoder-pool-advanced-toggle{appearance:none;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:8px 10px;border:1px solid var(--dsm-qoder-line);border-radius:10px;background:var(--dsm-qoder-surface);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:border-color .15s ease}
+.dsm-qoder-pool-advanced-toggle:hover{border-color:var(--dsw-alias-label-dimmed,#777)}
+.dsm-qoder-pool-advanced-copy{display:flex;flex-direction:column;gap:1px;min-width:0}
+.dsm-qoder-pool-advanced-copy b{font-size:12px;font-weight:500;color:var(--dsw-alias-label-primary,#e6e6e6)}
+.dsm-qoder-pool-advanced-copy span{font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary,#9aa0a8)}
+.dsm-qoder-pool-advanced-toggle[aria-expanded="true"]{border-radius:10px 10px 0 0;border-bottom-color:transparent}
+.dsm-qoder-pool-settings-wrap > .dsm-qoder-pool-settings{display:none}
+.dsm-qoder-pool-settings-wrap > .dsm-qoder-pool-settings-open{display:flex;padding:0 10px;border:1px solid var(--dsm-qoder-line);border-top:0;border-radius:0 0 10px 10px;background:var(--dsm-qoder-surface)}
+.dsm-qoder-pool-set{padding:10px 0;gap:12px}
+.dsm-qoder-pool-set-copy b{font-size:12px;font-weight:500}
+.dsm-qoder-pool-set-copy span{font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary,#9aa0a8)}
+.dsm-qoder-pool-select{padding:5px 8px;font-size:12px;border-radius:8px}
+.dsm-qoder-pool-save-bar[data-dirty="false"]{display:none}
+.dsm-qoder-pool-log{border:1px solid var(--dsm-qoder-line);border-radius:10px;background:var(--dsm-qoder-surface)}
+.dsm-qoder-pool-log-head{padding:0;background:transparent;border-bottom:0;gap:4px}
+.dsm-qoder-pool-log-toggle{appearance:none;display:flex;align-items:center;flex:1;min-width:0;gap:8px;padding:8px 12px;border:0;background:transparent;color:var(--dsw-alias-label-secondary,#b6bcc6);font:inherit;font-size:12px;font-weight:500;text-align:left;cursor:pointer}
+.dsm-qoder-pool-log-toggle:hover{color:var(--dsw-alias-label-primary,#e6e6e6)}
+.dsm-qoder-pool-log-count{font-size:11px;font-weight:400;color:var(--dsw-alias-label-tertiary,#9aa0a8)}
+.dsm-qoder-pool-log-toggle .dsm-qoder-chevron{margin-left:auto}
+.dsm-qoder-pool-log-clear{margin-right:6px;padding:2px 8px;border-color:transparent;font-size:11px;color:var(--dsw-alias-label-tertiary,#9aa0a8)}
+.dsm-qoder-pool-log-body[hidden]{display:none}
+.dsm-qoder-pool-log-open .dsm-qoder-pool-log-body{border-top:1px solid var(--dsm-qoder-line);max-height:186px;overflow-y:auto}
+.dsm-qoder-pool-log-empty{padding:10px 12px}
+/* 按钮：主操作用薄荷绿，次操作尽量退到边框或文字层。 */
+.dsm-qoder-section .dsm-btn,.dsm-qoder-page .dsm-btn{padding:4px 11px;font-size:12px;line-height:1.45;border-radius:8px}
+.dsm-qoder-section .dsm-btn-primary,.dsm-qoder-page .dsm-btn-primary{background:var(--dsm-qoder-accent);border-color:transparent;color:#07130f;font-weight:600}
+.dsm-qoder-section .dsm-btn-primary:hover:not(:disabled),.dsm-qoder-page .dsm-btn-primary:hover:not(:disabled){opacity:.9}
+.dsm-qoder-section .dsm-btn-outline,.dsm-qoder-page .dsm-btn-outline{color:var(--dsw-alias-label-secondary,#b6bcc6)}
+.dsm-qoder-section .dsm-btn:focus-visible,.dsm-qoder-page .dsm-btn:focus-visible,.dsm-qoder-pool-row-toggle:focus-visible,.dsm-qoder-pool-advanced-toggle:focus-visible,.dsm-qoder-pool-log-toggle:focus-visible,.dsm-qoder-campaigns-toggle:focus-visible{outline:2px solid var(--dsm-qoder-accent);outline-offset:1px}
+.dsm-qoder-panel-tab{font-size:12px}
+@media (prefers-reduced-motion:reduce){
+  .dsm-qoder-chevron,.dsm-qoder-pool-row,.dsm-qoder-pool-advanced-toggle{transition:none}
+}
 `
 
 /**

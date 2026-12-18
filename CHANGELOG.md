@@ -26,6 +26,9 @@
 - **包名改为 `@jiajie-dev/dsh-connect-qoder`**：仓库、Release 与本地安装改用维护者自己的
   npm scope；DSH 内的 entry id、设置命名空间与 `/plugins/dsh-connect-qoder/…` 路由保持
   `dsh-connect-qoder`，已有配置不会孤儿化。
+- **设置页改版为「静谧控制台」**：区域切换压成紧凑分段胶囊；活动、测试选项与活动记录
+  默认折叠并显示短摘要；账号列表默认单行，点开后才显示完整报错、测试与删除；保留
+  所有原有控件、保存语义与无障碍标签，用细线、单层卡片和薄荷绿强调主操作。
 
 ### 修复
 
@@ -60,7 +63,7 @@
 
 ### 验证
 
-- `pnpm run check` 全绿：**1523 通过 / 18 跳过**（共 1541），typecheck 无错误，build 成功。
+- `pnpm run check` 全绿：**1525 通过 / 18 跳过**（共 1543），typecheck 无错误，build 成功。
 - `tests/privacy.spec.ts` **27/27**；client bundle 从 503.40 kB 降到 496.05 kB。
 - 未代跑 `git commit` / `git tag` / `npm publish`；这些留给维护者按 `RELEASING.md` 执行。
 

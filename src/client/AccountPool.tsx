@@ -219,6 +219,19 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
   useEffect(() => {
     setLog(logStore.get(region) ?? [])
   }, [region])
+  // 默认只显示每个账号的一行摘要；报错全文、测试与删除在展开后出现。
+  const [expandedRows, setExpandedRows] = useState<ReadonlySet<string>>(() => new Set())
+  const toggleRow = (accountId: string): void => {
+    setExpandedRows(previous => {
+      const next = new Set(previous)
+      if (next.has(accountId)) next.delete(accountId)
+      else next.add(accountId)
+      return next
+    })
+  }
+  // 测试模型/请求体积是低频设置，与活动记录一样默认折叠。
+  const [advancedOpen, setAdvancedOpen] = useState(false)
+  const [logOpen, setLogOpen] = useState(false)
   const [draftRegion, setDraftRegion] = useState<string | undefined>(undefined)
   const [draftPool, setDraftPool] = useState<PoolPreferences | null>(null)
   const mounted = useRef(true)
@@ -1058,7 +1071,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
             只是同一个空白被展示两次。 */}
         {(pool?.accounts.length ?? 0) === 0
           ? null
-          : <div className={`dsm-qoder-pool-table${checkinOn ? ' dsm-qoder-pool-table-checkin' : ''}`}>
+          : <div className={`dsm-qoder-pool-table${checkinOn ? ' dsm-qoder-pool-table-checkin' : ''}${expandedRows.size > 0 ? ' dsm-qoder-pool-table-open' : ''}`}>
           <div className="dsm-qoder-pool-row dsm-qoder-pool-row-head">
             <span>{t('row.poolColumnAccount')}</span>
             <span>{t('row.poolColumnCredits')}</span>
@@ -1075,10 +1088,11 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
             const name = account.accountName === '' ? t('row.accountUnnamed') : account.accountName
             const excluded = exclusionText(t, account.excludedBy, account.probe?.retryAtMs, nowMs, account.probe?.retrySource)
             const inPool = active.memberAccountIds.includes(account.accountId)
+            const rowOpen = expandedRows.has(account.accountId)
             return (
               <div
                 key={account.accountId}
-                className={`dsm-qoder-pool-row${account.current ? ' dsm-qoder-pool-row-current' : ''}`}
+                className={`dsm-qoder-pool-row${account.current ? ' dsm-qoder-pool-row-current' : ''}${rowOpen ? ' dsm-qoder-pool-row-open' : ''}`}
               >
                 <span className="dsm-qoder-pool-account">
                   <label className="dsm-qoder-pool-check">
@@ -1192,6 +1206,16 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                       ? <span className="dsm-qoder-pool-unknown">{'—'}</span>
                       : <b>{String(account.credits)}</b>}
                   </span>
+                  <button
+                    type="button"
+                    className="dsm-qoder-pool-row-toggle"
+                    aria-expanded={rowOpen}
+                    aria-label={`${t(rowOpen ? 'row.collapse' : 'row.expand')}: ${name}`}
+                    title={t(rowOpen ? 'row.collapse' : 'row.expand')}
+                    onClick={() => { toggleRow(account.accountId) }}
+                  >
+                    <span className="dsm-qoder-chevron" aria-hidden="true" />
+                  </button>
                 </span>
                 <span className="dsm-qoder-pool-probe" {...(account.probe?.message === undefined ? {} : { title: account.probe.message })}>
                   {/* 主行 = 结果 · 原因（workbuddy 的 probeLine 同规）：原因写进主行
@@ -1368,6 +1392,8 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
         catalog={pool?.catalog}
         targetProvenance={targetProvenance}
         accountTools={accountTools}
+        advancedOpen={advancedOpen}
+        onToggleAdvanced={() => { setAdvancedOpen(value => !value) }}
         onEdit={editDraft}
         onSave={() => { void savePool() }}
         onDiscard={() => { setDraftPool(saved); setDraftRegion(region); setDirty(false); setSaveError(undefined) }}
@@ -1378,21 +1404,33 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
           一侧的改动不影响另一侧，而这一行只是把它换了个说法再说一遍。 */}
 
       {/* Activity log */}
-      <div className="dsm-qoder-pool-log">
+      <div className={`dsm-qoder-pool-log${logOpen ? ' dsm-qoder-pool-log-open' : ''}`}>
         <div className="dsm-qoder-pool-log-head">
-          <span>{t('row.poolLogTitle')}</span>
+          <button
+            type="button"
+            className="dsm-qoder-pool-log-toggle"
+            aria-expanded={logOpen}
+            aria-label={`${t(logOpen ? 'row.collapse' : 'row.expand')}: ${t('row.poolLogTitle')}`}
+            onClick={() => { setLogOpen(value => !value) }}
+          >
+            <span>{t('row.poolLogTitle')}</span>
+            {log.length === 0 ? null : (
+              <span className="dsm-qoder-pool-log-count">{t('row.poolLogCount', { count: String(log.length) })}</span>
+            )}
+            <span className="dsm-qoder-chevron" aria-hidden="true" />
+          </button>
           <button type="button" className="dsm-btn dsm-btn-outline dsm-qoder-pool-log-clear" onClick={() => { logStore.set(region, []); setLog([]) }}>{t('row.poolLogClear')}</button>
         </div>
-        {log.length === 0
-          ? <div className="dsm-qoder-pool-log-empty">{t('row.poolLogEmpty')}</div>
-          : <div className="dsm-qoder-pool-log-body">
-              {[...log].map((entry, index) => (
-                <div key={`${entry.atMs}-${index}`} className="dsm-qoder-pool-log-row">
-                  <span className="dsm-qoder-pool-log-time">{formatClock(entry.atMs)}</span>
-                  <span className={`dsm-qoder-pool-log-text dsm-qoder-pool-log-${entry.tone}`}>{entry.text}</span>
-                </div>
-              ))}
-            </div>}
+        <div className="dsm-qoder-pool-log-body" hidden={!logOpen}>
+          {log.length === 0
+            ? <div className="dsm-qoder-pool-log-empty">{t('row.poolLogEmpty')}</div>
+            : [...log].map((entry, index) => (
+              <div key={`${entry.atMs}-${index}`} className="dsm-qoder-pool-log-row">
+                <span className="dsm-qoder-pool-log-time">{formatClock(entry.atMs)}</span>
+                <span className={`dsm-qoder-pool-log-text dsm-qoder-pool-log-${entry.tone}`}>{entry.text}</span>
+              </div>
+            ))}
+        </div>
       </div>
     </section>
   )
@@ -1419,11 +1457,13 @@ function RenderSettings(props: {
    * 它们立即生效，而标题之下的行都要保存。判据与文案同 workbuddy 94c339f。
    */
   accountTools?: ReactNode | undefined
+  advancedOpen: boolean
+  onToggleAdvanced: () => void
   onEdit: (update: (prev: PoolPreferences) => PoolPreferences) => void
   onSave: () => void
   onDiscard: () => void
 }): ReactNode {
-  const { t, active, dirty, saving, canEditPool, saveError, catalog, targetProvenance, accountTools, onEdit, onSave, onDiscard } = props
+  const { t, active, dirty, saving, canEditPool, saveError, catalog, targetProvenance, accountTools, advancedOpen, onToggleAdvanced, onEdit, onSave, onDiscard } = props
   return (
     <div className="dsm-qoder-pool-settings-wrap">
       {/* 账号工具在「更多设置」标题**之上**（workbuddy 同构，94c339f）：它们
@@ -1440,7 +1480,20 @@ function RenderSettings(props: {
                读的人到那里自然会看见。
           立即生效的账号工具仍在上面（虚线框），那条对比现在靠**位置**表达：
           框里是动作，框外是偏好。 */}
-      <div className="dsm-qoder-pool-settings">
+      <button
+        type="button"
+        className="dsm-qoder-pool-advanced-toggle"
+        aria-expanded={advancedOpen}
+        aria-label={`${t(advancedOpen ? 'row.collapse' : 'row.expand')}: ${t('row.poolAdvancedTitle')}`}
+        onClick={onToggleAdvanced}
+      >
+        <span className="dsm-qoder-pool-advanced-copy">
+          <b>{t('row.poolAdvancedTitle')}</b>
+          <span>{t('row.poolAdvancedSummary')}</span>
+        </span>
+        <span className="dsm-qoder-chevron" aria-hidden="true" />
+      </button>
+      <div className={`dsm-qoder-pool-settings${advancedOpen ? ' dsm-qoder-pool-settings-open' : ''}`}>
       {/* 「使用哪个账号」**不在这里**：它搬进了标题行，与「当前使用」芯片共用
           一个槽位（见本文件顶部的 `manualPicker`）。同一屏上第三次复述同一个
           账号名，正是让页面读起来像机器拼的那处重复。
@@ -1503,7 +1556,7 @@ function RenderSettings(props: {
           放进卡片就落进 `overflow:hidden` 的圆角边框内，左端的仓库链接会紧贴
           边框，而上方的「启用账号池」内缩 14px——同一条左对齐线断成两截（用户
           实拍：「还是不对」）。它自带的 border-top 也正是这一行与卡片之间的分隔。 */}
-      <div className="dsm-qoder-pool-save-bar">
+      <div className="dsm-qoder-pool-save-bar" data-dirty={dirty ? 'true' : 'false'}>
         {/* 仓库链接在保存行左端（workbuddy 同构）：与模型保存行同一个位置，
             不给它单独一行。 */}
         <a

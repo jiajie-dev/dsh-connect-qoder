@@ -1033,6 +1033,41 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
       await unmount()
     }
   })
+
+  it('Quiet Console：账号行、测试选项与活动记录默认折叠，并可点击展开', async () => {
+    const { container, unmount } = await mountPool()
+    try {
+      const rows = Array.from(container.querySelectorAll<HTMLElement>('.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head)'))
+      expect(rows).toHaveLength(2)
+      expect(rows.every(row => !row.classList.contains('dsm-qoder-pool-row-open'))).toBe(true)
+      const firstToggle = rows[0]!.querySelector<HTMLButtonElement>('.dsm-qoder-pool-row-toggle')!
+      expect(firstToggle.getAttribute('aria-expanded')).toBe('false')
+      await act(async () => { firstToggle.click() })
+      expect(rows[0]!.classList.contains('dsm-qoder-pool-row-open')).toBe(true)
+      expect(firstToggle.getAttribute('aria-expanded')).toBe('true')
+      expect(rows[1]!.classList.contains('dsm-qoder-pool-row-open')).toBe(false)
+
+      const advanced = container.querySelector<HTMLButtonElement>('.dsm-qoder-pool-advanced-toggle')!
+      const settings = container.querySelector<HTMLElement>('.dsm-qoder-pool-settings:not(.dsm-qoder-pool-modebar)')!
+      expect(advanced.getAttribute('aria-expanded')).toBe('false')
+      expect(settings.classList.contains('dsm-qoder-pool-settings-open')).toBe(false)
+      await act(async () => { advanced.click() })
+      expect(advanced.getAttribute('aria-expanded')).toBe('true')
+      expect(settings.classList.contains('dsm-qoder-pool-settings-open')).toBe(true)
+
+      const logToggle = container.querySelector<HTMLButtonElement>('.dsm-qoder-pool-log-toggle')!
+      const logBody = container.querySelector<HTMLElement>('.dsm-qoder-pool-log-body')!
+      expect(logToggle.getAttribute('aria-expanded')).toBe('false')
+      expect(logBody.hidden).toBe(true)
+      await act(async () => { logToggle.click() })
+      expect(logToggle.getAttribute('aria-expanded')).toBe('true')
+      expect(logBody.hidden).toBe(false)
+
+      expect(container.querySelector('.dsm-qoder-pool-save-bar')?.getAttribute('data-dirty')).toBe('false')
+    } finally {
+      await unmount()
+    }
+  })
 })
 
 /**

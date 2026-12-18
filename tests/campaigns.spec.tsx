@@ -41,6 +41,10 @@ function zhT(): any {
       case 'row.campaignsTitle': return '活动'
       case 'row.campaignsEmpty': return '当前没有活动。'
       case 'row.campaignsLoading': return '正在加载活动…'
+      case 'row.campaignsClaimableCount': return `${String(params?.count ?? '')} 项可领取`
+      case 'row.campaignsCount': return `${String(params?.count ?? '')} 项活动`
+      case 'row.campaignsUnavailableShort': return '暂不可用'
+      case 'row.campaignsNoCredentialShort': return '添加 PAT 后加载'
       case 'row.campaignsError': return `活动信息暂不可用：${String(params?.message ?? '')}`
       case 'row.campaignsNoCredential': return '尚未配置凭据——请在账号池添加一个 PAT 后即可加载活动。'
       case 'row.campaignUntitled': return '未命名活动'
@@ -409,5 +413,27 @@ describe('活动区', () => {
     expect(container.querySelector('.dsm-qoder-campaigns')).not.toBeNull()
     await act(async () => { root.unmount() })
     container.remove()
+  })
+
+  it('Quiet Console：活动默认折叠成一行摘要，点击后展开瓦片', async () => {
+    setUiLanguage('zh-CN')
+    const view = await renderCampaigns(
+      { campaigns: [{ ...feed().campaigns[0]!, claimStatus: 'CLAIMABLE' }] },
+      'cn',
+    )
+    try {
+      const toggle = view.container.querySelector<HTMLButtonElement>('.dsm-qoder-campaigns-toggle')!
+      const body = view.container.querySelector<HTMLElement>('.dsm-qoder-campaigns-body')!
+      expect(toggle.getAttribute('aria-expanded')).toBe('false')
+      expect(body.hidden).toBe(true)
+      expect(toggle.textContent).toContain('1 项可领取')
+      // 详细瓦片仍挂载（切换区域不重新拉取），但折叠时退出无障碍树。
+      expect(body.querySelector('.dsm-qoder-campaign-row-title')?.textContent).toBe('每天领 100 Credits')
+      await act(async () => { toggle.click() })
+      expect(toggle.getAttribute('aria-expanded')).toBe('true')
+      expect(body.hidden).toBe(false)
+    } finally {
+      await view.unmount()
+    }
   })
 })
