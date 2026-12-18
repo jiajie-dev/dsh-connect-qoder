@@ -407,6 +407,9 @@ describe('AccountPool 信息架构：模式条与就近原则', () => {
     // jsdom 不做布局；直接钉最终覆盖规则：28×28 的点击区、4px 间距。
     expect(QODER_CARD_CSS).toMatch(/\.dsm-qoder-pool-move\{gap:4px;margin-left:2px\}/)
     expect(QODER_CARD_CSS).toMatch(/\.dsm-qoder-pool-move-btn\{width:28px;height:28px;border-radius:7px;/)
+    // 启用箭头用二级灰与 14px，展开箭头前有细分隔线，避免三个图标糊成一组。
+    expect(QODER_CARD_CSS).toMatch(/\.dsm-qoder-pool-move-btn\{[^}]*font-size:14px;[^}]*color:var\(--dsw-alias-label-secondary/)
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-move + .dsm-qoder-pool-row-toggle::before')
   })
 
   it('窄形态两行：积分在第一行右端，操作按钮在第二行右端', () => {

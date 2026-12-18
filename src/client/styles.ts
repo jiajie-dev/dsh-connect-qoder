@@ -1235,8 +1235,18 @@ export const QODER_CARD_CSS = `
 /* 行尾排序操作：28px 点击区（高于 WCAG 2.5.8 的 24px 下限），
    位于积分之后、展开箭头之前，与身份信息区彻底分开。 */
 .dsm-qoder-pool-move{gap:4px;margin-left:2px}
-.dsm-qoder-pool-move-btn{width:28px;height:28px;border-radius:7px;font-size:13px;color:var(--dsw-alias-label-tertiary,#9aa0a8)}
-.dsm-qoder-pool-move-btn:disabled{opacity:.28}
+.dsm-qoder-pool-move-btn{width:28px;height:28px;border-radius:7px;font-size:14px;font-weight:500;color:var(--dsw-alias-label-secondary,#b6bcc6)}
+.dsm-qoder-pool-move-btn:disabled{opacity:.24}
+/* 排序与展开是两类动作：启用态升到二级灰，中间用一根 14px 细线分组。 */
+.dsm-qoder-pool-move + .dsm-qoder-pool-row-toggle{position:relative;margin-left:4px;inline-size:28px;block-size:28px;color:var(--dsw-alias-label-secondary,#b6bcc6)}
+.dsm-qoder-pool-move + .dsm-qoder-pool-row-toggle::before{content:"";position:absolute;left:-7px;top:50%;inline-size:1px;block-size:14px;transform:translateY(-50%);background:var(--dq-line-strong);pointer-events:none}
+/* 未启用但仍可点击的 tab 用实灰，不再整体降透明度装成禁用。 */
+.dsm-qoder-tab-off{opacity:1;color:var(--dsw-alias-label-tertiary,#9aa0a8)}
+.dsm-qoder-tab-cell:hover .dsm-qoder-tab-off{color:var(--dsw-alias-label-secondary,#b6bcc6)}
+.dsm-qoder-tab-active.dsm-qoder-tab-off{opacity:1;color:var(--dsw-alias-label-secondary,#b6bcc6)}
+/* 「清空」是文字操作而不是禁用文字：静息二级灰，悬停回到主色。 */
+.dsm-qoder-pool-log .dsm-qoder-pool-log-clear{color:var(--dsw-alias-label-secondary,#b6bcc6);font-weight:500}
+.dsm-qoder-pool-log .dsm-qoder-pool-log-clear:hover:not(:disabled){color:var(--dsw-alias-label-primary,#e6e6e6)}
 `
 
 /**

@@ -619,7 +619,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.campaignsTitle': '活动',
   'row.campaignsEmpty': '当前没有活动。',
   'row.campaignsClaimableCount': '{count} 项可领取',
-  'row.campaignsCount': '{count} 项活动',
+  'row.campaignsCount': '{count} 项',
   'row.campaignsUnavailableShort': '暂不可用',
   'row.campaignsNoCredentialShort': '添加 PAT 后加载',
   'row.campaignsLoading': '正在加载活动…',

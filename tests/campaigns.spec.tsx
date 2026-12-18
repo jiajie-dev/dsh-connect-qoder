@@ -42,7 +42,7 @@ function zhT(): any {
       case 'row.campaignsEmpty': return '当前没有活动。'
       case 'row.campaignsLoading': return '正在加载活动…'
       case 'row.campaignsClaimableCount': return `${String(params?.count ?? '')} 项可领取`
-      case 'row.campaignsCount': return `${String(params?.count ?? '')} 项活动`
+      case 'row.campaignsCount': return `${String(params?.count ?? '')} 项`
       case 'row.campaignsUnavailableShort': return '暂不可用'
       case 'row.campaignsNoCredentialShort': return '添加 PAT 后加载'
       case 'row.campaignsError': return `活动信息暂不可用：${String(params?.message ?? '')}`
