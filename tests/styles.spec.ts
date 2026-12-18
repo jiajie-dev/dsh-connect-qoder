@@ -310,4 +310,8 @@ describe('QODER_CARD_CSS template literal', () => {
     expect(QODER_CARD_CSS)
       .toContain('.dsm-qoder-tab-cell-active,.dsm-qoder-tab-cell-active:hover{background:color-mix(in srgb,var(--dsm-qoder-accent) 11%,var(--dq-surface-2))')
   })
+
+  it('区域切换行与活动摘要行之间保留 14px 呼吸间距', () => {
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-campaigns{margin-top:14px}')
+  })
 })

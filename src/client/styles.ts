@@ -1254,6 +1254,9 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-tab-cell{background:transparent}
 .dsm-qoder-tab-cell:not(.dsm-qoder-tab-cell-active):hover{background:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 4%,transparent)}
 .dsm-qoder-tab-cell-active,.dsm-qoder-tab-cell-active:hover{background:color-mix(in srgb,var(--dsm-qoder-accent) 11%,var(--dq-surface-2));box-shadow:0 1px 2px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.055)}
+/* 第一行（区域切换 + 启用）与第二行（活动摘要）是两个独立层级：
+   活动条原先 margin-top:0 紧贴第一行，补到 14px，与卡片内其他组间距同拍。 */
+.dsm-qoder-campaigns{margin-top:14px}
 `
 
 /**
