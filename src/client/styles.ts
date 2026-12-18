@@ -1169,6 +1169,55 @@ export const QODER_CARD_CSS = `
   box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
 }
 .dsm-qoder-pool-settings-wrap > .dsm-qoder-pool-settings-open{background:var(--dq-surface-1)}
+/* ── Spacing & typography polish ──
+   统一 4/8/12/16/20 的节奏：卡片内边距比组间 gap 大，组内 gap 比元素微间距大。
+   账号行里去掉名次的灰胶囊和上下移按钮的常驻描边，只保留「当前使用」这一枚蓝标签；
+   上下移退成 hover/focus 才显形的 22px 图标钮，让姓名、标签、积分读得更干净。 */
+.dsm-qoder-section{gap:11px}
+.dsm-qoder-section-body .dsm-plugin-card-body{padding:18px 20px 20px}
+.dsm-qoder-usage{gap:8px}
+.dsm-qoder-tab-cell{min-height:30px;padding:0 10px}
+.dsm-qoder-campaigns-toggle{padding:8px 12px}
+.dsm-qoder-panels{margin-top:10px;gap:8px}
+.dsm-qoder-panel-tab{padding:7px 10px 9px;letter-spacing:.01em}
+.dsm-qoder-pool{gap:12px;padding-top:15px}
+.dsm-qoder-pool-head{align-items:center;padding-right:2px}
+.dsm-qoder-pool-modebar{gap:8px;padding:12px 14px}
+.dsm-qoder-pool-modebar-row{gap:10px}
+.dsm-qoder-pool-auto-checkin{padding-top:8px}
+.dsm-qoder-pool-members-head{align-items:center;gap:10px;padding:13px 14px 11px}
+.dsm-qoder-pool-members-actions{gap:8px}
+.dsm-qoder-pool-small-btn{min-height:26px;padding:3px 10px;line-height:18px;border-radius:7px}
+.dsm-qoder-pool-actions{padding:0 14px 11px}
+.dsm-qoder-pool-actions-group{gap:8px}
+.dsm-qoder-pool-actions .dsm-btn{min-height:32px}
+.dsm-qoder-pool-row{padding:10px 14px}
+.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head):not(.dsm-qoder-pool-row-open){min-height:46px;padding:8px 12px 8px 14px}
+.dsm-qoder-pool-account{gap:9px}
+.dsm-qoder-pool-account-line{gap:7px}
+/* 名次退成纯文字提示；只让「当前使用」用蓝标签，行内视觉焦点只剩一个。 */
+.dsm-qoder-pool-rank,.dsm-qoder-pool-rank-auto{
+  flex:none;padding:0;border:0;border-radius:0;background:transparent;
+  color:var(--dsw-alias-label-tertiary,#9aa0a8);font-size:11px;line-height:17px;font-weight:500;
+}
+.dsm-qoder-pool-account-name .dsm-qoder-pool-current-tag{
+  margin:0;padding:1px 7px;border-radius:999px;background:var(--dsm-qoder-accent-soft);
+  color:var(--dsm-qoder-accent);font-size:11px;font-weight:600;line-height:17px;
+}
+/* 上移/下移从常驻描边小方块改成安静图标钮，仍保留 22px 点击区与明显悬停。 */
+.dsm-qoder-pool-move{gap:1px;margin-left:2px}
+.dsm-qoder-pool-move-btn{
+  width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;
+  color:var(--dsw-alias-label-tertiary,#9aa0a8);font-size:11px;line-height:1;
+}
+.dsm-qoder-pool-move-btn:hover:not(:disabled){border:0;background:var(--dsm-qoder-accent-soft);color:var(--dsm-qoder-accent)}
+.dsm-qoder-pool-move-btn:disabled{opacity:.3}
+.dsm-qoder-pool-tools{gap:8px}
+.dsm-qoder-pool-tools .dsm-btn{min-height:30px;padding:4px 12px;border-radius:8px}
+.dsm-qoder-pool-advanced-toggle{padding:10px 12px}
+.dsm-qoder-pool-log-toggle{padding:10px 12px}
+.dsm-qoder-pool-log .dsm-qoder-pool-log-clear{border-color:transparent;background:transparent;color:var(--dsw-alias-label-tertiary,#9aa0a8)}
+.dsm-qoder-pool-log .dsm-qoder-pool-log-clear:hover:not(:disabled){border-color:var(--dq-line);background:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 4%,transparent);color:var(--dsw-alias-label-secondary,#b6bcc6)}
 `
 
 /**
