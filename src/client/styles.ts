@@ -1045,6 +1045,125 @@ export const QODER_CARD_CSS = `
 @media (prefers-reduced-motion:reduce){
   .dsm-qoder-chevron,.dsm-qoder-pool-row,.dsm-qoder-pool-advanced-toggle{transition:none}
 }
+/* ── Depth pass：在简约骨架上补回清晰的表面层级 ──
+   外层主面板 → 抬起的工具/标题条 → 内嵌的成员表 → 当前账号的高亮层。
+   用 label-primary 与背景色做 mix，深浅主题都能得到「比底色亮/暗一层」的
+   表面，而不是写死某一套暗色。阴影保持克制：只做贴边高光与大半径软投影。 */
+.dsm-qoder-section,.dsm-qoder-page,.dsm-plugin-card{
+  --dq-layer-1:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 4%,var(--dsw-alias-bg-layer-2,#202126));
+  --dq-layer-2:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 7%,var(--dsw-alias-bg-layer-3,#262930));
+  --dq-layer-3:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 11%,var(--dsw-alias-bg-layer-3,#262930));
+  --dq-hairline:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 11%,transparent);
+  --dq-shadow-soft:0 1px 0 rgba(255,255,255,.05) inset,0 2px 8px rgba(0,0,0,.22),0 10px 28px rgba(0,0,0,.16);
+  --dq-shadow-raised:0 1px 0 rgba(255,255,255,.07) inset,0 6px 18px rgba(0,0,0,.28),0 16px 36px rgba(0,0,0,.16);
+}
+/* 设置页主面板：柔和的顶部光晕 + 底部更沉的表面，让内容从宿主背景里浮起来。 */
+.dsm-qoder-section{
+  padding:22px 24px 24px;
+  border:1px solid var(--dq-hairline);
+  border-radius:18px;
+  background:
+    radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--dsm-qoder-accent) 10%,transparent) 0%,transparent 55%),
+    linear-gradient(180deg,var(--dq-layer-2) 0%,var(--dq-layer-1) 100%);
+  box-shadow:var(--dq-shadow-raised);
+}
+.dsm-qoder-section-heading{font-size:22px;line-height:30px;letter-spacing:-.025em;text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.dsm-qoder-section-intro{color:color-mix(in srgb,var(--dsw-alias-label-secondary,#b6bcc6) 82%,transparent)}
+.dsm-qoder-section-body{padding-top:4px}
+/* 区域切换：内凹轨道 + 抬起的选中格。 */
+.dsm-qoder-usage{padding:6px 0 4px;gap:8px}
+.dsm-qoder-tabs{
+  padding:4px;border:1px solid var(--dq-hairline);border-radius:12px;
+  background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#181a1f) 68%,transparent);
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.32),0 1px 0 rgba(255,255,255,.04);
+}
+.dsm-qoder-tab-cell{min-height:30px;padding:0 10px;border-radius:9px}
+.dsm-qoder-tab-cell-active{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--dsm-qoder-accent) 19%,var(--dq-layer-2)) 0%,color-mix(in srgb,var(--dsm-qoder-accent) 8%,var(--dq-layer-1)) 100%);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--dsm-qoder-accent) 32%,transparent),0 1px 2px rgba(0,0,0,.28),0 0 0 1px color-mix(in srgb,var(--dsm-qoder-accent) 24%,transparent);
+}
+/* 活动摘要：从裸边框变成一块轻抬起的窄卡。 */
+.dsm-qoder-campaigns{
+  border-color:var(--dq-hairline);
+  background:linear-gradient(180deg,var(--dq-layer-2),var(--dq-layer-1));
+  box-shadow:var(--dq-shadow-soft);
+}
+/* 分栏标签：外凹轨道 + 内凸选中 pill，避免页面中段只剩一条淡线。 */
+.dsm-qoder-panels{
+  display:inline-flex;width:fit-content;max-width:100%;margin:10px 0 0;padding:3px;gap:2px;
+  border:1px solid var(--dq-hairline);border-radius:10px;
+  background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#181a1f) 55%,transparent);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.24);
+}
+.dsm-qoder-panel-tab{padding:5px 12px;border-bottom:0;border-radius:8px;font-size:12px;font-weight:500;color:var(--dsw-alias-label-tertiary,#9aa0a8)}
+.dsm-qoder-panel-tab:hover:not(.dsm-qoder-panel-tab-active){background:rgba(127,127,127,.08);color:var(--dsw-alias-label-primary,#e6e6e6)}
+.dsm-qoder-panel-tab-active{
+  color:var(--dsw-alias-label-primary,#e6e6e6);font-weight:600;background:var(--dq-layer-3);border-bottom-color:transparent;
+  box-shadow:0 1px 2px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.07);
+}
+/* 账号池标题、模式条、成员表三层依次抬起；成员表内部再下沉成一块 insets。 */
+.dsm-qoder-pool{padding-top:12px}
+.dsm-qoder-pool-head{
+  padding:10px 12px;border:1px solid var(--dq-hairline);border-radius:12px;
+  background:linear-gradient(180deg,var(--dq-layer-3),var(--dq-layer-2));
+  box-shadow:var(--dq-shadow-soft);
+}
+.dsm-qoder-pool-title{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary,#e6e6e6);letter-spacing:.01em}
+.dsm-qoder-pool-modebar{
+  border-color:color-mix(in srgb,var(--dsm-qoder-accent) 22%,var(--dq-hairline));
+  background:linear-gradient(180deg,var(--dq-layer-3),var(--dq-layer-2));
+  box-shadow:var(--dq-shadow-soft);
+}
+.dsm-qoder-pool-members{
+  border-color:var(--dq-hairline);
+  background:linear-gradient(180deg,var(--dq-layer-3),var(--dq-layer-2));
+  box-shadow:var(--dq-shadow-raised);
+}
+.dsm-qoder-pool-members-head{background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 4%,transparent),transparent)}
+.dsm-qoder-pool-table{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#181a1f) 55%,transparent)}
+.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head):hover{background:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 5%,transparent)}
+.dsm-qoder-pool-row-current{
+  background:linear-gradient(90deg,color-mix(in srgb,var(--dsm-qoder-accent) 22%,var(--dq-layer-2)) 0%,color-mix(in srgb,var(--dsm-qoder-accent) 8%,var(--dq-layer-2)) 70%,transparent 100%);
+  box-shadow:inset 3px 0 0 var(--dsm-qoder-accent),inset 0 1px 0 color-mix(in srgb,var(--dsm-qoder-accent) 22%,transparent),0 1px 0 rgba(0,0,0,.16);
+}
+.dsm-qoder-pool-row-current:hover{
+  background:linear-gradient(90deg,color-mix(in srgb,var(--dsm-qoder-accent) 26%,var(--dq-layer-2)) 0%,color-mix(in srgb,var(--dsm-qoder-accent) 11%,var(--dq-layer-2)) 70%,transparent 100%)!important;
+}
+.dsm-qoder-pool-move-btn{
+  border-color:var(--dq-hairline);
+  background:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 3%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+}
+.dsm-qoder-pool-move-btn:hover:not(:disabled){border-color:color-mix(in srgb,var(--dsm-qoder-accent) 50%,transparent);background:var(--dsm-qoder-accent-soft);color:var(--dsm-qoder-accent)}
+.dsm-qoder-pool-advanced-toggle,.dsm-qoder-pool-log{
+  border-color:var(--dq-hairline);
+  background:linear-gradient(180deg,var(--dq-layer-2),var(--dq-layer-1));
+  box-shadow:var(--dq-shadow-soft);
+}
+.dsm-qoder-pool-settings-wrap > .dsm-qoder-pool-settings-open{
+  border-color:var(--dq-hairline);
+  background:linear-gradient(180deg,var(--dq-layer-2),var(--dq-layer-1));
+  box-shadow:var(--dq-shadow-soft);
+}
+/* 按钮与开关：主操作有主题色渐变、投影和顶部高光，不再是平涂绿块。 */
+.dsm-qoder-section .dsm-btn-primary,.dsm-qoder-page .dsm-btn-primary{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--dsm-qoder-accent) 88%,white) 0%,var(--dsm-qoder-accent) 100%);
+  box-shadow:0 2px 8px color-mix(in srgb,var(--dsm-qoder-accent) 32%,transparent),inset 0 1px 0 rgba(255,255,255,.28);
+}
+.dsm-qoder-section .dsm-btn-primary:hover:not(:disabled),.dsm-qoder-page .dsm-btn-primary:hover:not(:disabled){filter:brightness(1.05);opacity:1}
+.dsm-qoder-section .dsm-btn-outline,.dsm-qoder-page .dsm-btn-outline{
+  border-color:var(--dq-hairline);
+  background:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 3%,transparent);
+}
+.dsm-qoder-pool .sw-track{
+  background:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 14%,var(--dq-layer-1));
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.35);
+}
+.dsm-qoder-pool .sw input:checked+.sw-track{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--dsm-qoder-accent) 88%,white) 0%,var(--dsm-qoder-accent) 100%);
+  box-shadow:0 1px 4px color-mix(in srgb,var(--dsm-qoder-accent) 28%,transparent),inset 0 1px 0 rgba(255,255,255,.25);
+}
+.dsm-qoder-pool .sw-track::after{box-shadow:0 1px 3px rgba(0,0,0,.4)}
 `
 
 /**
