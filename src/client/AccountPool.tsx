@@ -308,24 +308,25 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
    */
   const currentAccountId = currentAccount?.accountId
 
-  const listed = new Set(pool?.accounts.map(a => a.accountId) ?? [])
+  const listedIds = pool?.accounts.map(a => a.accountId) ?? []
+  const listed = new Set(listedIds)
   /**
-   * 当前**生效**的优先级序列（成员 id，靠前的先用）。
+   * 账号列表的手动顺序（全部账号，不只成员）。
    *
-   * 保存的顺序可能不全：新勾进来的账号、或宿主刚清理过的池，都不在里面。
-   * 那些未排过序的成员按池表原顺序接在尾部 —— 与宿主 `rankPool` 的
-   * 「没排过 = 排到最后」是同一条约定，卡片上的名次才不会和实际选中顺序打架。
+   * 保存的顺序可能不全：新加的账号或旧版本按成员保存的顺序都不包含全部。
+   * 未排过序的账号按池表原顺序接在尾部。非成员也进入这份显示顺序，因此池关闭
+   * 或账号还没勾进池时同样可以排序；`rankPool` 只读取成员的相对位置。
    *
-   * 只含成员：非成员不参与排名。
+   * 名次仍只算成员：非成员不参与「先发谁」的排名。
    */
   const orderIds: string[] = (() => {
-    const members = active.memberAccountIds.filter(id => listed.has(id))
-    const explicit = active.orderAccountIds.filter(id => members.includes(id))
-    const rest = members.filter(id => !explicit.includes(id))
+    const explicit = active.orderAccountIds.filter(id => listed.has(id))
+    const rest = listedIds.filter(id => !explicit.includes(id))
     return [...explicit, ...rest]
   })()
+  const memberOrderIds = orderIds.filter(id => active.memberAccountIds.includes(id))
   /** 用户排过序吗？没排过时名次不算数，界面必须这么说。 */
-  const orderIsManual = active.orderAccountIds.some(id => active.memberAccountIds.includes(id))
+  const orderIsManual = active.orderAccountIds.some(id => listed.has(id))
   const effective = pool?.effectiveMemberAccountIds?.slice() ??
     effectiveMemberIds({
       savedEffective: pool?.effectiveMemberAccountIds ?? [],
@@ -393,21 +394,20 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
     }))
   }
   /**
-   * 把某个成员在用户排序里上移/下移一位。
+   * 把某个账号在手动顺序里上移/下移一位。
    *
    * 基准是**当前显示的顺序**（`orderIds`），不是配置里那个可能不全的数组：
    * 用户看到的是哪一行在谁上面，拖动的结果就该跟着眼睛走。因此第一次拖动时
    * 会把当前可见顺序整个落下来——这也是「用户开始手动排序」的那个点，
    * 从此不再由积分策略自动决定。
    *
-   * 只动池成员：非成员不参与排名，混进来只会让名次出现空位。
+   * 全部账号都进入顺序；池关闭时也能先排好，开启账号池后立即按这份顺序工作。
    */
-  const moveMember = (accountId: string, delta: -1 | 1) => {
-    const members = orderIds.filter(id => active.memberAccountIds.includes(id))
-    const from = members.indexOf(accountId)
+  const moveAccount = (accountId: string, delta: -1 | 1) => {
+    const from = orderIds.indexOf(accountId)
     const to = from + delta
-    if (from < 0 || to < 0 || to >= members.length) return
-    const next = members.slice()
+    if (from < 0 || to < 0 || to >= orderIds.length) return
+    const next = orderIds.slice()
     const [moved] = next.splice(from, 1)
     next.splice(to, 0, moved!)
     editDraft(prev => ({ ...prev, orderAccountIds: next }))
@@ -1084,7 +1084,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
               这是排序能「即时」的前提：点 ↑/↓ 之后必须**当场**换行，而不是
               等保存、等宿主重算快照。未排过序时 `orderIds` 由成员勾选顺序
               推出，行序与宿主给的顺序一致。 */}
-          {sortAccountsByOrder(pool?.accounts ?? [], orderIds).map(account => {
+          {sortAccountsByOrder(pool?.accounts ?? [], orderIds, pool?.enabled === true).map(account => {
             const name = account.accountName === '' ? t('row.accountUnnamed') : account.accountName
             const excluded = exclusionText(t, account.excludedBy, account.probe?.retryAtMs, nowMs, account.probe?.retrySource)
             const inPool = active.memberAccountIds.includes(account.accountId)
@@ -1133,8 +1133,8 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                             // 出池的号显示「第 N 位 · 暂不参与」，而不是把一个用不了的
                             // 号报成当前优先。
                             : account.excludedBy === undefined
-                              ? t('row.poolRank', { rank: String(orderIds.indexOf(account.accountId) + 1) })
-                              : t('row.poolRankExcluded', { rank: String(orderIds.indexOf(account.accountId) + 1) })}
+                              ? t('row.poolRank', { rank: String(memberOrderIds.indexOf(account.accountId) + 1) })
+                              : t('row.poolRankExcluded', { rank: String(memberOrderIds.indexOf(account.accountId) + 1) })}
                         </span>
                       )}
                       {/* 谁正在计费，用文字说出来：行底色只有 7% 透明度，
@@ -1164,7 +1164,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                           它改的是「名次」这一件事，和测试/删除不是一类动作。
                           `margin-left:auto` 把它推到本行右端：它是行内唯一的
                           成对控件，贴着名字会让人以为它只作用于名字。 */}
-                      {pool?.enabled === true && inPool && canEditPool ? (
+                      {canEditPool ? (
                         <span className="dsm-qoder-pool-move" role="group" aria-label={t('row.poolMoveAria', { accountName: name })}>
                           <button
                             type="button"
@@ -1172,7 +1172,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                             title={t('row.poolMoveUp')}
                             aria-label={t('row.poolMoveUp')}
                             disabled={orderIds.indexOf(account.accountId) <= 0}
-                            onClick={() => { moveMember(account.accountId, -1) }}
+                            onClick={() => { moveAccount(account.accountId, -1) }}
                           >↑</button>
                           <button
                             type="button"
@@ -1180,7 +1180,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                             title={t('row.poolMoveDown')}
                             aria-label={t('row.poolMoveDown')}
                             disabled={orderIds.indexOf(account.accountId) >= orderIds.length - 1}
-                            onClick={() => { moveMember(account.accountId, 1) }}
+                            onClick={() => { moveAccount(account.accountId, 1) }}
                           >↓</button>
                         </span>
                       ) : null}
@@ -1679,6 +1679,7 @@ function stateColor(account: QoderWebPoolAccount): string {
 function sortAccountsByOrder(
   accounts: readonly QoderWebPoolAccount[],
   orderIds: readonly string[],
+  usableFirst: boolean,
 ): readonly QoderWebPoolAccount[] {
   if (orderIds.length === 0) return accounts
   const rank = new Map<string, number>()
@@ -1693,7 +1694,9 @@ function sortAccountsByOrder(
       rank: rank.get(account.accountId) ?? fallback,
     }))
     .sort((left, right) => {
-      if (left.usable !== right.usable) return left.usable ? -1 : 1
+      // 池开启时行序要与宿主发号一致：可用性优先，出池的沉到末尾。
+      // 池关闭时没有「先发谁」，显示纯手动顺序，用户把任一账号上移都看得见结果。
+      if (usableFirst && left.usable !== right.usable) return left.usable ? -1 : 1
       return left.rank - right.rank || left.index - right.index
     })
     .map(entry => entry.account)

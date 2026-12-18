@@ -1332,26 +1332,56 @@ describe('AccountPool 优先级排序', () => {
     }
   })
 
-  it('池关闭时不给排序控件 —— 没有「先发谁」这回事', async () => {
+  it('池关闭时也显示排序控件，可以先手动排好账号顺序', async () => {
     const { container, unmount } = await mountPool({ pool: { ...poolFixture(), enabled: false } })
     try {
-      expect(container.querySelector('.dsm-qoder-pool-move')).toBeNull()
+      const rows = Array.from(container.querySelectorAll('.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head)'))
+      expect(rows).toHaveLength(2)
+      expect(rows.every(row => row.querySelectorAll('.dsm-qoder-pool-move-btn').length === 2)).toBe(true)
+      const firstButtons = rows[0]!.querySelectorAll<HTMLButtonElement>('.dsm-qoder-pool-move-btn')
+      const lastButtons = rows[1]!.querySelectorAll<HTMLButtonElement>('.dsm-qoder-pool-move-btn')
+      expect(firstButtons[0]!.disabled).toBe(true)
+      expect(firstButtons[1]!.disabled).toBe(false)
+      expect(lastButtons[0]!.disabled).toBe(false)
+      expect(lastButtons[1]!.disabled).toBe(true)
     } finally {
       await unmount()
     }
   })
 
-  it('点「↓」把这一行与下一行对调，并标为未保存', async () => {
-    const { container, unmount } = await mountPool()
+  it('池关闭时点「↓」把这一行与下一行对调，并标为未保存', async () => {
+    const { container, unmount } = await mountPool({ pool: { ...poolFixture(), enabled: false } })
     try {
       expect(rn(container)).toEqual(['Alpha', 'Beta'])
-      const rows = container.querySelectorAll('.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head)')
+      expect(container.querySelector('.dsm-qoder-pool-save-bar')?.getAttribute('data-dirty')).toBe('false')
       const down = container.querySelectorAll('.dsm-qoder-pool-move-btn')
       // [0]=Alpha↑ [1]=Alpha↓ [2]=Beta↑ [3]=Beta↓
       await act(async () => { (down[1] as HTMLButtonElement).click() })
-      // 第一次拖动就把可见顺序整个落下来：从此不再自动排。
+      // 池关闭时没有可用性分组，显示顺序完全跟手动调整走。
+      expect(rn(container)).toEqual(['Beta', 'Alpha'])
+      expect(container.querySelector('.dsm-qoder-pool-save-bar')?.getAttribute('data-dirty')).toBe('true')
+    } finally {
+      await unmount()
+    }
+  })
+
+  it('未入池的账号也能手动排序，开启账号池后沿用这份顺序', async () => {
+    const pool = poolFixture()
+    const accounts = (pool.accounts as Record<string, unknown>[]).map(account =>
+      account.accountId === 'a2'
+        ? { ...account, excludedBy: undefined, probe: { outcome: 'ok', atMs: Date.now(), source: 'test-batch' } }
+        : account)
+    const { container, unmount } = await mountPool({
+      pool: { ...pool, accounts, memberAccountIds: ['a1'], effectiveMemberAccountIds: ['a1'] },
+    })
+    try {
       expect(rn(container)).toEqual(['Alpha', 'Beta'])
-      expect(rows.length).toBe(2)
+      const rows = Array.from(container.querySelectorAll('.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head)'))
+      // Beta 不在池里，仍有自己的上移/下移控件；池开着时可用号之间按手动顺序。
+      const betaUp = rows[1]!.querySelectorAll<HTMLButtonElement>('.dsm-qoder-pool-move-btn')[0]!
+      expect(betaUp.disabled).toBe(false)
+      await act(async () => { betaUp.click() })
+      expect(rn(container)).toEqual(['Beta', 'Alpha'])
     } finally {
       await unmount()
     }
