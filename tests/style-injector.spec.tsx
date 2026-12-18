@@ -10,7 +10,7 @@
  * 客户端 bundle 也这么打标（`tag.dataset.plugin = <包名>`）。
  *
  * 本插件曾经写的是 **Loader entry id**（`dsh-connect-qoder`），而它的包名是
- * `@dmh2002/dsh-connect-qoder` —— 两者对不上，宿主永远清不掉它的样式表。
+ * `@jiajie-dev/dsh-connect-qoder` —— 两者对不上，宿主永远清不掉它的样式表。
  * （同族的 `dsh-connect-workbuddy` 没这个毛病，纯粹因为它的包名恰好等于它的
  * entry id，两件事碰巧是同一个字符串。）
  *
@@ -46,7 +46,7 @@ describe('样式表的所有权', () => {
   it('data-plugin 用的是 npm 包名，宿主才认得出来（清样式时能删掉）', () => {
     // 宿主按包名删样式表。写 entry id 的话，宿主永远找不到自己的东西。
     expect(PLUGIN_STYLE_OWNER).toBe(QODER_PACKAGE_NAME)
-    expect(PLUGIN_STYLE_OWNER).toBe('@dmh2002/dsh-connect-qoder')
+    expect(PLUGIN_STYLE_OWNER).toBe('@jiajie-dev/dsh-connect-qoder')
     // Loader entry id 是**另一个**标识符（配置命名空间与 /plugins 路由用它）。
     expect(PLUGIN_STYLE_OWNER).not.toBe('dsh-connect-qoder')
   })

@@ -27,6 +27,7 @@ dsh plugin --profile desktop add .
 ```
 
 Restart DSH, open **Settings → Qoder**, add a PAT in the CN / Global tab, then refresh models from Qoder.
+The installed package is `@jiajie-dev/dsh-connect-qoder`; the DSH settings namespace and routes remain `dsh-connect-qoder`, so existing configuration is preserved.
 
 ## Configuration notes
 

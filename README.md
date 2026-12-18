@@ -26,7 +26,7 @@ pnpm run check
 dsh plugin --profile desktop add .
 ```
 
-安装后重启 DSH。进入「设置 → Qoder」，在「国内版 / 国际版」两个 tab 里添加 PAT，再从 Qoder 刷新模型。
+安装后的包名是 `@jiajie-dev/dsh-connect-qoder`；DSH 内的设置命名空间与路由仍是 `dsh-connect-qoder`，已有配置不会丢。重启 DSH，进入「设置 → Qoder」，在「国内版 / 国际版」两个 tab 里添加 PAT，再从 Qoder 刷新模型。
 
 ## 配置要点
 

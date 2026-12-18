@@ -21,6 +21,12 @@
   分别指向 `docs/DETAIL.zh.md` / `docs/DETAIL.md`。页面只有一句简介 + 六条基本功能，
   去掉原先那张截图；`package.json` 的 `files` 白名单同步纳入新文件。
 
+### 变更
+
+- **包名改为 `@jiajie-dev/dsh-connect-qoder`**：仓库、Release 与本地安装改用维护者自己的
+  npm scope；DSH 内的 entry id、设置命名空间与 `/plugins/dsh-connect-qoder/…` 路由保持
+  `dsh-connect-qoder`，已有配置不会孤儿化。
+
 ### 修复
 
 - **Windows 上 pnpm 11 + junction 导致 `pnpm run test` 找不到 `@vitest/utils`**：pnpm 11 不再从

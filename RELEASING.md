@@ -13,7 +13,7 @@
 - npm 已登录：`npm whoami` 应显示 `dmh2002`（若报 `need auth`，先 `npm login`）。**发布前务必重新敲一次**：token 会在后台被作废，1.3.0 发布前它就已是 401，而 1.2.1 七小时前还用同一枚发成功（见 [`docs/RELEASE_EXPERIENCE.md`](docs/RELEASE_EXPERIENCE.md) §9.1）。
 - 账号若开启 2FA（两步验证）：`npm publish` 时需**在浏览器确认一步**（见第 7 步）。**这一步请在
   自己的交互式终端里做**，理由见 [`docs/RELEASE_EXPERIENCE.md`](docs/RELEASE_EXPERIENCE.md) §1。
-- GitHub 仓库：`https://github.com/dingminhua/dsh-connect-qoder`（默认分支 `main`）。
+- GitHub 仓库：`https://github.com/jiajie-dev/dsh-connect-qoder`（默认分支 `main`）。
 - `gh` 已登录且带 `repo` 权限：`gh auth status` 应显示 `Logged in to github.com account dingminhua`、scope 含 `repo`（第 9 步要用）。
 
 ## 每次发布的完整步骤
@@ -168,11 +168,11 @@ npm publish
 
 > ⚠️ **`npm publish` 成功退出（exit 0）不等于版本已上线。** 本账号/包可能走 npm 的**暂存发布（staged publishing）**：此时 registry 返回 **`202 Accepted`**，npm 把它当成功（打印 `info ok`、退出码 0），但版本只是进了**暂存区**，**公开的 packument 里看不到**，用户也装不到。
 >
-> **判据**：`npm publish` 只报 `PUT 202` / `info ok`（**没有** `+ @dmh2002/dsh-connect-qoder@X.Y.Z` 那一行），且第 8 步直连核验里 `latest` 仍是旧版本 —— 那就是**待批准**，不是失败。
+> **判据**：`npm publish` 只报 `PUT 202` / `info ok`（**没有** `+ @jiajie-dev/dsh-connect-qoder@X.Y.Z` 那一行），且第 8 步直连核验里 `latest` 仍是旧版本 —— 那就是**待批准**，不是失败。
 >
 > **必须再由维护者用 2FA 批准**：到 npmjs.com 的 **Staged Packages** 标签页点 **Approve**；或在 npm CLI **≥ 11.15.0** 下用 `npm stage approve <stage-id>`。
 
-**作用域包**：`package.json` 的 `name` 是 `@dmh2002/dsh-connect-qoder`，且带 `publishConfig.access: "public"`——**没有这一项，`npm publish` 会按 restricted 报价并可能失败**。发布名与插件在 DSH 内的标识是两件事：`cordis.patch.yml` 的 entry `id`、设置命名空间、`/plugins/dsh-connect-qoder/…` 路由与 CLI 程序名**故意保持不带作用域**（改名会孤儿化老配置）。
+**作用域包**：`package.json` 的 `name` 是 `@jiajie-dev/dsh-connect-qoder`，且带 `publishConfig.access: "public"`——**没有这一项，`npm publish` 会按 restricted 报价并可能失败**。发布名与插件在 DSH 内的标识是两件事：`cordis.patch.yml` 的 entry `id`、设置命名空间、`/plugins/dsh-connect-qoder/…` 路由与 CLI 程序名**故意保持不带作用域**（改名会孤儿化老配置）。
 
 **打包内容**：`package.json` 的 `files` 字段限定只发布 `lib/`、`icons/`、`docs/assets/`、`docs/PAT.md`、`docs/PRIVACY.md`、`docs/DESIGN.md`、`docs/PROMO_BADGE.md`、`docs/DSH-0.2.1-RC1-FOLLOWUP.md`、`docs/DSH-0.2.2-RC1-FOLLOWUP.md`、`docs/DSH-0.2.2-RC2-FOLLOWUP.md`、`docs/DSH-0.2.2-RC3-FOLLOWUP.md`、`docs/DSH-0.2.2-RC5-FOLLOWUP.md`、`screenshots.json`、`cordis.patch.yml`、README 双语、`CHANGELOG.md`、`THIRD_PARTY_NOTICES.md`、`LICENSE`。`tests/`、`scripts/`、`docs/audit/` 与 `node_modules/` 不会进入发布包——`npm pack --dry-run` 的输出里若出现它们（或任何 `pt-` 样式的字符串），先修再发。
 
@@ -208,7 +208,7 @@ npm pack --dry-run
 （链接 404 = 那次 2FA 会话已过期，此时**包一个字节都没上传**，重试安全、**不需要改版本号**。）
 
 > ⚠️ **1.1.0 实测（2026-10-17）：看 `+ 包名@X.Y.Z` 那一行不足以判断成功。** 那次 2FA 没在窗口内
-> 完成，`npm publish` 却**照样打印了 `+ @dmh2002/dsh-connect-qoder@1.1.0` 并以 exit 0 结束**，
+> 完成，`npm publish` 却**照样打印了 `+ @jiajie-dev/dsh-connect-qoder@1.1.0` 并以 exit 0 结束**，
 > 而注册表里查无此版本（tarball 直链 404、带 token 查 404、镜像 404）。**只有第 8 步那条直连回查
 > 才作数**——`+` 行只能读作「CLI 以为成功了」。详见
 > [`docs/RELEASE_EXPERIENCE.md`](docs/RELEASE_EXPERIENCE.md) §2。
@@ -216,8 +216,8 @@ npm pack --dry-run
 ### 8. 验证发布成功
 
 ```bash
-npm view @dmh2002/dsh-connect-qoder --prefer-online version            # 应显示 X.Y.Z
-npm view @dmh2002/dsh-connect-qoder --prefer-online dist-tags.latest   # 应为 X.Y.Z
+npm view @jiajie-dev/dsh-connect-qoder --prefer-online version            # 应显示 X.Y.Z
+npm view @jiajie-dev/dsh-connect-qoder --prefer-online dist-tags.latest   # 应为 X.Y.Z
 ```
 
 **权威验证（必须用这条，绕开本机代理缓存）**——作用域在 registry 路径里要写成 `%2f`：
@@ -289,4 +289,4 @@ gh release view vX.Y.Z --json name,tagName,isDraft,isPrerelease,assets
   - `You cannot publish over the previously published versions: X.Y.Z` —— 这才是**已经发布成功**。此时第 8 步的直连核验会显示 `latest: X.Y.Z`。
 - **`npm error code E404 ... GET https://registry.npmjs.org/-/v1/done?authId=***`**：**2FA 会话过期**，不是包名错、也不是网络问题（npm 轮询约 92 次 ≈4.6 分钟后作废该 authId）。重跑 `npm publish` 生成新链接即可，**不需要改版本号**——此时包一个字节都没上传。
 - **想用 `authId` 判断「这条链接属于哪次运行」——做不到，别试**：npm **自己**就把 authId 遮蔽成 `***` 写进日志，所以它不可能在任何日志里出现。0.4.3 发布时我用「authId 在日志里搜不到」推出过『这条链接不是我的运行』——那是**无效推理**（必然搜不到）。要归属请换指纹：轮询次数（92 次 = 超时；十几次就 200 = 当场确认成功）、时间戳、`~/.zsh_history`。
-- **判定发布成败，先读日志再查 registry**：日志里**没有任何 `PUT` 行** = 请求未到达；`PUT 401` + 轮询 92 次 + `GET 404` = 2FA 超时（真失败）；`PUT 202` + "being processed" = 已受理、等约 2 分钟；`exit 0` 且输出里有 `+ @dmh2002/dsh-connect-qoder@X.Y.Z` = 真发布（暂存时**没有**这一行）。完整三态表见 [`docs/RELEASE_EXPERIENCE.md`](docs/RELEASE_EXPERIENCE.md) §2。
+- **判定发布成败，先读日志再查 registry**：日志里**没有任何 `PUT` 行** = 请求未到达；`PUT 401` + 轮询 92 次 + `GET 404` = 2FA 超时（真失败）；`PUT 202` + "being processed" = 已受理、等约 2 分钟；`exit 0` 且输出里有 `+ @jiajie-dev/dsh-connect-qoder@X.Y.Z` = 真发布（暂存时**没有**这一行）。完整三态表见 [`docs/RELEASE_EXPERIENCE.md`](docs/RELEASE_EXPERIENCE.md) §2。

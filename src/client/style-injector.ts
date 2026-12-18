@@ -17,7 +17,7 @@
  * The Loader entry id (`dsh-connect-qoder`) is a DIFFERENT identifier: it
  * backs the settings namespace and the `/plugins/<id>/…` routes. Tagging
  * styles with it means the Host can never clean them up — it looks for
- * `data-plugin="@dmh2002/dsh-connect-qoder"` and finds nothing.
+ * `data-plugin="@jiajie-dev/dsh-connect-qoder"` and finds nothing.
  *
  * ## Why the sheet is REFRESHED rather than skipped
  *
