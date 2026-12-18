@@ -216,6 +216,67 @@ describe('QoderCard render', () => {
     }
   })
 
+  it('用户启用的模型固定排在最上面，取消或新勾选时立即重排', async () => {
+    const usage = usageDoc('cn')
+    usage.models = [
+      modelOf({ key: 'off-first', name: 'Off First' }),
+      modelOf({ key: 'on-b', name: 'On B' }),
+      modelOf({ key: 'off-second', name: 'Off Second' }),
+      modelOf({ key: 'on-a', name: 'On A' }),
+    ]
+    // 保存的启用顺序与上游目录顺序相反：展示要跟随用户启用的顺序。
+    usage.enabledModelKeys = ['on-a', 'on-b']
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/plugins/dsh-connect-qoder/usage')) {
+        return { ok: true, status: 200, json: async () => usage } as Response
+      }
+      return { ok: false, status: 404, json: async () => ({}) } as Response
+    }))
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root: Root = createRoot(container)
+    // 必须给可写 scope：没有它复选框是 disabled，click() 不会改草图，
+    // 排序断言就会对着旧状态假通过。
+    await act(async () => {
+      root.render(React.createElement(QoderCard, {
+        t,
+        view: 'page',
+        settingsScope: { getSnapshot: () => ({ value: {} }), set: async () => true, subscribe: () => () => {} },
+      }))
+    })
+    const unmount = async (): Promise<void> => {
+      await act(async () => { root.unmount() })
+      container.remove()
+    }
+    try {
+      const names = (): string[] =>
+        Array.from(container.querySelectorAll<HTMLElement>('.dsm-qoder-model')).map(row =>
+          row.querySelector('.dsm-qoder-model-name')?.textContent?.replace(/\(\d+\.\d+x\)$/u, '') ?? '')
+      expect(names()).toEqual(['On A', 'On B', 'Off First', 'Off Second'])
+
+      const rowNamed = (name: string): HTMLElement =>
+        Array.from(container.querySelectorAll<HTMLElement>('.dsm-qoder-model'))
+          .find(row => (row.querySelector('.dsm-qoder-model-name')?.textContent ?? '').startsWith(name))!
+
+      // 新勾选的未启用模型立刻加入启用组，并排到原有启用模型之后、所有未启用之前。
+      await act(async () => {
+        rowNamed('Off First').querySelector<HTMLInputElement>('.dsm-qoder-model-enabled input')!.click()
+      })
+      expect(names()).toEqual(['On A', 'On B', 'Off First', 'Off Second'])
+      expect(rowNamed('Off First').classList.contains('dsm-qoder-model-disabled')).toBe(false)
+
+      // 取消启用的模型立刻沉到未启用组，仍保持未启用模型之间的上游相对顺序。
+      await act(async () => {
+        rowNamed('On A').querySelector<HTMLInputElement>('.dsm-qoder-model-enabled input')!.click()
+      })
+      expect(names()).toEqual(['On B', 'Off First', 'Off Second', 'On A'])
+      expect(rowNamed('On A').classList.contains('dsm-qoder-model-disabled')).toBe(true)
+    } finally {
+      await unmount()
+    }
+  })
+
   it('模型行倍率用 workbuddy 的 (N.NNx) 形态，且不渲染模型 id 行', async () => {
     const { container, unmount } = await mountCard()
     try {

@@ -1087,7 +1087,18 @@ export function QoderCard(props: QoderCardProps): ReactElement {
   // `poolAccountLabel`）——它是那条下拉唯一还需要的显示规则。
 
   function renderModels(): ReactElement {
-    const modelList = signIn?.models ?? []
+    // 已启用的模型固定在最上面：启用组按用户当前勾选的先后（先读取保存的
+    // enabledModelKeys 顺序，再追加这次新勾的），未启用组保持上游原顺序。
+    // 用草稿而不是保存值，勾选/取消的瞬间列表就重排，不需要等保存或刷新。
+    const enabledIndex = new Map([...draft.enabledModelKeys].map((key, index) => [key, index]))
+    const modelList = [...(signIn?.models ?? [])].sort((left, right) => {
+      const leftIndex = enabledIndex.get(left.key)
+      const rightIndex = enabledIndex.get(right.key)
+      if (leftIndex !== undefined && rightIndex !== undefined) return leftIndex - rightIndex
+      if (leftIndex !== undefined) return -1
+      if (rightIndex !== undefined) return 1
+      return 0
+    })
     /**
      * 活动徽标的判定时钟：**一次渲染一个时刻**。
      *
