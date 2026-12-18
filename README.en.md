@@ -1,445 +1,57 @@
-<p align="center">
-  <img src="docs/assets/dsh-connect-qoder-usage-card.png" width="640" alt="dsh-connect-qoder settings page: CN / Global tabs with the account pool, credits, daily check-in and automatic failover" />
-</p>
+# dsh-connect-qoder
 
-<h1 align="center">dsh-connect-qoder</h1>
+Connect Qoder (Lingma CN / Global) models to DeepSeek Harness, with a multi-account pool, daily check-in, credit readouts and model management.
 
-<p align="center"><b>Connect Qoder (Lingma CN / international) models to DeepSeek Harness, with an account pool, daily check-in, credit readouts and model management.</b></p>
+[中文](README.md) · [Changelog](CHANGELOG.md) · [PAT guide](docs/PAT.md) · [Privacy](docs/PRIVACY.md) · [Issues](https://github.com/jiajie-dev/dsh-connect-qoder/issues)
 
-<p align="center">
-  <a href="README.md">中文</a> ·
-  <a href="#installation">Installation</a> ·
-  <a href="#how-it-works">How it works</a> ·
-  <a href="#configuration">Configuration</a> ·
-  <a href="#account-pool">Account pool</a> ·
-  <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="https://github.com/dingminhua/dsh-connect-qoder/issues">Issues</a>
-</p>
-
-<p align="center">
-  <a href="https://www.npmjs.com/package/%40dmh2002%2Fdsh-connect-qoder"><img src="https://img.shields.io/npm/v/%40dmh2002%2Fdsh-connect-qoder?style=flat-square&label=npm&color=cb3837" alt="npm version"></a>
-  <a href="https://www.npmjs.com/package/%40dmh2002%2Fdsh-connect-qoder"><img src="https://img.shields.io/npm/d18m/%40dmh2002%2Fdsh-connect-qoder?style=flat-square&label=downloads&color=cb3837" alt="npm downloads"></a>
-  <a href="https://github.com/dingminhua/dsh-connect-qoder/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/dingminhua/dsh-connect-qoder/ci.yml?branch=main&style=flat-square&label=tests" alt="test status"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/dingminhua/dsh-connect-qoder?style=flat-square" alt="MIT license"></a>
-  <a href="https://github.com/dingminhua/dsh-connect-qoder/stargazers"><img src="https://img.shields.io/github/stars/dingminhua/dsh-connect-qoder?style=flat-square" alt="GitHub stars"></a>
-</p>
-
-A standalone [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) bundle plugin: it connects Qoder models to the DSH model picker, with a PAT account pool, daily check-in, credit readouts and model management. CN and Global run side by side.
-
-> Qoder exposes no OpenAI-compatible endpoint; the plugin talks to its cosy gateway directly. Only a PAT is needed — no desktop sign-in.
+<img src="docs/assets/dsh-connect-qoder-usage-card.png" width="640" alt="Qoder settings page: CN / Global tabs, account pool, check-in and model management" />
 
 ## Features
 
-- **Two providers** — separate CN / Global tabs; regions with a PAT show their models, can serve different sessions at once, and can be disabled independently (settings are kept).
-- **Account pool** — PATs are de-duplicated; the pool fails over to the next usable account, and quota exhaustion is reported as-is.
-- **Credits and check-in** — per-account balance, expiring credits and plan expiry (`planExpiresAtMs`, issue #31); exclusive credit packages stay in a separate column. One-click check-in. `autoCheckin` is off by default: it reads the campaign status first for idempotency on the 10:00 window, and writes progress to `.qoder-auto-checkin.<region>.json`.
-- **Model management** — refresh the catalog, toggle models, inspect multiplier / context / thinking tiers, and run a per-model probe; free models are preferred for tests.
-- **Read-only campaigns and composer credits** — campaign tiles quote upstream text; the composer shows the active account balance, with exclusive packages in a separate column.
-- **Safety and diagnostics** — the PAT never reaches pi-ai (a local shim uses cosy jobTokens); the diagnostics panel is read-only; CLI `doctor|status|logout` is available.
+- Separate CN / Global tabs; each region lists models only after a PAT is configured.
+- Multi-PAT account pool: rank by availability, fail over on errors, and test or check in each account.
+- Credits and campaigns: show balance, expiry and soon-to-expire credits; quote campaigns as-is and keep exclusive credit packages separate.
+- Model management: refresh the catalog, toggle models, inspect multiplier / context / reasoning tiers and run per-model probes.
+- Local security: the PAT stays on this machine; outbound requests use a local shim and cosy sessions, never pi-ai.
 
-  <img src="docs/assets/dsh-connect-qoder-model-picker.png" width="360" alt="DSH model picker: Qoder and Qoder Global groups" />
+## Install
 
-  <img src="docs/assets/dsh-connect-qoder-model-management.png" width="640" alt="Model management: multiplier, context, thinking tiers and test button" />
-
-## How it works
-
-```text
-DSH PiAiAdapter (one set per provider)
-  -> secure loopback shim (random port + in-process secret per region)
-  -> QoderUpstreamClient (minimal cosy-protocol client)
-  -> CN      https://gateway.qoder.com.cn/algo/api/v2/...
-  -> Global  https://api1.qoder.sh/algo/api/v2/...
-  -> Qoder SSE (OpenAI-shaped deltas)
-  -> DSH executes local tools and returns results
-```
-
-The CN and international editions each own a full runtime stack — upstream client, model catalog, loopback shim, adapter — isolated by region configuration (gateway / openapi / catalog paths), so **models from both regions can be available at the same time and used by different sessions**.
-
-Credentials are PATs (settings page `regions.<region>.pat`, or environment variables — see [Configuration](#configuration)); the settings value wins. Sessions lazily exchange a **jobToken** on demand: the PAT is used once in that exchange, and every subsequent request carries a cosy bearer (custom Base64 payload + MD5 signature) plus "machine fingerprint" session headers. **The PAT never reaches pi-ai and never leaves the process except in that one local exchange; this plugin neither reads nor writes Qoder desktop sign-in files.**
-
-Encoding and signing details (custom alphabet, `n/3` rearrangement, `cosy&<SECRET>&<date>` signature, RSA/AES session wrapping) are documented at the top of `src/cosy.ts`; the error taxonomy (content policy / rate limit / quota exhausted / transient) and how it maps onto DSH retry semantics live in `src/upstream.ts`.
-
-## Installation
-
-### From a published package (recommended)
+This repository's version is not published to npm yet. Install it from this repository:
 
 ```bash
-dsh plugin --profile desktop add @dmh2002/dsh-connect-qoder   # Desktop
-dsh plugin --profile web add @dmh2002/dsh-connect-qoder       # Web
-```
-
-Then **restart that profile's DSH process** (the host half of a bundle loads at startup). You can also search for `dsh-connect-qoder` in DSH's "Plugin market / Bundles" and install it in one click.
-
-> **Does `dsh` fail with `Cannot find module .../DSH NEXT.app/...`?** That is a stale shim left over from the host's app rename: the app directory moved from `DSH NEXT.app` to `DeepSeek Harness.app`, and `~/.local/bin/dsh` still points at the removed path. Repoint the shim at the CLI entry the new host ships:
->
-> ```bash
-> exec "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" "$@"
-> ```
->
-> That entry runs `dsh/lib/bin.js` inside `app.asar` via `ELECTRON_RUN_AS_NODE`; the profile is still chosen with `--profile`.
-
-> The npm package name carries the `@dmh2002/` scope. The plugin's **configuration identity inside DSH does not** — the settings namespace, the `/plugins/dsh-connect-qoder/…` routes and the CLI program name all stay `dsh-connect-qoder`, so anyone upgrading from 0.2.0 keeps their saved configuration with no need to re-enter PATs. The settings page's addressing no longer depends on the package name either: it is a `settings.section` keyed by the **unscoped** entry id. But the **browser bundle's module id**, the model-picker label and the package name the Settings button falls back to when jumping into the plugin market are still keyed by the scoped package name; these are injected from `package.json` at build time, so a rename cannot leave them behind.
-
-### From source (development)
-
-```bash
-git clone https://github.com/dingminhua/dsh-connect-qoder.git
+git clone https://github.com/jiajie-dev/dsh-connect-qoder.git
 cd dsh-connect-qoder
 pnpm install
-pnpm run check        # typecheck + test + build must all pass first
+pnpm run check
+dsh plugin --profile desktop add .
 ```
 
-Install the repository directory with `link:` so edits take effect after a DSH restart (without reinstalling the dependency tree):
-
-```bash
-dsh plugin --profile desktop add ~/DshProject/dsh-connect-qoder
-```
-
-### Verify the installation
-
-- Open Settings (the gear in the sidebar, or `Cmd/Ctrl + ,`) → the **Qoder** row at the bottom of the left nav → the configuration page appears with its CN / Global tabs.
-- `pnpm exec dsh-connect-qoder doctor`, run inside that profile directory, should print both regions' PAT status and fingerprint derivation.
-- After configuring a PAT, "Refresh from Qoder" should fetch the region's real catalog; the model picker shows `Qoder` / `Qoder Global` groups.
-
-## Configuration
-
-### PAT (Personal Access Token)
-
-Create a PAT (`pt-…`) in your Qoder account settings. Two ways to provide it — **the settings page wins over the environment variable**:
-
-| Region | Where to issue it | Setting | Environment variable |
-| --- | --- | --- | --- |
-| CN (qoder.com.cn) | Console → Settings → API Tokens | Card "CN" tab → Add PAT | `QODERCN_PERSONAL_ACCESS_TOKEN` |
-| Global (qoder.sh) | Console → Settings → Personal Access Tokens | Card "Global" tab → Add PAT | `QODER_PERSONAL_ACCESS_TOKEN` |
-
-- The PAT is stored only in the local plugin configuration (`regions.<region>.pat`); it is never uploaded and never enters any network request.
-- A region without a PAT lists no models; the `doctor` command points out which region is missing one.
-- **Step-by-step walkthrough in [`docs/PAT.md`](docs/PAT.md)** (issuing, verification, precedence, troubleshooting).
-
-### Region enable/disable
-
-The checkbox on each tab controls whether that region participates in the model picker (opt-out: **only an explicit uncheck disables it**). Disabling only removes the route and the directory entries; configuration is kept.
-
-### Sidebar panel (optional, off by default)
-
-The card's Accounts section carries a row, "Show Qoder in the sidebar": tick it and DSH's sidebar gains a Qoder icon row that opens **this same card as a full page** (the same account pool, model catalog and diagnostics, filling the centre column), with a "Back to conversation" button in its header.
-
-- **Off by default, and an explicit opt-in.** That row claims `sidebar.panellist` — the **global sidebar seat every installed plugin shares** — and opening it takes over the centre panel, so turning it on is a decision about your whole sidebar rather than a preference about this page. Settings → Qoder already reaches the same content, so anyone who never ticked it sees **no change at all after upgrading**.
-- **It takes effect on the click — no save needed.** Switching it off while the page is open returns the centre column to the conversation by itself (the host drops a `main` selection whose key no longer exists).
-- Stored as the top-level `sidebarPanel` setting (**no region axis**: one row, one page, unrelated to CN / global). It therefore still opens when a region is signed out — or when both are switched off — since the panel is one of the places you go to add a first PAT.
-- The test is `=== true`: absent, `false`, and a hand-edited string `"true"` all read as off.
-
-### Multi-account pool and credential sources
-
-Besides the settings PAT and the environment variable, each region has a local vault (`$DSH_HOME/.qoder-accounts.<region>.json`, mode 0600) that stores multiple PAT accounts. The three sources are merged de-duplicated by **settings → env → vault** (a PAT appearing in two sources is listed once, under the higher-priority source).
-
-- The card can add (paste a `pt-…`, validated via a `JobToken` exchange that returns the display name; you may also set your own label) and rename vault accounts, and can pin a specific account to serve (`regions.<region>.accountId`, empty = automatic). Deleting a vault account is the pool table's per-row **Delete** button (which asks once before it acts); unticking and saving only takes it out of rotation.
-- The selected credential is used only for the session's jobToken exchange and subsequent cosy requests — it never reaches pi-ai or the page.
-- `logout [--region cn|global]` clears that region's vault accounts and pool measurements (`.qoder-accounts.<region>.json` and `.qoder-pool.<region>.json`).
-- Membership, the batch actions, and the failover rules are covered in the [Account pool](#account-pool) section.
-
-## Account pool
-
-One machine often holds several Qoder accounts (several PATs). The **account pool** collapses that into single clicks: check accounts into the pool, then "Check in all accounts" or "Test all accounts"; switch on **Enable account pool** and the plugin automatically fails over to another account when a request fails upstream.
-
-**Each region (CN / international) has its own pool**: members, target model, credits and check-in state never cross over — the accounts belong to different providers anyway. **Both regions have daily check-in**: the international campaign is only served to requests carrying device-risk headers, which the plugin obtains from the device-identity component shipped by the local Qoder client; if it cannot be read, the plugin reports that honestly instead of silently degrading to "no campaign today".
-
-### Automatic failover (enabled together with the pool)
-
-- **Ranking decides who serves**: with the pool on, **every request** goes to the top-ranked usable account, so "currently serving" may not be the account you pinned.
-- **Failures walk down the list**: when a request fails upstream, the plugin retries the next usable accounts **in order**, until one takes over or all are exhausted — only then is the error surfaced.
-- **What triggers a switch**: 429 rate limits, exhausted quota, rejected credentials (401/403), 5xx gateway/network failures — those are per-account states.
-- **What does not**: an invalid request (HTTP 400) — the same body fails identically for everyone, so retrying only makes you wait; and a stream that has already started is never replayed (bytes are on the wire).
-- **Known-bad accounts are skipped**: members inside a rate-limit cooldown or with a credential the upstream rejected do not participate. **Never-tested accounts count as usable by default** — a freshly added account should not be excluded because nobody pressed "Test" yet.
-- **Your manual choice is never rewritten**: the pool overrides routing at runtime and never writes back your saved selection; turning the switch off restores your pinned account immediately.
-- **Failures are remembered**: a failed request is stored as that account's measurement (including the reset time the upstream states), so the next request starts from a usable account instead of hitting the same wall again.
-- **A switch is announced**: the swap is a decision the plugin made on your behalf, so it says so — the answer opens with a blockquote notice such as `> [dsh-connect-qoder] "450702134816" was rate-limited; another pool account answered instead.`. The notice names the **account that failed** (your selection), never the one that took over; consecutive swaps produce a single notice naming the failure immediately before the last hop. When nothing was swapped, nothing is written.
-
-### What the switch actually controls
-
-**It controls "should the plugin decide", not "are you allowed to act".**
-
-| | Pool **on** | Pool **off** |
-| --- | --- | --- |
-| Who serves | chosen **automatically** by ranking (usable → expiring credits → soonest credit expiry → most credits → id) | the account **you** pick under "Which account to use" in the settings area |
-| Request fails | retries the next usable account **automatically** | no switch; the error is reported as-is |
-| Check in all / Test all | available | **still available** |
-| Target test model | editable | **still editable** |
-
-The last two rows are deliberate: checking in and testing are **manual actions** on the members you selected — a different question from whether the plugin routes automatically.
-
-**The one hard rule**: with zero members checked, batch actions refuse outright. An empty pool never degrades into "then run it on all accounts" — that would be the one reading that spends credits you did not authorize.
-
-### The retry budget is configurable (`regions.<region>.retry`)
-
-The host has an in-place retry loop: when a request fails but is worth one more attempt, it waits and sends it again. The wait ladder is declared by the plugin and executed by the host; by default it follows the host, so leaving it unset keeps your behaviour exactly as it is today.
-
-Qoder occasionally answers with `RESOURCE_LIMIT` (business code `10605`) and **states how long to wait**. The plugin now writes that value into the failure text it hands the host (of the form `[upstream retry-after 5s]`), so you can see that upstream only asked for five seconds instead of just "upstream returned a 4xx".
-
-To change the budget, set these numbers (per region):
-
-```yaml
-regions:
-  cn:
-    retry:
-      maxRetries: 4        # attempts (0 = follow the host default)
-      initialDelayMs: 5000 # first backoff in ms (0 = follow the host default)
-      maxDelayMs: 30000    # backoff ceiling in ms (0 = follow the host default)
-      queueWaitMs: 60000   # ceiling for waiting out an upstream queue (0 = off, default 60000)
-```
-
-`5000 -> 30000` covers both common upstream shapes: a transient throttle (5 s) and a `queueType:p2` queue (about 30 s). **The first three zeros mean "follow the host default"**, so leaving them out is equivalent to not configuring this at all; the fourth one, `queueWaitMs: 0`, turns that feature **off** (see below).
-
-> Previously this was whatever the host picked; changing it meant editing the build artifact inside `node_modules` — and that silently reverts on upgrade.
-
-#### Waiting out a queue yourself (`queueWaitMs`, issue #29)
-
-**The retry budget cannot cover "upstream explicitly asked us to wait 30 seconds".** The host's ladder is increasing (5 s -> 10 s -> 20 s -> 30 s, with jitter), so its first two attempts are **always** shorter than the 30 seconds upstream asked for. Measured in the wild: one turn took 28 retries and 296 seconds of pure waiting, and 11 of those attempts fired within 5 seconds of upstream saying "wait 30 seconds".
-
-The plugin cannot make the host wait precisely: the `pi-ai` route has no `providerRetryAfterMs` channel (re-checked in issue #24 — `retry-after` appears in neither that module nor the vendor underneath it). So waiting in the forwarding layer is the only way to make "wait 30 seconds" actually mean 30 seconds without spending the host's retry budget:
-
-- upstream answers `isQueued: true` **and** states a positive wait, and that value is **<= `queueWaitMs`** ⇒ the plugin waits exactly that long and resends once; that failure is **not** handed to the host;
-- the stated value exceeds the ceiling, or the resend is still queued ⇒ it is passed to the host unchanged, so the host still has its remaining budget;
-- each request waits **once**, and the wait is interruptible (press stop and it stops at once);
-- set `queueWaitMs: 0` to turn it off and go back to "the host's ladder decides".
-
-#### Two kinds of "queued" must not be conflated (issue #29)
-
-The same `isQueued: true` has two shapes, and the plugin words them and accounts for them differently:
-
-| Upstream field | Meaning | What the plugin does |
-| --- | --- | --- |
-| `isQueued:true` + `serviceAvailable:true` | the service is fine, you are in the queue (`queueCount` is usually > 0) | recorded as **queued**, cooled down for the stated duration; switching accounts is meaningful |
-| `isQueued:true` + `serviceAvailable:false` | upstream is **refusing service overall** (measured `queueCount: 0` — nobody is in the queue) | recorded as **upstream unavailable**; the switch notice says outright that this is not the account's fault |
-
-The difference matters: for the first, "wait a bit" or "use another account" works; for the second, switching accounts — and switching PAT — does **not**. Measured: 14 models unavailable at once. Both shapes used to be reported as "queued", so users went off to re-provision their credentials for no reason.
-
-### Ranking rules (who serves when the pool is on)
-
-1. **Usable first** — accounts measured unusable (rate-limit cooldown, rejected credential) go to the back and do not participate;
-2. **Accounts with credits about to lapse go first** — credits expiring within 3 days get spent before they lapse (this rule outranks your manual order below, see the notes on `rankPool`);
-3. **Your manual order** (`orderAccountIds`) — a dragged order has to take effect, otherwise dragging does nothing;
-4. **Soonest credit expiry → largest amount at risk → most credits** — but only with a **fresh reading** (from card polling, a batch test, or a save; valid for 10 minutes). The request path never calls upstream just to rank, otherwise one page of chat becomes N extra requests;
-5. Finally account id, so the order is a total, reproducible sequence.
-
-⚠️ **Plan expiry takes no part in ranking** (issue #31): that date answers "how long can this account keep working", which is not the same question as "will credits sitting on it lapse". Treating it as urgency would pin an account whose trial just ended to the front forever — while none of its credits will ever expire.
-
-### The two batch actions
-
-- **Check in all accounts** — claims the daily campaign per account. **Status is read before claiming**, so an already-claimed day is marked "checked in" without a write request (idempotent, no double claim); a failure on one account marks that row and **never aborts the batch**. Claiming changes balances, so the region's usage cache is invalidated when the batch ends.
-- **Test all accounts** — one real request per member, answering "can this account use this model right now". The target model defaults to "automatic": a multiplier-0 free model in that region (largest context wins ties). You may pin one — but **testing stays disabled until a free model appears**, so credits are never spent without you knowing. Tests share the per-model probe, so they **have a real cost**.
-  
-  **The test target is independent of your enabled models** (issue #33): ticking a model decides what the DSH model picker lists, not what may be tested. Whatever the card says is the target is what a test actually probes — even if that model is not ticked under enabled models, and even when the only free model in the region is unticked. These two catalogs used to be separate (the card read the full one, the test route read a runtime one trimmed to the enabled set), and the symptom was a button that did nothing: the card said "test target qfmodel" while a click returned an empty result. There is exactly one catalog now.
-  
-  When the target genuinely cannot be resolved (no free model in the catalog at all, or the pinned model is gone), the route answers `409` with a reason (`no-free-model` / `target-model-stale`) and the card says "no testable target model" — instead of replying with something that reads like a broken account.
-
-### What the plugin does when the upstream states no recovery time (issue #32)
-
-Two states look alike and are completely different:
-
-| | Meaning | Decided by |
-| --- | --- | --- |
-| `retryAtMs` present | "the upstream says this account works again after that moment" | an upstream field, a reset sentence in the failure body, or **derived** from the daily check-in window (`retrySource` tells you which) |
-| `retrySource: 'unknown-cooldown'` | "the upstream said nothing, the snapshot has nothing; we are retrying **every 30 minutes** on our own" | the plugin |
-
-These two used to be indistinguishable in the data: with `retryAtMs` absent the card went silent, which reads exactly like "the upstream said nothing and nothing will be retried" — while in fact the pool was about to hit the upstream with **one real chat request** every 30 minutes. The fallback branch now writes `retrySource: 'unknown-cooldown'`, and the card says "the upstream gave no time for when this frees up · Retrying automatically about every 30 min". It writes **only the source, never `retryAtMs`** — that field keeps carrying upstream/derived moments only; putting our own cadence there would make the next reader believe the upstream promised a time.
-
-**The 30-minute number is deliberately unchanged**: the official wording is only "continue the next day after the daily quota is used up", with no specific moment, so inventing 6 hours is exactly as arbitrary as inventing 30 minutes. What actually lowers the cost is the next point.
-
-#### The check-in window moment is persisted, so a restart no longer forces the fallback
-
-The recovery point for `110` (daily usage limit) comes from the `endAt` of the check-in campaign row. That snapshot used to live only inside the process — and the fallback cooldown is precisely what applies when "the window moment is unknown", so **every restart made the fallback apply**, and an account that has to wait for tomorrow's window got probed every 30 minutes.
-
-The window moment of a successful check-in is now written to the `windows` key of `$DSH_HOME/.qoder-pool.<region>.json` and read back after a restart (the in-process snapshot wins, disk is the fallback; **a moment already in the past is not used** — using an old date as "when it recovers" would keep the account out of the pool long after the upstream recovered). This is what turns the fallback from "usually applies" into "almost never applies" — far more useful than tuning that 30-minute number.
-
-#### Why the automatic check-in counts WINDOWS, not calendar days (issue #36)
-
-This is the one place where copying the reference implementation verbatim is wrong.
-
-Qoder's daily window is a **fixed absolute moment**: 10:00 today → 09:59 tomorrow (UTC+8). "Check in once a day" really asks "has this WINDOW been claimed", so the unit of accounting has to be the window, not the user's local calendar day:
-
-- For anyone outside UTC+8 a calendar day does not line up at all: local midnight falls inside the window, so the day boundary splits one window into two halves;
-- Even in UTC+8 local midnight sits in the middle of the window. Copying the calendar day means 00:05 is judged to be "a new day" and gets a claim attempt (idempotent, reports `already`, recorded as done), while at 10:00 — when the window actually opens — the state still says "this day is finished". **The new window's reward then waits until 00:05 the next day**, fourteen hours late, and the card's countdown keeps saying "claimable now" with nobody claiming.
-
-So a window's identity is "(now − 2 hours) in UTC" (it flips at 10:00 UTC+8), and the moment the **upstream** stated (the campaign row's `endAt`) is preferred when available — if it is still in the future, the window has not rolled over. The two sources use different key prefixes (`upstream:` / `boundary:`), so switching between them always resets the state: that reset costs one extra idempotent pass and buys "the moment the window rolls over, it is looked at again".
-
-Progress belongs to **the current window** only: a finished window can still be in memory until the next tick, and reporting it as today's would make the card announce "today: all N checked in" in the first minutes of a new window while every row underneath reads "not checked in". `summaryForWindow` is what prevents exactly that.
-
-The progress lives in its **own file** (`$DSH_HOME/.qoder-auto-checkin.<region>.json`, `0600`) rather than in settings: the card edits preferences with a draft-then-save cycle, and putting runner state into `regions.<region>.pool` would let one click of Save overwrite it with a draft from minutes ago. The file holds account ids, counters and one failure sentence — no tokens and no account display names.
-
-Neither batch action **locks the interface**: the button itself turns into "Checking in… / Testing…", and as each account finishes its row is updated and its line lands in the activity log **individually**, stamped with that account's own completion time rather than the second the batch ended. Everything else stays usable. Only **saving the config** and **deleting an account** put a veil up — the former is writing to disk, the latter is irreversible.
-
-How the settings page is laid out: two **independent provider cards** sit at the top (CN / international), each with its own border, background and switch on the right, and the selected one carries the brand-coloured outline — **one card is one unit**: click the name to switch tabs, click the switch to enable that provider. Below them come the two credit rows ("show credits in the composer" and "position"; the whole row is clickable and the description sits under the title), then the account pool, then model management. A third row is the optional **"Show Qoder in the sidebar"**. All three take effect **immediately, with no save needed**: the first two decide whether the credit readout appears and where it sits, the third decides whether the sidebar row (and the full page it opens) exists. Above all of that, the page itself is headed by a title, a one-line summary and the three things the plugin does — accounts, catalog, readout.
-
-There is **no automatic** check-in by default: claiming collects a real reward, so it only happens when you press the button.
-
-> Since 1.24.0 that is an **opt-in** switch (issue #36): with "Check in automatically each day" ticked on the mode bar, the plugin presses that button for you in the background. The reasoning is asymmetric cost — a missed window is a reward thrown away (100 credits a day for individual users, valid 30 days) and it breaks the streak, while the check-in itself costs no credits and is idempotent upstream (it reads the status first; a `CLAIMED` account gets no claim request). So the honest question is not "should the plugin ever do this" but "the user may decide, once, that it should" — and the switch is where they decide. It still defaults to off.
-
-## CLI diagnostics
-
-Run **inside the profile directory that has the plugin installed** (recommended, no global install):
+Restart DSH, open **Settings → Qoder**, add a PAT in the CN / Global tab, then refresh models from Qoder.
+
+## Configuration notes
+
+- PAT: use `QODERCN_PERSONAL_ACCESS_TOKEN` for CN and `QODER_PERSONAL_ACCESS_TOKEN` for Global; the settings-page value wins. See [docs/PAT.md](docs/PAT.md).
+- Account pool: when enabled, availability, soon-to-expire credits and manual order decide the serving account; failures move to the next account. Check-in and tests are manual and do nothing when the pool is empty.
+- Auto check-in: `autoCheckin` is off by default; on the 10:00 window it reads the campaign status (claimStatus / reads the campaign status) before claiming, and writes progress to `.qoder-auto-checkin.<region>.json` (issue #36).
+- Window timestamps: the check-in window is written to the `windows` field of `.qoder-pool.<region>.json` and survives restarts.
+- Retry budget: `regions.<region>.retry` uses `maxRetries`, `initialDelayMs` and `maxDelayMs`; `queueWaitMs: 0 = off`. On upstream queueing the plugin waits once for the declared delay before retrying (issue #29).
+- Two queue states: `serviceAvailable: true` means waiting in line and switching accounts can help; `serviceAvailable: false` means the upstream service is refusing requests and switching accounts does not help.
+- Quota: plan expiry (`planExpiresAtMs`) is not credit-package / credit package expiry; ranking only considers expiring credit packages (issue #31).
+- Cooldown: when upstream gives no recovery time, the state is `unknown-cooldown` and the plugin retries every 30 min (issue #32).
+
+## Diagnostics
 
 ```bash
 cd ~/.dsh/profiles/desktop
-pnpm exec dsh-connect-qoder doctor    # PAT source + cosy fingerprint + pi-ai generation + heartbeat + vault counts (offline)
-pnpm exec dsh-connect-qoder status    # per region: credential source + upstream model-list reachability + remaining credits (needs PAT)
-pnpm exec dsh-connect-qoder logout --region cn   # clear that region's vault accounts and pool measurements
-pnpm exec dsh-connect-qoder doctor --json        # machine-readable output
+pnpm exec dsh-connect-qoder doctor
+pnpm exec dsh-connect-qoder status
 ```
 
-`status` really exchanges a jobToken and fetches the model catalog (then reads usage once, read-only), so it needs that region's environment or vault PAT; `doctor` is fully offline.
+`doctor` is fully local; `status` reads the upstream model catalog and usage, so it needs a PAT.
 
-> **Two things measured on a real machine**:
-> 1. **Do not use a bare path like `node node_modules/dsh-connect-qoder/lib/bin.js`** — as of 0.3.0 the package name is scoped, so the symlink lives at `node_modules/@dmh2002/dsh-connect-qoder`; the old path just gives `MODULE_NOT_FOUND` (a missing **entry file**, not a missing peer).
-> 2. The CLI depends on the host-provided peers (`@deepseek-ai/dsh-atomic-write` / `dsh-home-paths`). Locally, pnpm installs them into the profile's dependency tree, and both `pnpm exec` and an npm-installed tarball work. But that **depends on your pnpm version and `auto-install-peers` setting** — if you see `Cannot find package '@deepseek-ai/dsh-atomic-write'`, that layer did not get installed. Provider registration, the settings page and chat are **unaffected** (they run inside the host, which resolves those names). The sibling workbuddy's issue #47 is the same shape; its fix (host-first, fall back to a built-in copy on demand) applies here too and has not been ported yet.
+## Notes
 
-## Platform support
-
-| Platform | Status |
-| --- | --- |
-| macOS | ✅ Verified (development and CI) |
-| Windows | ✅ CI tests pass (upstream uses standard fetch; no platform-specific paths) |
-| Linux | ✅ CI tests pass |
-
-## Supported host line
-
-| Host | Peer range |
-| --- | --- |
-| DSH (`@deepseek-ai/*`) | `>=0.1.7-rc.1 <0.2.0-0 \|\| >=0.2.0-rc.1 <0.3.0-0 \|\| >=0.2.1-rc.1 <0.3.0-0 \|\| >=0.2.2-rc.1 <0.3.0-0` |
-| `@earendil-works/pi-ai` | `>=0.85.0 <0.88.0 \|\| >=1.0.0 <2.0.0` |
-| Node.js | `^22.19.0 \|\| >=24.0.0` |
-
-> Enforced by `tests/dsh-line.spec.ts`. DSH only ships prereleases, and node-semver admits a prerelease **only** when some comparator in the range names that exact `major.minor.patch` tuple *and* carries a prerelease tag — so every new line needs its own branch. Writing `>=0.1.7-rc.1 <0.3.0-0` silently excludes the whole `0.2.0-rc.*` line; likewise `>=0.2.0-rc.1` does **not** cover `0.2.1-rc.1` (which Desktop 0.2.1-rc.1 ships). The upper bound must keep `-0` (`<0.3.0` blocks nothing).
->
-> **Two semver readings coexist** (corrected by measurement in 1.1.2): **npm / pnpm installation** uses node-semver's **standard** reading, so a new patch line's rc (`0.2.2-rc.1` got its branch on 2026-11-05; `0.2.3-rc.1` is next) really does still need a hand-added branch — that is what `UNGATED_PRERELEASES` tracks. But the **host's plugin-compatibility gate does not use the standard reading**: `dsh-app-boot` calls `semver.satisfies(v, range, { includePrerelease: true })`, under which `>=0.2.1-rc.1 <0.3.0-0` alone covers the **whole `0.2.x` line** (`0.2.2-rc.1`, `0.2.9` all pass) while `0.3.0-rc.1` is still blocked by the ceiling. 1.1.0/1.1.1 claimed "no static range can cover any `0.2.x` prerelease" — true for npm, false for the host gate, now corrected.
->
-> **pi-ai gets its own row** because it changed major: Desktop 0.2.1-rc.1 moved pi-ai from 0.85 to 1.x, and the two generations consume different context shapes (1.x normalizes in its Models layer). The declaration and the runtime detection must agree — otherwise you get the silent tool-loss bug fixed in 1.1.0. See [`docs/DSH-0.2.1-RC1-FOLLOWUP.md`](docs/DSH-0.2.1-RC1-FOLLOWUP.md).
-
-### Previous host baseline: 0.2.2-rc.1 (measured 2026-11-05)
-
-The host moved to `0.2.2-rc.1` (every `@deepseek-ai/dsh-*` inside `app.asar` is `0.2.2-rc.1`, with bundled pi-ai **`1.3.0`**, cordis `4.1.0`, schemastery `3.19.0`). This round **did need adaptation**, unlike the zero-change 0.2.1 line:
-
-| Check | Result |
-| --- | --- |
-| `ResolvedPiAiProviderProfile` | Gained required `maxRequestImages` / `imageOffloadCountQuantum` (a per-request image-count bound; host defaults 50 / 10). The plugin assembles this profile by hand, so the host's defaulting never runs → both are now set explicitly |
-| pi-ai 1.3.0 api input | Now a branded `TranscriptContext` (only `normalizeContext()` produces one). This only affects the legacy (0.85) re-fill branch; the assertion is confined there and documents that a 1.3.0 host cannot reach it |
-| `ctx.locale.register` | Signature widened to `Record<BuiltInLocaleId, …> & Record<LocaleId, …>`, which requires a string index signature on the argument → `QoderLocale` now carries one (bilingual stays legal; missing languages fall back to English) |
-| Peer range | Added `\|\| >=0.2.2-rc.1 <0.3.0-0`; before that npm's standard reading rejected `0.2.2-rc.1` while the host gate always admitted it |
-| modern pass-through | **No regression**: prompt and tools both survive on the real 1.3.0 stack (all four pass-through cases are green once the modern fixture moves to 1.3.0) |
-| Mid-conversation system messages | Since 0.2.2 they default to a user-role `<system-reminder>` unless the model declares `supportsMidConvoSystemMessages`; Qoder routes currently take the default |
-| Slots / events the plugin uses | `conversation.input.*`, `conversation.composer.dock`, `settings.section` and `plugins.*.config` are unchanged; `webserver/index-inject`'s new `peer` argument and `WebResourceRoute` are additive and unused here |
-| Regression | `pnpm run typecheck` (host and client projects) plus `pnpm test` are green |
-
-> The 0.2.1-rc.4 / rc.5 round stays documented in [`docs/DSH-0.2.1-RC1-FOLLOWUP.md`](docs/DSH-0.2.1-RC1-FOLLOWUP.md); this round's measurements, reproduction script and open decisions are in [`docs/DSH-0.2.2-RC1-FOLLOWUP.md`](docs/DSH-0.2.2-RC1-FOLLOWUP.md).
-
-### Previous host baseline: 0.2.2-rc.2 (measured 2026-11-12)
-
-The host moved to `0.2.2-rc.2`. **No runtime code changed that round** — pi-ai (`1.3.0`), cordis (`4.1.0`) and schemastery (`3.19.0`) all stayed put, and the `dsh-*` changes were all additive surfaces:
-
-| Check | Result |
-| --- | --- |
-| Failure classifier | 🔴 The host rewrote `classifyPiAiError` to read a leading status code first (new constant `LEADING_HTTP_STATUS`) → the golden fixture **had to be re-extracted**; that is now one command, `pnpm run fixture:host-classifier` |
-| Classification results | **Unchanged**: our sanitising already rewrites bare 401/403 to `4xx` and prefixes `qoder upstream <kind> (http …)`, so the new rule reaches the same verdict (case-by-case table in the follow-up doc, §2) |
-| `dsh-llm-pi-ai` | New optional request-prefix digests (`PrefixDigests`) and an `onThinkingOmitted` observer; the plugin builds no replay state and the feature only serves Anthropic signed thinking → untouched |
-| `HarnessError` / `AttachmentError` | `HarnessError` moved into a standalone `@deepseek-ai/dsh-error`; the plugin never uses the error base classes and only `import type { AttachmentStore }` |
-| Slots | `dsh-client-ui-slots` gained an `hoc` kind plus new slots such as `conversation.input.model.options`; all six slots the plugin uses kept their contract (`settings.launcher`'s `openSettings` merely gained an optional parameter, and this plugin does not register it) |
-| Peer range | **No new branch needed**: `0.2.2-rc.2` shares a tuple with `0.2.2-rc.1`, which the fourth branch already opens. `0.2.3-rc.1` is still the next one to add |
-| Regression | `pnpm run check` green (1472 passed / 12 skipped) |
-
-> That round's per-package diffs and the list of surfaces that look affected but are not are in [`docs/DSH-0.2.2-RC2-FOLLOWUP.md`](docs/DSH-0.2.2-RC2-FOLLOWUP.md).
-
-### Previous host baseline: 0.2.2-rc.3 (measured 2026-11-14)
-
-The host moved to `0.2.2-rc.3`. **No runtime code changed this round either** — pi-ai (`1.3.0`), cordis (`4.1.0`) and schemastery (`3.19.0`) still did not move, and nearly all of rc.3 comes from one commit (importing DeepSeek chat exports, a brand-new experimental bundle):
-
-| Check | Result |
-| --- | --- |
-| New package `dsh-deepseek-chat-import` | A brand-new experimental bundle shipping with rc.3 and needing explicit installation; the plugin does not reference it |
-| `sidebar.session.action` (new `hoc` slot) | The New-session row is now wrapped by `renderSlot`. The plugin uses `sidebar.panellist` / `panellist.actions`, both unchanged verbatim |
-| `workspace.picker` (new Factory slot) | `ui-workspace` uses `SlotFactoryMap` for the first time; the plugin touches neither workspaces nor the directory picker |
-| Settings shell | 🟢 The three things `settings-jump.ts` relies on were checked verbatim: the `sidebar.settings` store seat, the `aria-haspopup="dialog"` trigger and `data-shortcut-modal="settings"` are all unchanged (`ui-settings-general`'s bundle differs only by the version string) |
-| Failure-classifier fixture | 🟢 The host did **not** touch the three source segments; only the asar sha changed → one metadata re-extraction. Its `extractedAt` now records a local date (a UTC+8 run after midnight used to write the previous day) |
-| Slot catalog | 114 → 116 entries, neither addition ours; all nine slots the plugin uses keep their kind and scope, and `conversation.input.model.label` is still `single` with no `entryKey` |
-| Peer range | **Still no new branch** (second time this tuple is proven open). `0.2.3-rc.1` is still the next one to add |
-| Regression | `pnpm run check` green (1472 passed / 12 skipped) |
-
-> Per-package diffs (17 of the 329 packages pinned to rc.3 changed; all 11 imported ones are byte-identical) and the list of surfaces that look affected but are not are in [`docs/DSH-0.2.2-RC3-FOLLOWUP.md`](docs/DSH-0.2.2-RC3-FOLLOWUP.md).
-
-### Current host: 0.2.2-rc.5 (measured 2026-11-19)
-
-The host moved to `0.2.2-rc.5` (across rc.4 and rc.5). **No runtime code changed this round either** — pi-ai (`1.3.0`), cordis (`4.1.0`) and schemastery (`3.19.0`) still did not move, and both applicable upgrade guides land on the **DeepSeek model surface** (refusal error code, default search provider), which the plugin does not touch:
-
-| Check | Result |
-| --- | --- |
-| `v0.2.2-rc.3` guide (refusal code) | 🟢 `MALFORMED_RESPONSE` → `CONTENT_REFUSED`; the plugin only uses `dsh-llm`'s `resolveRetryPolicy` and types, never the error-code table |
-| `v0.2.2-rc.4` guide (search default) | 🟢 Search provider is now chosen by `dsh-web` per model route; the plugin does no web search |
-| 11 host packages imported by the plugin | 🟢 10 byte-identical; `dsh-llm` only gains one error-code enum, leaving types and retry policy untouched |
-| Settings shell / sidebar | 🟢 `client.js` differs only by the embedded version string; byte-identical after normalization, and every seat `settings-jump.ts` relies on is unchanged |
-| Failure-classifier fixture | 🟢 The host did **not** touch the three source segments; `--check` passed. Only provenance metadata was refreshed (asar sha + version + date) |
-| Peer range | **Still no new branch** (third time this tuple is proven open). `0.2.3-rc.1` is still the next one to add |
-| Regression | `pnpm run check` green (1510 passed / 12 skipped) |
-
-> Per-package diffs (329 packages pinned to rc.5, ~20 with real changes, none on a plugin surface) and the itemized exclusions are in [`docs/DSH-0.2.2-RC5-FOLLOWUP.md`](docs/DSH-0.2.2-RC5-FOLLOWUP.md).
-
-## Security notes
-
-- The PAT is stored only in the local plugin configuration (or an environment variable) and **never enters any network request**; external calls always use cosy session tokens (jobToken) plus machine-fingerprint headers.
-- The local shim is a random-port loopback service with an in-process secret, verifying Host / Origin / Content-Type, with a 64 MB request-body cap.
-- The plugin only reads PATs you explicitly provide; it **never reads or modifies** Qoder desktop sign-in/credential files.
-- Diagnostic output (`doctor` / `status` and card probes) is redacted and never prints token-like strings.
-
-## Market listing and presentation
-
-The plugin declares an installable `dsh.bundle` manifest (`dsh.bundle.patch: ./cordis.patch.yml`), so `dsh plugin add` works. Community markets usually sync entries from the [Awesome DSH Plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) registry; the submission draft lives in [`awesome-dsh-plugin-submission/dingminhua__dsh-connect-qoder.yml`](awesome-dsh-plugin-submission/dingminhua__dsh-connect-qoder.yml).
-
-**Registry rules** (per [contributing.md](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/blob/main/contributing.md)):
-
-- One YAML per plugin: `data/plugins/<owner>__<repo>.yml`, with `url` (exactly the repository URL), `name` (`owner/repo`), `category` (a valid value; `model` here), `description.en` (required, ends with a period) / `description.zh` (optional); quote any description containing `: `.
-- The repository must declare the `dsh.bundle` manifest, carry the `dsh-plugin` topic, be at least a day old and actively maintained; descriptions must be factual and free of marketing language — they are checked against the code.
-- The registry's two READMEs are generated, never hand-edited; after changing a YAML, run `npm ci` + `node scripts/generate-readme.mjs` in that repository.
-- A PR carries at most 3 entries; only touch your own.
-
-Market screenshots and GitHub README badges are two different mechanisms:
-
-- **Market screenshots** are declared, under the current convention, by **`screenshots.json` in this plugin's own repository root** (see [screenshots.json](screenshots.json)); the registry's `data/screenshots.json` is a legacy fallback and takes no new keys.
-- **GitHub badges** come from the Shields image links at the top of this README. **Market icons / placeholders** follow each storefront's own display rules — they are neither an npm field nor a README badge.
-
-## Known limitations
-
-- This depends on Qoder's cosy gateway and `sash` endpoints (**not an official public API**); upstream changes may require plugin changes. The protocol behavior is referenced from [Zhengyuuuui/qoder2api](https://github.com/Zhengyuuuui/qoder2api) and independently implemented here — no source is copied.
-- **Daily check-in** is Qoder's operational campaign for **individual** accounts (organization accounts do not participate); the rules and amounts are the vendor's to change. The international campaign requires the device identity that the local Qoder client provides, so **on a machine without the Qoder desktop client, international check-in is unavailable** (the plugin says so explicitly rather than degrading silently).
-- Image input and "off-able thinking" are offered per a **verified** list: models outside it are never pre-checked, so one that actually works may need a manual check from you. **The image switch is a whitelist** — once you have saved a selection, un-checked models stay off; un-checking everything and saving keeps them off instead of letting the defaults switch them back on.
-- Per-model and batch tests **send real requests** and consume a little upstream credit. There is no "test all checked" button, and batch actions only touch accounts you explicitly checked into the pool.
-- **The standalone CLI depends on host-provided peers** (`@deepseek-ai/dsh-atomic-write` / `dsh-home-paths`). Locally pnpm installs them alongside the package and `pnpm exec dsh-connect-qoder …` works; if your pnpm configuration does not, the CLI reports `Cannot find package …`. Provider registration, the settings page and chat are unaffected — they run inside the host, which resolves those names. The workbuddy fix (host-first, fall back to a built-in copy) applies here and has not been ported yet.
-
-## Privacy & screenshots
-
-**No real account data ever appears in the repository or the npm tarball.** This is a hard rule; the details live in [docs/PRIVACY.md](docs/PRIVACY.md):
-
-- Every screenshot in the README and `docs/` is **captured with fake data**: the account name is `acct-demo`, addresses are `account-a@example.com`, balances are round numbers. **Redaction means an opaque block or a replaced value — blur, mosaic and translucent overlays do not count**, because they preserve character widths and the light/dark distribution.
-- Code comments and CHANGELOG entries that record "what the user saw" keep the observation and drop the identity.
-- `tests/privacy.spec.ts` scans the repo for real email addresses, upstream nicknames, credential fingerprints, absolute local paths and credential bodies, and CI runs it as its own step. **It cannot read image content**, so a new or replaced image under `docs/assets/` still has to be opened and looked at by a human.
-
-> This rule was written after a lesson: earlier releases used real data in the screenshots, which has since been replaced with fake values. "What to do after a leak" is in [docs/PRIVACY.md](docs/PRIVACY.md).
-
-## Disclaimer
-
-- This project is **for personal learning and research only**; it drives only your own Qoder account on your own machine. Do not use it commercially or beyond reasonable personal use.
-- Users must comply with the Qoder / Lingma terms of service; any consequence of using this project (including account restrictions, quota wipe or service interruption) is borne by the user.
-- The author accepts no liability for any direct or indirect loss caused by using or misusing this project.
-- This project is unaffiliated with Alibaba, Lingma, Qoder, or DeepSeek and is not endorsed or authorized by them; names appear only to describe compatibility, and their trademarks belong to their respective owners.
-
-## Acknowledgements
-
-This project builds on other people's public work — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md):
-
-- [**Zhengyuuuui/qoder2api**](https://github.com/Zhengyuuuui/qoder2api): reference implementation of the cosy protocol wire behavior (encoding, signing, sessions, fingerprints, jobToken, SSE shapes, error classification). This project **independently re-implements** that behavior in TypeScript and copies no source code; the repository ships no standalone LICENSE and its README points at `wangtufly/QCCG` (GPL-3.0).
-- [**L0NE-6/Qoder-Daily**](https://github.com/L0NE-6/Qoder-Daily) (MIT): reference for the daily check-in protocol (the `campaigns` / `claim` shapes, idempotency, and the international device-risk idea). This project independently implements it from that documentation plus local measurement, copying no source.
-- [**dingminhua/dsh-connect-workbuddy**](https://github.com/dingminhua/dsh-connect-workbuddy) (MIT): baseline for the plugin engineering layout, card interaction model, loopback shim pattern, and npm publishing workflow.
-- [**dingminhua/dsh-connect-trae**](https://github.com/dingminhua/dsh-connect-trae) (MIT): card look & publishing baseline, referenced via workbuddy.
-- [**franksong2702/dsh-codex-connect**](https://github.com/franksong2702/dsh-codex-connect) (Apache-2.0): DSH plugin structure and pi-ai provider registration, referenced via workbuddy.
-- Qoder official SDK type definitions: used only to cross-check usage/header shapes; not distributed.
-
-## License
-
-MIT © LaoDing — see [LICENSE](LICENSE).
+- For personal study and research only; use it in line with Qoder's terms of service.
+- Screenshots and docs use fake data; see [docs/PRIVACY.md](docs/PRIVACY.md).
+- Credits and third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- MIT © LaoDing; see [LICENSE](LICENSE).
