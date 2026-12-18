@@ -1071,6 +1071,56 @@ export const QODER_CARD_CSS = `
 @media (prefers-reduced-motion:reduce){
   .dsm-qoder-chevron,.dsm-qoder-pool-row,.dsm-qoder-pool-advanced-toggle{transition:none}
 }
+/* ── Refinement pass：不换配色，只把层级拉清楚 ──
+   前一轮把主题蓝换成了宿主变量，但当前宿主主题里它解析成灰白，冷蓝强调等于
+   消失。这里把强调色固定为低饱和冷蓝，仅用于小面积：小标题前的竖线、当前账号
+   左缘、选中标签下划线、开关、焦点。其余仍是中性灰。
+   层次靠「字号/字重/间距/三层中性明度」：内容面板 < 模式条 < 成员表 < 当前行。 */
+.dsm-qoder-section,.dsm-qoder-page,.dsm-plugin-card{
+  --dsm-qoder-accent:#6f8df7;
+  --dsm-qoder-accent-soft:color-mix(in srgb,var(--dsm-qoder-accent) 14%,transparent);
+  --dq-surface-0:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 3.2%,var(--dsw-alias-bg-layer-2,#1f2024));
+  --dq-surface-1:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 5.4%,var(--dsw-alias-bg-layer-2,#1f2024));
+  --dq-surface-2:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 8.4%,var(--dsw-alias-bg-layer-2,#1f2024));
+}
+.dsm-qoder-section{gap:12px}
+.dsm-qoder-section-body .dsm-plugin-card-body{
+  padding:16px 20px 18px;
+  background:linear-gradient(180deg,var(--dq-surface-0) 0%,color-mix(in srgb,var(--dsm-qoder-accent) 1.6%,var(--dq-surface-0)) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 14px 36px rgba(0,0,0,.16);
+}
+.dsm-qoder-usage{gap:10px}
+.dsm-qoder-tab{font-size:12.5px}
+.dsm-qoder-panels{gap:6px;margin-top:12px}
+.dsm-qoder-panel-tab{padding:7px 11px 8px;font-size:13px;color:var(--dsw-alias-label-secondary,#b6bcc6)}
+.dsm-qoder-panel-tab-active{color:var(--dsw-alias-label-primary,#e6e6e6);font-weight:600;border-bottom-color:var(--dsm-qoder-accent)}
+/* 账号池：标题抬高一级并用一根很短的冷蓝竖线做锚点，不再与成员表标题同权。 */
+.dsm-qoder-pool{gap:12px;padding:14px 0 2px}
+.dsm-qoder-pool-title{display:flex;align-items:center;gap:8px;font-size:14px;line-height:20px;font-weight:600;color:var(--dsw-alias-label-primary,#e6e6e6)}
+.dsm-qoder-pool-title::before{content:"";display:block;inline-size:3px;block-size:14px;border-radius:999px;background:var(--dsm-qoder-accent);box-shadow:0 0 8px color-mix(in srgb,var(--dsm-qoder-accent) 32%,transparent)}
+.dsm-qoder-pool-current-badge{font-size:11.5px;padding:2px 10px;background:var(--dsm-qoder-accent-soft);color:var(--dsm-qoder-accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dsm-qoder-accent) 16%,transparent)}
+/* 模式条比内容面亮一层；成员表再亮一层，三档只差 2–3% 明度，不靠重阴影。 */
+.dsm-qoder-pool-modebar{padding:11px 13px;background:var(--dq-surface-1);box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+.dsm-qoder-pool-modebar-label{font-size:12.5px;font-weight:500;color:var(--dsw-alias-label-primary,#e6e6e6)}
+.dsm-qoder-pool-modebar-state{font-weight:600}
+.dsm-qoder-pool-members{background:var(--dq-surface-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.055),0 4px 14px rgba(0,0,0,.14)}
+.dsm-qoder-pool-members-head{padding:12px 14px 10px}
+.dsm-qoder-pool-members-title{font-size:13px;line-height:19px;font-weight:600;color:var(--dsw-alias-label-primary,#e6e6e6)}
+.dsm-qoder-pool-members-actions{gap:8px;font-size:11.5px}
+.dsm-qoder-pool-small-btn{padding:3px 9px;font-size:11.5px}
+.dsm-qoder-pool-actions{padding:0 14px 10px}
+.dsm-qoder-pool-actions-group{gap:8px}
+.dsm-qoder-pool-row{padding:9px 14px}
+.dsm-qoder-pool-account-name b{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary,#e6e6e6)}
+.dsm-qoder-pool-credits b{font-size:13.5px;font-weight:600;color:var(--dsw-alias-label-primary,#e6e6e6)}
+.dsm-qoder-pool-row-current{background:color-mix(in srgb,var(--dsm-qoder-accent) 12%,var(--dq-surface-2));box-shadow:inset 3px 0 0 var(--dsm-qoder-accent)}
+.dsm-qoder-pool-row-current:hover{background:color-mix(in srgb,var(--dsm-qoder-accent) 16%,var(--dq-surface-2))!important}
+.dsm-qoder-pool-row-toggle{color:var(--dsw-alias-label-secondary,#b6bcc6)}
+.dsm-qoder-pool-row-toggle:hover{color:var(--dsm-qoder-accent);background:var(--dsm-qoder-accent-soft)}
+.dsm-qoder-pool-move-btn:hover:not(:disabled){color:var(--dsm-qoder-accent);border-color:color-mix(in srgb,var(--dsm-qoder-accent) 45%,transparent);background:var(--dsm-qoder-accent-soft)}
+.dsm-qoder-pool-tools > .dsm-qoder-bar:first-of-type > .dsm-qoder-bar-actions > .dsm-btn-outline{color:var(--dsm-qoder-accent);background:var(--dsm-qoder-accent-soft)}
+.dsm-qoder-section .dsm-btn,.dsm-qoder-page .dsm-btn{padding:5px 12px;font-size:12.5px;border-radius:9px}
+.dsm-qoder-pool-log-toggle:hover,.dsm-qoder-campaigns-toggle:hover{color:var(--dsw-alias-label-primary,#e6e6e6)}
 `
 
 /**
