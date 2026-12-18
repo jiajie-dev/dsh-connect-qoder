@@ -1121,6 +1121,54 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-pool-tools > .dsm-qoder-bar:first-of-type > .dsm-qoder-bar-actions > .dsm-btn-outline{color:var(--dsm-qoder-accent);background:var(--dsm-qoder-accent-soft)}
 .dsm-qoder-section .dsm-btn,.dsm-qoder-page .dsm-btn{padding:5px 12px;font-size:12.5px;border-radius:9px}
 .dsm-qoder-pool-log-toggle:hover,.dsm-qoder-campaigns-toggle:hover{color:var(--dsw-alias-label-primary,#e6e6e6)}
+/* ── Surface levels pass：色块层级 ──
+   保持已认可的冷蓝，把中性面拉开：外层内容面最沉，活动/模式条轻抬，成员卡再亮一档，
+   表体反而下沉成内嵌槽，当前账号行才是整个卡片里唯一带明显冷蓝的色块。 */
+.dsm-qoder-section,.dsm-qoder-page,.dsm-plugin-card{
+  --dq-base:var(--dsw-alias-bg-layer-2,#1f2024);
+  --dq-surface-0:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 2.2%,var(--dq-base));
+  --dq-surface-1:color-mix(in srgb,var(--dsm-qoder-accent) 3.2%,color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 4.6%,var(--dq-base)));
+  --dq-surface-2:color-mix(in srgb,var(--dsm-qoder-accent) 2.4%,color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 9.2%,var(--dq-base)));
+  --dq-surface-well:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#17191d) 46%,var(--dq-surface-2));
+}
+.dsm-qoder-section-body .dsm-plugin-card-body{
+  border-color:var(--dq-line);
+  background:linear-gradient(180deg,var(--dq-surface-0) 0%,color-mix(in srgb,var(--dsm-qoder-accent) 1.4%,var(--dq-surface-0)) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 16px 40px rgba(0,0,0,.18);
+}
+.dsm-qoder-tab-cell-active{
+  background:color-mix(in srgb,var(--dsm-qoder-accent) 11%,var(--dq-surface-2));
+  box-shadow:0 1px 2px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.055);
+}
+.dsm-qoder-campaigns{background:var(--dq-surface-1);box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}
+.dsm-qoder-pool-modebar{
+  background:var(--dq-surface-1);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 2px 6px rgba(0,0,0,.10);
+}
+.dsm-qoder-pool-members{
+  border-color:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 13%,transparent);
+  background:var(--dq-surface-2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 6px 18px rgba(0,0,0,.16);
+}
+.dsm-qoder-pool-members-head{background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 2.4%,transparent),transparent)}
+/* 表体是一道内嵌的凹槽：比成员卡暗，账号行才不会和卡片标题糊成同一片灰。 */
+.dsm-qoder-pool-table{
+  background:var(--dq-surface-well);
+  box-shadow:inset 0 1px 0 rgba(0,0,0,.10);
+}
+.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head):hover{background:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 3.5%,transparent)}
+.dsm-qoder-pool-row-current{
+  background:linear-gradient(90deg,color-mix(in srgb,var(--dsm-qoder-accent) 17%,var(--dq-surface-well)) 0%,color-mix(in srgb,var(--dsm-qoder-accent) 8%,var(--dq-surface-well)) 100%);
+  box-shadow:inset 3px 0 0 var(--dsm-qoder-accent);
+}
+.dsm-qoder-pool-row-current:hover{
+  background:linear-gradient(90deg,color-mix(in srgb,var(--dsm-qoder-accent) 21%,var(--dq-surface-well)) 0%,color-mix(in srgb,var(--dsm-qoder-accent) 11%,var(--dq-surface-well)) 100%)!important;
+}
+.dsm-qoder-pool-advanced-toggle,.dsm-qoder-pool-log{
+  background:var(--dq-surface-1);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
+}
+.dsm-qoder-pool-settings-wrap > .dsm-qoder-pool-settings-open{background:var(--dq-surface-1)}
 `
 
 /**
