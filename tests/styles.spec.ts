@@ -301,4 +301,13 @@ describe('QODER_CARD_CSS template literal', () => {
     // 静态弧线降级（reduced-motion），不能退成「animation:none 但留个环」。
     expect(QODER_CARD_CSS).toContain('stroke-dasharray:18 150;stroke-dashoffset:-3')
   })
+
+  it('区域切换轨道是统一中性抬升面，未选中的国际版格不再透出半透明黑底', () => {
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-tabs{background:var(--dq-surface-1);border-color:var(--dq-line)')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-tab-cell{background:transparent}')
+    expect(QODER_CARD_CSS)
+      .toContain('.dsm-qoder-tab-cell:not(.dsm-qoder-tab-cell-active):hover{background:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 4%,transparent)}')
+    expect(QODER_CARD_CSS)
+      .toContain('.dsm-qoder-tab-cell-active,.dsm-qoder-tab-cell-active:hover{background:color-mix(in srgb,var(--dsm-qoder-accent) 11%,var(--dq-surface-2))')
+  })
 })

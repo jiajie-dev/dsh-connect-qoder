@@ -1247,6 +1247,13 @@ export const QODER_CARD_CSS = `
 /* 「清空」是文字操作而不是禁用文字：静息二级灰，悬停回到主色。 */
 .dsm-qoder-pool-log .dsm-qoder-pool-log-clear{color:var(--dsw-alias-label-secondary,#b6bcc6);font-weight:500}
 .dsm-qoder-pool-log .dsm-qoder-pool-log-clear:hover:not(:disabled){color:var(--dsw-alias-label-primary,#e6e6e6)}
+/* 区域切换轨道原先是 bg-layer-1 的 58% 半透明黑，未选中的「国际版」格透明后
+   直接透出这层更暗的底，看起来像一块黑补丁。轨道改用与模式条同一档的中性抬升面，
+   未选中格透明、选中格才是更亮的冷灰 pill；悬停与选中都显式覆盖，底色不再叠层。 */
+.dsm-qoder-tabs{background:var(--dq-surface-1);border-color:var(--dq-line);box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}
+.dsm-qoder-tab-cell{background:transparent}
+.dsm-qoder-tab-cell:not(.dsm-qoder-tab-cell-active):hover{background:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 4%,transparent)}
+.dsm-qoder-tab-cell-active,.dsm-qoder-tab-cell-active:hover{background:color-mix(in srgb,var(--dsm-qoder-accent) 11%,var(--dq-surface-2));box-shadow:0 1px 2px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.055)}
 `
 
 /**
