@@ -376,18 +376,37 @@ describe('AccountPool 信息架构：模式条与就近原则', () => {
     expect(QODER_CARD_CSS).toMatch(/\.dsm-qoder-pool-save-bar\{[^}]*bottom:0/)
   })
 
-  it('上下移紧贴「当前使用」，不被推到第一行最右端', () => {
-    // 用户第四次实拍：↑↓ 被 margin-left:auto 推到了整行最右，离「当前使用」隔着
-    // 一大段空白，箭头指着要求「这个要紧贴」。
-    //
-    // 它读起来是「名字 · 第 1 位 · 当前使用 · ↑↓」这一句话，是**名次**的控件 ——
-    // 隔开之后它像掉队的第四个徽章。右侧的空白由积分占据（积分才是第一行的右端
-    // 元素），所以这里不需要 auto 去撑。
-    const lineRule = QODER_CARD_CSS.match(
-      /\n\.dsm-qoder-pool-account-line \.dsm-qoder-pool-move\{([^}]*)\}/,
-    )?.[1] ?? ''
-    expect(lineRule, '没有 .dsm-qoder-pool-account-line .dsm-qoder-pool-move 规则').not.toBe('')
-    expect(lineRule, '↑↓ 还被推到整行最右端').not.toContain('margin-left:auto')
+  it('上下移住在行尾操作区：积分 → ↑↓ → 展开，点击区 28px', async () => {
+    // UI 审查后的布局：姓名行只留身份与名次；整表排序是行尾动作，
+    // 和积分、展开箭头排在一起，不再夹在姓名与徽章之间。
+    const { container, unmount } = await mountPool()
+    try {
+      const row = container.querySelector<HTMLElement>('.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head)')!
+      expect(row).not.toBeNull()
+      const account = row.querySelector<HTMLElement>(':scope > .dsm-qoder-pool-account')!
+      const credits = account.querySelector<HTMLElement>(':scope > .dsm-qoder-pool-credits')!
+      const move = account.querySelector<HTMLElement>(':scope > .dsm-qoder-pool-move')!
+      const toggle = account.querySelector<HTMLElement>(':scope > .dsm-qoder-pool-row-toggle')!
+      expect(account).not.toBeNull()
+      expect(credits).not.toBeNull()
+      expect(move).not.toBeNull()
+      expect(toggle).not.toBeNull()
+      // 上下移不再住在姓名与名次那一行里。
+      expect(row.querySelector('.dsm-qoder-pool-account-name .dsm-qoder-pool-move')).toBeNull()
+      const children = Array.from(account.children)
+      const creditsAt = children.indexOf(credits)
+      const moveAt = children.indexOf(move)
+      const toggleAt = children.indexOf(toggle)
+      expect(creditsAt).toBeGreaterThanOrEqual(0)
+      expect(moveAt).toBe(creditsAt + 1)
+      expect(toggleAt).toBe(moveAt + 1)
+      expect(move.querySelectorAll('button')).toHaveLength(2)
+    } finally {
+      await unmount()
+    }
+    // jsdom 不做布局；直接钉最终覆盖规则：28×28 的点击区、4px 间距。
+    expect(QODER_CARD_CSS).toMatch(/\.dsm-qoder-pool-move\{gap:4px;margin-left:2px\}/)
+    expect(QODER_CARD_CSS).toMatch(/\.dsm-qoder-pool-move-btn\{width:28px;height:28px;border-radius:7px;/)
   })
 
   it('窄形态两行：积分在第一行右端，操作按钮在第二行右端', () => {

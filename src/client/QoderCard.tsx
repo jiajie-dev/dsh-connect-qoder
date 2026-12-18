@@ -671,19 +671,15 @@ export function QoderCard(props: QoderCardProps): ReactElement {
           恢复同样的呼吸空间（规则本来就在，是此前删掉积分块时把这层
           容器一并拆掉了）。 */}
       <div className="dsm-qoder-usage">
-        {/* Tab bar: one tab = one provider (qoder / qoder-global). */}
+        {/* 区域切换只负责「看哪个区域」；是否启用是右侧另一组带文字的独立勾选。
+            以前把勾选框塞在每个 tab 格子里，选中底、状态点、勾选框三重状态叠在
+            同一个圆角块里，看起来像一个控件的三种颜色、而不是两件事。 */}
         <div className="dsm-qoder-tabs" role="tablist" aria-label={t('row.title')}>
           {QODER_REGIONS.map(region => {
             const on = region === activeRegion
             const regionStatus = usages[region]?.status ?? 'signed-out'
             const regionOnState = regionOnOf(usages[region])
             return (
-              // 选中的那一格把激活类挂在 CELL 上（`dsm-qoder-tab-cell-active`），
-              // 不挂在按钮上——照 `dsh-connect-trae` 的做法：边框画在最外层那个
-              // 圆角块上，内部的按钮与右侧开关才同属一个视觉单位。此前是按钮自己
-              // 描一圈 inset 边框，而它外面还套着整条 tab 栏的边框，两道边框相距
-              // 几像素，看起来像渲染出错。用户给的参照图就是这个形状：**一格一个
-              // 卡片，选中的那格描彩色边**。
               <div key={region} className={`dsm-qoder-tab-cell${on ? ' dsm-qoder-tab-cell-active' : ''}`}>
                 <button
                   type="button"
@@ -700,16 +696,26 @@ export function QoderCard(props: QoderCardProps): ReactElement {
                     : <span aria-hidden="true" className="dsm-qoder-tab-dot" style={dotStyle(regionStatus)} />}
                   {region === 'cn' ? t('row.tabCn') : t('row.tabGlobal')}
                 </button>
-                <label className="dsm-qoder-tab-switch" title={t('row.tabSwitchHint')}>
-                  <input
-                    type="checkbox"
-                    checked={regionOnState}
-                    disabled={!canWrite(scope) || siblingBusy || poolBusy}
-                    aria-label={t('row.tabSwitchAria', { region: region === 'cn' ? t('row.tabCn') : t('row.tabGlobal') })}
-                    onChange={(event) => { toggleRegion(region, event.target.checked) }}
-                  />
-                </label>
               </div>
+            )
+          })}
+        </div>
+        <div className="dsm-qoder-region-enables" role="group" aria-label={t('row.tabEnableLabel')}>
+          <span className="dsm-qoder-region-enables-label" aria-hidden="true">{t('row.tabEnableLabel')}</span>
+          {QODER_REGIONS.map(region => {
+            const regionOnState = regionOnOf(usages[region])
+            const regionLabel = region === 'cn' ? t('row.tabCn') : t('row.tabGlobal')
+            return (
+              <label key={region} className="dsm-qoder-region-enable" title={t('row.tabSwitchHint')}>
+                <input
+                  type="checkbox"
+                  checked={regionOnState}
+                  disabled={!canWrite(scope) || siblingBusy || poolBusy}
+                  aria-label={t('row.tabSwitchAria', { region: regionLabel })}
+                  onChange={(event) => { toggleRegion(region, event.target.checked) }}
+                />
+                <span>{regionLabel}</span>
+              </label>
             )
           })}
         </div>

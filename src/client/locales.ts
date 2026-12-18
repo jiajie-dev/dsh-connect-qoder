@@ -38,6 +38,7 @@ export const en = {
   'row.tabHint': 'Two independent providers, both active at once. Each keeps its own PAT and models.',
   'row.tabSwitchHint': 'Uncheck to hide this provider\'s models. Settings are kept.',
   'row.tabSwitchAria': 'Offer the {region} provider to DSH',
+  'row.tabEnableLabel': 'Enable',
   'row.tabOffNotice': 'Off — models hidden. Settings are kept; check the box to restore.',
 
   // ---- Card sections (accounts / models / diagnostics) ----
@@ -519,6 +520,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.tabHint': '两个供应商独立生效，各自管理 PAT 与模型。',
   'row.tabSwitchHint': '取消勾选即隐藏该供应商的模型，设置会保留。',
   'row.tabSwitchAria': '是否向 DSH 提供{region}供应商',
+  'row.tabEnableLabel': '启用',
   'row.tabOffNotice': '已关闭，模型不再提供；设置保留，勾选即恢复。',
 
   // ---- 卡片分栏（账号 / 模型 / 诊断） ----

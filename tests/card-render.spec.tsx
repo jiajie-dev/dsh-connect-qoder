@@ -121,7 +121,7 @@ describe('QoderCard render', () => {
     document.body.innerHTML = ''
   })
 
-  it('tab 栏：每个 tab 是 cell > button.tab + label.switch，圆点只在按钮里', async () => {
+  it('tab 栏只切视图；区域启用是右侧独立的带文字勾选组，圆点只在按钮里', async () => {
     const { container, unmount } = await mountCard()
     try {
       const tabs = container.querySelector('.dsm-qoder-tabs')
@@ -132,7 +132,20 @@ describe('QoderCard render', () => {
       expect(cells).toHaveLength(2)
       for (const cell of cells) {
         expect(cell.querySelector(':scope > button.dsm-qoder-tab')).not.toBeNull()
-        expect(cell.querySelector(':scope > label.dsm-qoder-tab-switch input[type="checkbox"]')).not.toBeNull()
+        // 启用控件不再住进 tab：一个格子里只有一个角色。
+        expect(cell.querySelector('input[type="checkbox"]')).toBeNull()
+        expect(cell.querySelector('.dsm-qoder-tab-switch')).toBeNull()
+      }
+      const enables = container.querySelector('.dsm-qoder-region-enables')
+      expect(enables).not.toBeNull()
+      expect(enables!.getAttribute('role')).toBe('group')
+      expect(enables!.getAttribute('aria-label')).toBe('row.tabEnableLabel')
+      const toggles = Array.from(enables!.querySelectorAll<HTMLElement>('label.dsm-qoder-region-enable'))
+      expect(toggles).toHaveLength(2)
+      expect(toggles[0]!.textContent).toContain('row.tabCn')
+      expect(toggles[1]!.textContent).toContain('row.tabGlobal')
+      for (const toggle of toggles) {
+        expect(toggle.querySelector<HTMLInputElement>('input[type="checkbox"]')).not.toBeNull()
       }
 
       // The 0.2.0 regression this guards: the dot class landed on the tab
@@ -149,10 +162,9 @@ describe('QoderCard render', () => {
     }
   })
 
-  // 形状照 `dsh-connect-trae` 的供应商格：**选中态挂在整格上**（描彩色边），
-  // 不挂在里面的按钮上。按钮自带 inset 边框时，它外面还有一条通栏边框，两道
-  // 边框相距几像素，看起来像渲染出错——用户给的参照图是一格一张卡片。
-  it('tab 选中态挂在格子上：选中格的按钮与开关同属一个描边单位', async () => {
+  // 选中态仍挂在整格上（背景与投影），但启用开关已经搬到格子外面：
+  // 同一格不会再同时表示「当前看哪个」和「是否启用」。
+  it('tab 选中态只挂在格子与按钮上，不再夹带启用开关', async () => {
     const { container, unmount } = await mountCard()
     try {
       const tabs = container.querySelector('.dsm-qoder-tabs')!
@@ -160,9 +172,8 @@ describe('QoderCard render', () => {
       const activeCells = cells.filter(cell => cell.classList.contains('dsm-qoder-tab-cell-active'))
       expect(activeCells).toHaveLength(1)
       const activeCell = activeCells[0]!
-      // 那一格内部：选中的 tab 按钮 + 它的开关
       expect(activeCell.querySelector('button.dsm-qoder-tab-active')).not.toBeNull()
-      expect(activeCell.querySelector('label.dsm-qoder-tab-switch input[type="checkbox"]')).not.toBeNull()
+      expect(activeCell.querySelector('input[type="checkbox"]')).toBeNull()
       // 另外那格不许冒领选中态
       for (const cell of cells) {
         if (cell === activeCell) continue
@@ -1112,9 +1123,9 @@ describe('积分读数席位控件', () => {
       await act(async () => {
         root.render(React.createElement(QoderCard, { t, view: 'page', settingsScope } as any))
       })
-      const cells = Array.from(container.querySelectorAll<HTMLElement>('.dsm-qoder-tab-cell'))
-      const globalCell = cells[1]!
-      const checkbox = globalCell.querySelector<HTMLInputElement>('input[type="checkbox"]')!
+      const globalToggle = Array.from(container.querySelectorAll<HTMLElement>('.dsm-qoder-region-enable'))
+        .find(label => (label.textContent ?? '').includes('row.tabGlobal'))!
+      const checkbox = globalToggle.querySelector<HTMLInputElement>('input[type="checkbox"]')!
       expect(checkbox.checked).toBe(true)
       await act(async () => { checkbox.click() })
       await act(async () => { await Promise.resolve() })

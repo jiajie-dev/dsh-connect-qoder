@@ -1218,6 +1218,25 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-pool-log-toggle{padding:10px 12px}
 .dsm-qoder-pool-log .dsm-qoder-pool-log-clear{border-color:transparent;background:transparent;color:var(--dsw-alias-label-tertiary,#9aa0a8)}
 .dsm-qoder-pool-log .dsm-qoder-pool-log-clear:hover:not(:disabled){border-color:var(--dq-line);background:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 4%,transparent);color:var(--dsw-alias-label-secondary,#b6bcc6)}
+/* ── UI review fixes：拆开区域切换与启用 ──
+   tab 只负责切视图；「启用 ☑国内版 ☐国际版」是另一组带文字的独立控件。
+   同一行排不下时启用组自然换行，下面的提示/错误仍独占整行。 */
+.dsm-qoder-section-body .dsm-qoder-usage,.dsm-qoder-page .dsm-qoder-usage{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.dsm-qoder-usage > .dsm-qoder-tabs{flex:none;align-self:center}
+.dsm-qoder-usage > :not(.dsm-qoder-tabs):not(.dsm-qoder-region-enables){flex:1 0 100%;min-width:0}
+.dsm-qoder-tab-cell{min-height:30px;padding:0 12px}
+.dsm-qoder-region-enables{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 12px;min-height:30px;color:var(--dsw-alias-label-tertiary,#9aa0a8);font-size:11.5px;line-height:18px}
+.dsm-qoder-region-enables-label{user-select:none;color:var(--dsw-alias-label-tertiary,#9aa0a8);letter-spacing:.02em}
+.dsm-qoder-region-enable{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:0 2px;color:var(--dsw-alias-label-secondary,#b6bcc6);font-size:12px;line-height:18px;white-space:nowrap;cursor:pointer}
+.dsm-qoder-region-enable:hover{color:var(--dsw-alias-label-primary,#e6e6e6)}
+.dsm-qoder-region-enable input{inline-size:15px;block-size:15px;margin:0;accent-color:var(--dsm-qoder-accent);cursor:pointer}
+.dsm-qoder-region-enable input:disabled{cursor:default}
+.dsm-qoder-region-enable:has(input:disabled){opacity:.55;cursor:default}
+/* 行尾排序操作：28px 点击区（高于 WCAG 2.5.8 的 24px 下限），
+   位于积分之后、展开箭头之前，与身份信息区彻底分开。 */
+.dsm-qoder-pool-move{gap:4px;margin-left:2px}
+.dsm-qoder-pool-move-btn{width:28px;height:28px;border-radius:7px;font-size:13px;color:var(--dsw-alias-label-tertiary,#9aa0a8)}
+.dsm-qoder-pool-move-btn:disabled{opacity:.28}
 `
 
 /**

@@ -132,9 +132,11 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
         expect(row.querySelector('.dsm-qoder-usage-dot')).not.toBeNull()
       }
 
-      // 当前计费账号用文字标签标出，不只靠行底色。
+      // 当前计费账号在表外用标题芯片与账号名说出；表内只保留整行高亮与左缘蓝条，
+      // 不再在名字后重复第三枚「当前使用」标签。
       const first = rows[0]!
-      expect(first.querySelector('.dsm-qoder-pool-current-tag')?.textContent).toBe('row.poolCurrentBadge')
+      expect(first.classList.contains('dsm-qoder-pool-row-current')).toBe(true)
+      expect(first.querySelector('.dsm-qoder-pool-current-tag')).toBeNull()
       // 成员资格只给**不在池里**的行写一句话：勾选框已勾、行底色已标出的成员
       // 行再写「已在池中」是同一件事说第三遍（94c339f 判据）。
       expect(first.querySelector('.dsm-qoder-pool-member')).toBeNull()
@@ -1259,6 +1261,7 @@ describe('AccountPool 标题芯片：谁在服务', () => {
       expect(badge!.className).toContain('dsm-qoder-pool-current-badge-off')
       // 行内不能还有任何一行被标成在计费。
       expect(container.querySelectorAll('.dsm-qoder-pool-current-tag').length).toBe(0)
+      expect(container.querySelectorAll('.dsm-qoder-pool-row-current').length).toBe(0)
     } finally {
       await unmount()
     }

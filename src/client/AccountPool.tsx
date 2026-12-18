@@ -1137,54 +1137,12 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                               : t('row.poolRankExcluded', { rank: String(memberOrderIds.indexOf(account.accountId) + 1) })}
                         </span>
                       )}
-                      {/* 谁正在计费，用文字说出来：行底色只有 7% 透明度，
-                          「到底哪一行」不能只靠颜色回答。
-                          接管态（servingSource==='failover'：池开着且选中号被排除）
-                          时徽章文字改说「接管中」——请求先打给选中号，被拒后才由
-                          这个号接管计费。否则「当前使用」与选中行的「用量已达
-                          上限」会读起来自相矛盾（用户实拍）。 */}
-                      {account.current
-                        ? <span
-                            className="dsm-qoder-pool-current-tag"
-                            title={t(pool?.servingSource === 'failover' ? 'row.poolCurrentHintFailover' : 'row.poolCurrentHintSelected')}
-                          >
-                            {t(pool?.servingSource === 'failover' ? 'row.poolCurrentBadgeFailover' : 'row.poolCurrentBadge')}
-                          </span>
-                        : null}
                       {/* 成员资格只给**不在池里**的行写一句话（workbuddy 同构）：
                           勾选框已勾上、行底色也已标出的行，再写一次「已在池中」
                           是同一件事说第三遍。 */}
                       {inPool
                         ? null
                         : <span className="dsm-qoder-pool-not-member">{t('row.poolNotMember')}</span>}
-                      {/* 上移/下移。只对成员、只在池开着时出现：池关着就没有
-                          「先发谁」这回事，给按钮等于给一个不起作用的控件。
-                          首尾各自**禁用**而不是隐藏 —— 隐藏会让按钮在行与行之间
-                          跳位，点起来要看两次。放在名字这一行而不是行尾操作区：
-                          它改的是「名次」这一件事，和测试/删除不是一类动作。
-                          `margin-left:auto` 把它推到本行右端：它是行内唯一的
-                          成对控件，贴着名字会让人以为它只作用于名字。 */}
-                      {canEditPool ? (
-                        <span className="dsm-qoder-pool-move" role="group" aria-label={t('row.poolMoveAria', { accountName: name })}>
-                          <button
-                            type="button"
-                            className="dsm-qoder-pool-move-btn"
-                            title={t('row.poolMoveUp')}
-                            aria-label={t('row.poolMoveUp')}
-                            disabled={orderIds.indexOf(account.accountId) <= 0}
-                            onClick={() => { moveAccount(account.accountId, -1) }}
-                          >↑</button>
-                          <button
-                            type="button"
-                            className="dsm-qoder-pool-move-btn"
-                            title={t('row.poolMoveDown')}
-                            aria-label={t('row.poolMoveDown')}
-                            disabled={orderIds.indexOf(account.accountId) >= orderIds.length - 1}
-                            onClick={() => { moveAccount(account.accountId, 1) }}
-                          >↓</button>
-                        </span>
-                      ) : null}
-
                     </span>
                     {/* 第二行只回答一个问题：**这个号为什么现在不能用**。
                         没有话说时这一行不渲染（不占高度）。
@@ -1206,6 +1164,30 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                       ? <span className="dsm-qoder-pool-unknown">{'—'}</span>
                       : <b>{String(account.credits)}</b>}
                   </span>
+                  {/* 上移/下移与积分、展开箭头同属行尾操作区，不再夹在姓名、
+                      名次之后。它改的是整张表的顺序；和积分一起靠右、在展开
+                      箭头之前，身份信息区只留名字与名次。首尾仍禁用不隐藏，
+                      按钮保持固定位置。 */}
+                  {canEditPool ? (
+                    <span className="dsm-qoder-pool-move" role="group" aria-label={t('row.poolMoveAria', { accountName: name })}>
+                      <button
+                        type="button"
+                        className="dsm-qoder-pool-move-btn"
+                        title={t('row.poolMoveUp')}
+                        aria-label={t('row.poolMoveUp')}
+                        disabled={orderIds.indexOf(account.accountId) <= 0}
+                        onClick={() => { moveAccount(account.accountId, -1) }}
+                      >↑</button>
+                      <button
+                        type="button"
+                        className="dsm-qoder-pool-move-btn"
+                        title={t('row.poolMoveDown')}
+                        aria-label={t('row.poolMoveDown')}
+                        disabled={orderIds.indexOf(account.accountId) >= orderIds.length - 1}
+                        onClick={() => { moveAccount(account.accountId, 1) }}
+                      >↓</button>
+                    </span>
+                  ) : null}
                   <button
                     type="button"
                     className="dsm-qoder-pool-row-toggle"
