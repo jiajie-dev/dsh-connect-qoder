@@ -16,8 +16,7 @@
  *   —— `tests/pool-render-helpers.tsx` 的挂载 harness 模式（act + key-preserving t）。
  */
 import * as React from 'react'
-import { act as actFromReact } from 'react'
-import { act as actTestUtils } from 'react-dom/test-utils'
+import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -25,9 +24,6 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QoderCard } from '../src/client/QoderCard.tsx'
 
-// React 18.3 moved `act` onto the react export; the test-utils copy warns.
-const act: typeof actFromReact = ((React as unknown as { act?: typeof actFromReact }).act
-  ?? actTestUtils) as typeof actFromReact
 
 declare global {
   // eslint-disable-next-line no-var
@@ -1005,6 +1001,67 @@ describe('积分读数席位控件', () => {
       expect(cn.showCreditsInMainUi).toBe(true)
       // 另一个区域不在这次写入里。
       expect(regionWrites[0]!.global).toBeUndefined()
+    } finally {
+      await act(async () => { root.unmount() })
+      container.remove()
+    }
+  })
+
+  it('关闭国际版开关后，勾选框立刻回读为关闭态（不能停在旧值）', async () => {
+    // 用户实拍：点掉「国际版」的开关，写入其实成功了，但勾选框仍停在选中，
+    // 再点一次才变——因为写成功后没有回读宿主的新值。
+    let globalEnabled = true
+    const saves: Array<Record<string, unknown>> = []
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.includes('/plugins/dsh-connect-qoder/usage')) {
+        const region = new URL(url, 'http://localhost').searchParams.get('region') ?? 'cn'
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            ...usageDoc(region),
+            region,
+            enabled: region === 'global' ? globalEnabled : true,
+          }),
+        } as Response
+      }
+      if (url.includes('/plugins/dsh-connect-qoder/__save')) {
+        const payload = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
+        saves.push(payload)
+        const value = payload.value as { global?: { enabled?: boolean } } | undefined
+        if (typeof value?.global?.enabled === 'boolean') globalEnabled = value.global.enabled
+        return { ok: true, status: 200, json: async () => ({ regions: { global: { enabled: globalEnabled } } }) } as Response
+      }
+      return { ok: false, status: 404, json: async () => ({}) } as Response
+    }))
+    const settingsScope = {
+      getSnapshot: () => ({
+        status: 'ready',
+        value: { regions: { cn: { enabled: true }, global: { enabled: globalEnabled } } },
+        writable: true,
+      }),
+      subscribe: () => () => {},
+      set: async () => true,
+    }
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root: Root = createRoot(container)
+    try {
+      await act(async () => {
+        root.render(React.createElement(QoderCard, { t, view: 'page', settingsScope } as any))
+      })
+      const cells = Array.from(container.querySelectorAll<HTMLElement>('.dsm-qoder-tab-cell'))
+      const globalCell = cells[1]!
+      const checkbox = globalCell.querySelector<HTMLInputElement>('input[type="checkbox"]')!
+      expect(checkbox.checked).toBe(true)
+      await act(async () => { checkbox.click() })
+      await act(async () => { await Promise.resolve() })
+      const writes = saves.filter(s => s.field === 'regions')
+      expect(writes.length).toBeGreaterThan(0)
+      expect((writes[0]!.value as { global: { enabled: boolean } }).global.enabled).toBe(false)
+      // 写成功 ≠ 界面立刻对：勾选框必须回读宿主的新值，不能等下一轮 60 秒轮询。
+      expect(checkbox.checked, '国际版开关仍停在旧的选中态').toBe(false)
     } finally {
       await act(async () => { root.unmount() })
       container.remove()

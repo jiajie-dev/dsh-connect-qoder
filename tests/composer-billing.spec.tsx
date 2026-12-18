@@ -16,14 +16,11 @@
  * 参考：`tests/credit-position.spec.tsx`（同款挂载 harness）。
  */
 import * as React from 'react'
-import { act as actFromReact } from 'react'
-import { act as actTestUtils } from 'react-dom/test-utils'
+import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ComposerCredits } from '../src/client/ComposerCredits.tsx'
 
-const act: typeof actFromReact = ((React as unknown as { act?: typeof actFromReact }).act
-  ?? actTestUtils) as typeof actFromReact
 
 declare global {
   // eslint-disable-next-line no-var

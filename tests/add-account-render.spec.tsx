@@ -11,15 +11,13 @@
  * 且域名逐区域正确。
  */
 import * as React from 'react'
-import { act as actFromReact } from 'react'
-import { act as actTestUtils } from 'react-dom/test-utils'
+import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
 import { AddAccount } from '../src/client/AddAccount.tsx'
 import { QODER_CONSOLE_DOMAIN } from '../src/status-paths.ts'
 import type { QoderWebRegion } from '../src/status-paths.ts'
 
-const act: typeof actFromReact = ((React as unknown as { act?: typeof actFromReact }).act ?? actTestUtils) as typeof actFromReact
 declare global { var IS_REACT_ACT_ENVIRONMENT: boolean | undefined }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

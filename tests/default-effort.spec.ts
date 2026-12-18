@@ -58,6 +58,21 @@ describe('defaultEffortFor', () => {
     expect(defaultEffortFor(DEEPSEEK)).toBe('max')
   })
 
+  it('声明了「可关闭思考」的模型，没手动选档时默认关闭（issue 用户要求）', () => {
+    // 用户在插件设置里为模型勾选了「可关闭思考」＝给了 off 档。既然给了这一档，
+    // 没选过档位时就该默认 off，而不是仍按上游默认 medium / max 开着思考。
+    expect(defaultEffortFor({ ...QWEN, canDisableThinking: true })).toBe('off')
+    expect(defaultEffortFor({ ...DEEPSEEK, canDisableThinking: true })).toBe('off')
+  })
+
+  it('可关闭思考的模型里，用户显式保存的档位仍优先', () => {
+    expect(defaultEffortFor({ ...QWEN, canDisableThinking: true }, { qmodel_38max: 'xhigh' })).toBe('xhigh')
+  })
+
+  it('没有声明可关闭思考时保持原规则', () => {
+    expect(defaultEffortFor({ ...QWEN, canDisableThinking: false })).toBe('medium')
+  })
+
   it('用户保存过的档位胜过上游默认档', () => {
     expect(defaultEffortFor(QWEN, { qmodel_38max: 'xhigh' })).toBe('xhigh')
     expect(defaultEffortFor(DEEPSEEK, { dmodel: 'low' })).toBe('low')

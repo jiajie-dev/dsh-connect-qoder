@@ -23,6 +23,7 @@ const repoRoot = new URL('../', import.meta.url)
 function manifest(): {
   peerDependencies?: Record<string, string>
   devDependencies?: Record<string, string>
+  engines?: { dsh?: string }
 } {
   return JSON.parse(readFileSync(fileURLToPath(new URL('package.json', repoRoot)), 'utf8'))
 }
@@ -354,5 +355,20 @@ describe('declared pi-ai line', () => {
   it('keeps the 0.85 lower bound honest (0.84 has the pre-normalize bug)', () => {
     expect(satisfiesRange('0.84.0', piAiRange('peerDependencies'))).toBe(false)
     expect(satisfiesRange('0.88.0', piAiRange('peerDependencies'))).toBe(false)
+  })
+})
+
+/**
+ * `engines.dsh` — not the peer ranges — is the gate the running Host actually
+ * reads (dsh-version.md: when it exists, DSH peer dependencies are ignored).
+ * Keep it admitting the 0.3.0 line verified on this machine; otherwise the
+ * bundle is skipped silently with `incompatible-version`.
+ */
+describe('engines.dsh host gate', () => {
+  it('admits the running 0.3.0 prerelease line', () => {
+    const range = manifest().engines?.dsh
+    expect(range).toBeDefined()
+    expect(semver.satisfies('0.3.0-rc.3', range!, { includePrerelease: true })).toBe(true)
+    expect(semver.satisfies('0.3.0', range!, { includePrerelease: true })).toBe(true)
   })
 })

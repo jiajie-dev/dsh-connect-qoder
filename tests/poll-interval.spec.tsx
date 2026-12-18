@@ -11,8 +11,7 @@
  * 各自都有用例转红。
  */
 import * as React from 'react'
-import { act as actFromReact } from 'react'
-import { act as actTestUtils } from 'react-dom/test-utils'
+import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QoderCard } from '../src/client/QoderCard.tsx'
@@ -24,8 +23,6 @@ import {
 } from '../src/status-paths.ts'
 import type { QoderPollMinutes } from '../src/status-paths.ts'
 
-const act: typeof actFromReact = ((React as unknown as { act?: typeof actFromReact }).act
-  ?? actTestUtils) as typeof actFromReact
 
 declare global {
   // eslint-disable-next-line no-var

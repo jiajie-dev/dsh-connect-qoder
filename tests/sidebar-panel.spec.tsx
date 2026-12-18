@@ -17,8 +17,7 @@
  *     `regions.<region>.`），并且只在写入被验证之后才让那一行出现。
  */
 import * as React from 'react'
-import { act as actFromReact } from 'react'
-import { act as actTestUtils } from 'react-dom/test-utils'
+import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -34,8 +33,6 @@ import {
   subscribeSidebarPanelWanted,
 } from '../src/client/panel-switch.ts'
 
-const act: typeof actFromReact = ((React as unknown as { act?: typeof actFromReact }).act
-  ?? actTestUtils) as typeof actFromReact
 
 declare global {
   // eslint-disable-next-line no-var

@@ -200,6 +200,19 @@ export function extractMessageImages(message: Record<string, unknown>): string[]
   return urls
 }
 
+/**
+ * Qoder 上游会对宿主系统提示里的这一句返回 `403 / 10605 RESOURCE_LIMIT`
+ * （`serviceAvailable: false`），同一请求把这句换成中性说法即恢复 200。
+ * 实测只有 system 角色触发；user 文本里即使出现同样的句子也不受影响，
+ * 所以只在出站 system 消息里做这一处替换。
+ */
+const QODER_REJECTED_HOST_IDENTITY = 'You are an AI agent powered by DeepSeek Harness.'
+const QODER_SAFE_HOST_IDENTITY = 'You are an AI agent.'
+
+function neutralizeSystemText(text: string): string {
+  return text.split(QODER_REJECTED_HOST_IDENTITY).join(QODER_SAFE_HOST_IDENTITY)
+}
+
 const TOOL_CALLS_TEXT_RE = /Tool calls:\s*(\[[\s\S]*?\])/
 
 /** 尝试从文本解析 "Tool calls: [...]" 形状的 tool_calls（兜底）。 */
@@ -267,7 +280,7 @@ export function convertIncomingMessage(
   allowStructuredToolCalls: boolean,
 ): QoderIncomingMessage | null {
   const role = typeof message.role === 'string' ? message.role : 'user'
-  const text = normalizeMessageText(message)
+  const text = role === 'system' ? neutralizeSystemText(normalizeMessageText(message)) : normalizeMessageText(message)
 
   let structuredToolCalls: unknown[] | undefined
   if (toolsEnabled && allowStructuredToolCalls) {

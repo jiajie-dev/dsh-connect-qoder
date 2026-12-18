@@ -890,24 +890,14 @@ export function QoderCard(props: QoderCardProps): ReactElement {
   }
 
   /**
-   * 设置页（`settings.section`）：标题 → 一句话总述 → 三条核心用途 → 正文。
-   *
-   * 与侧边栏整页的区别只有页头：设置面板自己提供导航与关闭，所以这里**没有**
-   * 返回按钮，也不需要再画一枚 40px 的品牌标（导航行里已经有了）。
-   *
-   * 三条用途不是装饰：这一页把「账号池、签到、模型目录、积分读数」四件事装在
-   * 一起，落地时用户最先看到的是 tab 栏和一张账号表，得靠这三行知道**哪些开关
-   * 买到了什么**。兄弟项目 dsh-subagent-default-model 2.1.20 做过同一件事。
+   * 设置页（`settings.section`）：标题 + 一句说明 + 正文。
+   * 设置面板自己提供导航与关闭，所以没有返回按钮和品牌标。
    */
   if (sectionSurface) {
     return (
       <div className="dsm-qoder-section">
         <h2 className="dsm-qoder-section-heading">{t('section.title')}</h2>
-        {/* 页头那句话就是原来排在 tab 栏下面的那句（`row.tabHint`）。
-            用户实拍把「总述 + 三条用途」圈成红框、把 tab 栏下那句圈成蓝框，要求
-            **用蓝框那句替代红框那段、蓝框那处不要了**。
-            两段原本讲的是同一件事（两个供应商各自独立、都在生效），同时存在等于
-            同一句话说两遍；而红框那四条把一个还能再压的页面又往下推了约 90px。 */}
+        {/* 一句说明即可；tab 栏下不再重复同一件事。 */}
         <p className="dsm-qoder-section-intro">{t('row.tabHint')}</p>
         <div className="dsm-qoder-section-body">{cardBody}</div>
       </div>
@@ -941,9 +931,16 @@ export function QoderCard(props: QoderCardProps): ReactElement {
   function toggleRegion(region: QoderWebRegion, on: boolean): void {
     if (scope === undefined) return
     setSiblingBusy(true)
-    void writeRegionEnabled(scope, region, on, slotWith(scope, region, { enabled: on })).finally(() => {
-      if (mounted.current) setSiblingBusy(false)
-    })
+    void writeRegionEnabled(scope, region, on, slotWith(scope, region, { enabled: on }))
+      .then(() => {
+        // 勾选框读的是 Host 的 usage 文档，而不是写进去的那份本地副本。写完必须
+        // 回读**被切换的那一个区域**（用户可能正在另一个 tab 上），否则界面停在
+        // 旧值，直到下一轮 60 秒轮询才刷新 —— 看起来就是「取消选中没生效」。
+        return refresh(region, true)
+      })
+      .finally(() => {
+        if (mounted.current) setSiblingBusy(false)
+      })
   }
 
   function toggleCreditsShown(on: boolean): void {
@@ -1519,7 +1516,6 @@ export function QoderCard(props: QoderCardProps): ReactElement {
                   <option value="stats">{t('row.creditPositionStats')}</option>
                 </select>
               </span>
-              <span className="dsm-qoder-pref-hint">{t('row.creditPositionHint')}</span>
             </span>
           </label>
           {/* 自动刷新间隔：全局一档，两个区域、两个表面（卡片 + 输入框读数）共用。
@@ -1549,7 +1545,6 @@ export function QoderCard(props: QoderCardProps): ReactElement {
                   ))}
                 </select>
               </span>
-              <span className="dsm-qoder-pref-hint">{t('row.pollMinutesHint')}</span>
             </span>
           </label>
           {pollMinutesError === undefined
@@ -1581,7 +1576,6 @@ export function QoderCard(props: QoderCardProps): ReactElement {
             />
             <span className="dsm-qoder-pref-copy">
               <span className="dsm-qoder-pref-label">{t('row.showCampaigns')}</span>
-              <span className="dsm-qoder-pref-hint">{t('row.showCampaignsHint')}</span>
             </span>
           </label>
           <label className="dsm-qoder-pref dsm-qoder-sidebar-panel-pref" title={t('row.sidebarPanelHint')}>
@@ -1594,7 +1588,6 @@ export function QoderCard(props: QoderCardProps): ReactElement {
             />
             <span className="dsm-qoder-pref-copy">
               <span className="dsm-qoder-pref-label">{t('row.sidebarPanelLabel')}</span>
-              <span className="dsm-qoder-pref-hint">{t('row.sidebarPanelHint')}</span>
             </span>
           </label>
           {/* 失败就地说话。

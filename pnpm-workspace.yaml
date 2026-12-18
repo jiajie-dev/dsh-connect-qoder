@@ -1,6 +1,12 @@
 packages:
   - '.'
 
+# pnpm 11 只从 pnpm-workspace.yaml 读取 node_modules 布局设置（.npmrc 已不生效）。
+# Windows 上 isolated 布局的 node_modules/vitest 是 junction，ESM 解析会停留在
+# 逻辑路径，找不到同层的 @vitest/*，导致 `pnpm run test` 报 ERR_MODULE_NOT_FOUND。
+# 用 hoisted 布局让 @vitest/* 落在根 node_modules，CI 两平台同样可用。
+nodeLinker: hoisted
+
 # 与桌面端捆绑内核同一条依赖线：0.2.2-rc.5（2026-11-19 起）。锁死版本避免 24h
 # 供应龄策略干扰（--frozen-lockfile 兜底）。
 #

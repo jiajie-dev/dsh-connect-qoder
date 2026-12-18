@@ -58,6 +58,22 @@ describe('convertIncomingMessage', () => {
     const out = convertIncomingMessage({ role: 'assistant', content: '', tool_calls: calls }, true, true)
     expect(out?.tool_calls).toEqual(calls)
   })
+
+  it('neutralizes the host identity sentence Qoder rejects in system messages', () => {
+    const out = convertIncomingMessage({
+      role: 'system',
+      content: 'You are an AI agent powered by DeepSeek Harness.\nKeep this line.',
+    }, false, false)
+    expect(out?.content).toBe('You are an AI agent.\nKeep this line.')
+  })
+
+  it('leaves user text unchanged even when it mentions the host', () => {
+    const out = convertIncomingMessage({
+      role: 'user',
+      content: 'You are an AI agent powered by DeepSeek Harness.',
+    }, false, false)
+    expect((out as QoderIncomingMessage).contents?.[0]?.text).toBe('You are an AI agent powered by DeepSeek Harness.')
+  })
 })
 
 describe('parseToolCallsText', () => {

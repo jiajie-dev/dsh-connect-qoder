@@ -81,6 +81,19 @@ const REQUEST_IMAGE_BUDGETS = {
   maxRequestImageBytes: 20_971_520,
   requestImagePixelBudget: 4_194_304,
   requestImageMaxBytes: 1_048_576,
+  /**
+   * 宿主 0.3 把 resolved profile 的单图硬上限从 requestImageMaxBytes 改名为
+   * maxImageBytes，并要求 requestImageBudgetCount 参与分摊：
+   *     allocated = floor(maxRequestImageBytes / requestImageBudgetCount / 4) * 3
+   *     effective = min(allocated, maxImageBytes)
+   * 本插件手搓 ResolvedPiAiProviderProfile，不走宿主 resolveProfiles 的默认值。
+   * 只带旧字段时 requestImageBudgetCount 为 undefined → allocated 为 NaN →
+   * dsh-attachment-local 的 checkedInteger 抛
+   * "Image request maxImageBytes must be a positive integer."（用户实拍，
+   * 切到 qoder 模型后发图即失败）。两个字段与旧字段一起带上，兼容 0.2 宿主。
+   */
+  maxImageBytes: 1_048_576,
+  requestImageBudgetCount: 20,
   maxRequestImages: 50,
   imageOffloadCountQuantum: 10,
 } as const

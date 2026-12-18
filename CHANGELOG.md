@@ -2,6 +2,62 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## 1.28.1 (2026-12-18)
+
+> **适配宿主 0.3.0-rc.3 与 React 19 客户端，修 Qoder 调用与设置页交互，并把说明压到一眼可读。**
+> 本版不改上游协议，只动宿主兼容、构建布局、请求内容与界面文案。README 仍保留完整技术说明，
+> 详情页改用独立短文档，不再回退到长 README。
+
+### 新增
+
+- **声明 `engines.dsh` 放行 0.3.0 线**：`>=0.2.0-rc.2 <0.4.0`。运行宿主已到 `0.3.0-rc.3`；
+  `engines.dsh` 存在时宿主忽略仍停在 `<0.3.0-0` 的 peer 范围，插件得以正常组合加载。
+  新增门禁用例钉住 `0.3.0-rc.3` 必须被放行，避免以后只改 peer 却漏掉这道门。
+- **客户端插件迁到 React 19**：按宿主升级指南把 `react` / `react-dom` peer 与 devDeps 升到
+  `19.3.1`、`@types` 升到 `19.3`，16 个渲染测试的 `act` 改用 `react` 导出。
+  client bundle 仍把 React 保持为 external，不内联副本。运行时实测 Host Config 有 schema 条目、
+  Client `settings.section` 有活跃注册。
+- **详情页改成独立短文档**：新增 `locale/zh.json` / `locale/en.json` 的 `meta.detail`，
+  分别指向 `docs/DETAIL.zh.md` / `docs/DETAIL.md`。页面只有一句简介 + 六条基本功能，
+  去掉原先那张截图；`package.json` 的 `files` 白名单同步纳入新文件。
+
+### 修复
+
+- **Windows 上 pnpm 11 + junction 导致 `pnpm run test` 找不到 `@vitest/utils`**：pnpm 11 不再从
+  `.npmrc` 读 node_modules 布局设置，Windows junction 又让 ESM 停在逻辑路径，找不到同层的
+  `@vitest/*`。在 `pnpm-workspace.yaml` 设 `nodeLinker: hoisted` 并重锁；中英 README 与
+  CHANGELOG 的约束用例仍全绿。
+- **界面说明过长**：设置页总述压成一句，账号池 / 模型表 / 偏好项的 30 余条中英文案统一压成
+  一行；`读数位置 / 刷新间隔 / 显示活动 / 侧边栏` 的重复可见说明移除，只保留悬浮提示。
+- **切到 qoder 模型后发图失败**：宿主 0.3 把 resolved profile 的单图硬上限改名为
+  `maxImageBytes`，并要求 `requestImageBudgetCount` 参与分摊；本插件手搓 profile 时只带
+  旧字段，宿主算出 `NaN`，报 `Image request maxImageBytes must be a positive integer.`
+  （`INVALID_ATTACHMENT_REF`）。两个新字段补齐，旧字段保留兼容 0.2 宿主。
+- **「可关闭思考」的模型默认关闭**：勾选了该能力的模型没手动选过档位时默认报 `off`，
+  不再按上游默认档（medium / max）开着思考；显式保存的档位仍然优先。
+- **上游报错刷屏且看不懂**：写给宿主的失败正文不再拼接嵌套 JSON 信封，压成一句短文案；
+  排队 / 服务暂不可用统一显示「Qoder 服务繁忙，请稍后重试」，其他错误只留业务码与
+  上游可读说明。原始信封仍由 logger 与账号池测量保留，宿主分类所需的前缀与状态码不动。
+- **国际版开关点掉后仍显示为选中**：写入本身成功，但勾选框读 Host 的 usage 文档，写后
+  没有回读，要等下一轮 60 秒轮询才变。现在写完立刻刷新**被切换的那个区域**，
+  即使当前停在另一个 tab 上也能立即看到关闭态。
+- **新会话换个 Qoder 模型仍报 403 / 10605**：同一账号、区域与模型的最小请求返回 200，
+  但带宿主系统提示的完整请求被上游拒。逐句探测定位到触发句是 system 里的
+  `You are an AI agent powered by DeepSeek Harness.`；把它换成中性句后完整 system
+  返回 200。现在只在**出站 system 消息**里替换这一句，user 文本与工具结果不动。
+
+### 文档
+
+- 中英 README 顶部介绍与功能列表压成短版，issue 取证细节仍留在后续章节，双语同步测试未改。
+- 详情页去掉与插件描述重复的标题和简介，只保留要点列表。
+- 新增 `tests/dsh-line.spec.ts` 的 `engines.dsh` 门禁用例，记录宿主真实读取的是这道门而非 peer 范围。
+
+### 验证
+
+- `pnpm run check` 全绿：**1523 通过 / 18 跳过**（共 1541），typecheck 无错误，build 成功。
+- `tests/privacy.spec.ts` **27/27**；client bundle 从 503.40 kB 降到 496.05 kB。
+- 未代跑 `git commit` / `git tag` / `npm publish`；这些留给维护者按 `RELEASING.md` 执行。
+
 ## 1.27.1 (2026-11-20)
 
 > **修 issue #48：上游 `code 147`（付费资源包余额不足）被误判成凭据失效，界面显示

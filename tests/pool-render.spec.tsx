@@ -8,14 +8,11 @@
  * 只有真挂载才能防住结构漂移。
  */
 import * as React from 'react'
-import { act as actFromReact } from 'react'
-import { act as actTestUtils } from 'react-dom/test-utils'
+import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AccountPool } from '../src/client/AccountPool.tsx'
 
-const act: typeof actFromReact = ((React as unknown as { act?: typeof actFromReact }).act
-  ?? actTestUtils) as typeof actFromReact
 
 declare global {
   // eslint-disable-next-line no-var
@@ -1378,4 +1375,3 @@ describe('AccountPool 名次与可用性', () => {
     }
   })
 })
-

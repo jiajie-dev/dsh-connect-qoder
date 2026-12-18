@@ -64,6 +64,13 @@ export interface DefaultEffortSource {
   thinkingEfforts?: readonly string[] | undefined
   /** 上游标为默认的档位。 */
   defaultThinkingEffort?: string | undefined
+  /**
+   * 该模型在设置里勾选了「可关闭思考」（即适配器会向 DSH 提供 `off` 档）。
+   *
+   * 用户要求：既然给了关掉的选项，没手动选过档位时就默认关掉 —— 不要再按上游
+   * 默认档（medium / max）闷头开着思考。显式保存过的档位仍然优先。
+   */
+  canDisableThinking?: boolean | undefined
 }
 
 /**
@@ -96,6 +103,15 @@ export function defaultEffortFor(
   // 用户显式选过的档位优先（只要它还在该模型当前的档位表里）。
   const asked = saved[model.key]
   if (typeof asked === 'string' && declared.includes(asked)) return asked
+
+  // 可关闭思考的模型：没手动选过时默认关。
+  //
+  // 必须在上游默认档**之前**判断：用户愿意让 DSH 提供 `off`，意思就是「能关
+  // 就默认关」；若先取上游默认档，大多数模型会落到 medium / max，等于这个
+  // 选项只在用户记得手动切到 off 时才起作用。`off` 是宿主认识的合法档位，
+  // 且 qoderThinkingLevelMap 在 canDisableThinking 时真的把它放进档位表，
+  // 所以报它不会被 UNSUPPORTED_REASONING_EFFORT 拒掉。
+  if (model.canDisableThinking === true) return 'off'
 
   // 上游自己声明的默认档（卡片那一行写的就是它）。
   const upstream = model.defaultThinkingEffort

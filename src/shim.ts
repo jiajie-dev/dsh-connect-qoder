@@ -301,6 +301,86 @@ export function hostMessageText(kind: UpstreamErrorKind, message: string): strin
 }
 
 /**
+ * 把上游错误压成一句**人能读懂**的短文案（用户实拍：DSH 直接把整串转义 JSON
+ * 铺在「处理失败」下面，几百个字符还带着嵌套花括号，完全看不出发生了什么）。
+ *
+ * 设计取舍：
+ * - **只往宿主送短句**。原始信封仍由 `logger` 与账号池测量保留，排障不丢证据；
+ *   宿主/用户看到的这一句不再带业务码、转义花括号或模型动态名。
+ * - **不把「模型排队」说成模型坏了**：上游文案里的模型名是动态文本，原样照送会
+ *   让用户以为换模型就能躲开，而 `serviceAvailable: false` 时换哪个模型都没用。
+ *   统一归到「Qoder 服务繁忙，请稍后重试」。
+ * - 拿到可读中文说明时原样保留（去掉模型名前缀），因为它解释了为什么失败。
+ *
+ * 只用于**非 auth 档**：auth 文案必须原文照送，宿主据此判「凭据坏了」。
+ */
+export function shortFailureText(message: string): string {
+  const fallback = 'Qoder 请求失败，请稍后重试'
+  const text = typeof message === 'string' ? message.trim() : ''
+  if (text === '') return fallback
+
+  // 没有 JSON 信封的短文案（例如 `429 upstream`、`boom`）原样保留：
+  // 旧文案里 `429` / 业务码是宿主分类器的判据，不能为了「短」把它们抹掉。
+  const at = text.indexOf('{')
+  if (at < 0) {
+    // 纯文本的排队句同样把动态模型名去掉，只留稳态结论。
+    if (/队列已满|服务不可用|请求频繁|请稍后重试|稍后再试/u.test(text)) {
+      return 'Qoder 服务繁忙，请稍后重试'
+    }
+    return text
+  }
+
+  // 沿 `message` 往里剥嵌套信封（与 upstream.ts 的 envelopeRecords 同构），
+  // 只取两样东西：业务码（溯源）与最里层的可读说明（给人看）。
+  // 信封可能被截断（写给宿主前按 400 字裁过）；此时 JSON.parse 会失败，但
+  // 队列语义仍在原文里，先用它判一次，别退化成「请求失败」把结论弄丢。
+  if (/队列已满|服务不可用|请求频繁|请稍后重试|稍后再试/u.test(text)) {
+    return 'Qoder 服务繁忙，请稍后重试'
+  }
+  let code: string | undefined
+  let readable: string | undefined
+  let current: unknown = text.slice(at)
+  for (let depth = 0; depth < 6; depth += 1) {
+    if (typeof current !== 'string' || !current.trim().startsWith('{')) break
+    let record: Record<string, unknown> | undefined
+    try {
+      const parsed = JSON.parse(current) as unknown
+      if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+        record = parsed as Record<string, unknown>
+      }
+    } catch {
+      break
+    }
+    if (record === undefined) break
+    const rawCode = record['code']
+    if (code === undefined && typeof rawCode === 'string' && rawCode.trim() !== '') code = rawCode.trim()
+    else if (code === undefined && typeof rawCode === 'number' && Number.isSafeInteger(rawCode)) code = String(rawCode)
+
+    const inner = record['message']
+    if (typeof inner === 'string' && inner.trim() !== '') {
+      if (!inner.trim().startsWith('{')) readable = inner.trim()
+      current = inner
+      continue
+    }
+    if (typeof inner === 'object' && inner !== null && !Array.isArray(inner)) {
+      current = JSON.stringify(inner)
+      continue
+    }
+    break
+  }
+
+  // 排队/服务拒服务：上游文案里的模型名是动态文本，原样送出去会误导用户
+  // 以为换个模型就好（`serviceAvailable: false` 时换哪个都没用）。统一成一句。
+  if (/队列已满|服务不可用|请求频繁|请稍后重试|稍后再试/u.test(readable ?? '')) {
+    return 'Qoder 服务繁忙，请稍后重试'
+  }
+  const parts = ['上游信封错误']
+  if (code !== undefined) parts.push(`业务码 ${code}`)
+  if (readable !== undefined && readable.length <= 80) parts.push(readable)
+  return parts.length > 1 ? parts.join(': ') : fallback
+}
+
+/**
  * 「裸的 401/403」的判据，只有一处定义 —— 前缀、正文、后缀都由它统一净化。
  *
  * 抽成常量而不是在三处各写一遍：净化一旦漏掉某一段拼接文本，那个数字就会绕过
@@ -336,7 +416,9 @@ export function hostFailureMessage(
   suffix = '',
 ): string {
   if (kind === 'auth') return message
-  return sanitizeForHost(`qoder upstream ${kind} (http ${status}): ${hostMessageText(kind, message)}${suffix}`)
+  // 写给宿主的正文走 shortFailureText：分类靠前缀（kind + status），正文只需
+  // 一句人话。原始 JSON 仍在 logger / 账号池里，排障证据不丢。
+  return sanitizeForHost(`qoder upstream ${kind} (http ${status}): ${shortFailureText(message)}${suffix}`)
 }
 
 /**

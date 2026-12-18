@@ -15,16 +15,13 @@
  * 解析在 `tests/upstream.spec.ts` 的 `campaign feed (活动面)`。
  */
 import * as React from 'react'
-import { act as actFromReact } from 'react'
-import { act as actTestUtils } from 'react-dom/test-utils'
+import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QoderCard } from '../src/client/QoderCard.tsx'
 import { QoderCampaigns } from '../src/client/Campaigns.tsx'
 import type { QoderCampaignFeed } from '../src/upstream.ts'
 
-const act: typeof actFromReact = ((React as unknown as { act?: typeof actFromReact }).act
-  ?? actTestUtils) as typeof actFromReact
 
 declare global {
   // eslint-disable-next-line no-var

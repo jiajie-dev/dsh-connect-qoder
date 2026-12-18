@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { classifyPiAiError, hostRendersOwnCopy, verifyFixtureAgainstInstalledHost } from './host-piai.ts'
-import { createQoderShim, hostFailureMessage, hostFailureMessageOf, hostMessageText, retryAfterNote, type QoderShim, type QoderShimOptions, type QoderServingAccount } from '../src/shim.ts'
+import { createQoderShim, hostFailureMessage, hostFailureMessageOf, hostMessageText, retryAfterNote, shortFailureText, type QoderShim, type QoderShimOptions, type QoderServingAccount } from '../src/shim.ts'
 import { failoverNoticeText } from '../src/failover-notice.ts'
 import { QoderUpstreamError, classifyFailure, type QoderUpstreamClient, type UpstreamErrorKind } from '../src/upstream.ts'
 import { readFileSync } from 'node:fs'
@@ -1004,6 +1004,46 @@ describe('retryAfterNote（issue #24）', () => {
     expect(message).toContain('(after trying 2 accounts)')
     expect(message).toContain('[upstream retry-after 5s]')
     expect(message.indexOf('(after trying')).toBeLessThan(message.indexOf('[upstream'))
+  })
+})
+
+describe('上游错误给人看的简洁文案（用户实拍：报错是一串转义 JSON，看不懂）', () => {
+  it('深切嵌套信封，只留人能读的那一句，不带花括号/反斜杠/业务码', () => {
+    const raw = '上游信封错误: HTTP 4xx ' + JSON.stringify({
+      code: '4xx',
+      message: JSON.stringify({
+        code: 110605,
+        message: JSON.stringify({
+          code: 110605,
+          message: '模型 qfmodel 当前队列已满，请稍后重试',
+          isQueued: true,
+          queueCount: 0,
+          queueType: 'p2',
+          retryAfterSeconds: 30,
+          serviceAvailable: false,
+          subCode: 'RESOURCE_LIMIT',
+        }),
+      }),
+    })
+    expect(shortFailureText(raw)).toBe('Qoder 服务繁忙，请稍后重试')
+  })
+
+  it('队列文案里的模型名不写出去（那是动态文本，不该让用户以为模型坏了）', () => {
+    expect(shortFailureText('模型 qmodel 当前队列已满，请稍后重试')).toBe('Qoder 服务繁忙，请稍后重试')
+  })
+
+  it('信封被截断时仍能认出排队语义（不因为 JSON 解析失败就显示请求失败）', () => {
+    const raw = '上游信封错误: HTTP 4xx {"code":"4xx","message":"{\\"code\\":110605,\\"message\\":\\"模型 dfmodel 当前队列已满，请稍后重试\\"'
+    expect(shortFailureText(raw)).toBe('Qoder 服务繁忙，请稍后重试')
+  })
+
+  it('没有可读说明时只留业务码，不再把整串 JSON 推给用户', () => {
+    expect(shortFailureText('上游信封错误: HTTP 4xx {"code":"110605","subCode":"RESOURCE_LIMIT"}')).toBe('上游信封错误: 业务码 110605')
+    expect(shortFailureText('')).toBe('Qoder 请求失败，请稍后重试')
+  })
+
+  it('非 JSON 的短原文（含宿主分类依赖的状态码）原样保留', () => {
+    expect(shortFailureText('429 upstream')).toBe('429 upstream')
   })
 })
 

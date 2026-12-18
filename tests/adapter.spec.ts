@@ -182,6 +182,51 @@ describe('qoderModelInput', () => {
   })
 })
 
+describe('图片请求预算：宿主 0.3 的 resolved profile 字段', () => {
+  // 用户实拍：切到 qoder 模型后发图失败 —— "Image request maxImageBytes must be a
+  // positive integer." / INVALID_ATTACHMENT_REF。
+  //
+  // 宿主 0.3.0-rc.4 的 dsh-llm-pi-ai 把 resolved profile 的单图硬上限从
+  // requestImageMaxBytes 改名为 maxImageBytes，并要求 requestImageBudgetCount
+  // 参与分摊：allocatedBytes = floor(maxRequestImageBytes / requestImageBudgetCount / 4) * 3。
+  // 本插件手搓 ResolvedPiAiProviderProfile（不走宿主的 resolveProfiles 默认值），
+  // 少这两个字段时 allocatedBytes 为 NaN，宿主 checkedInteger 直接抛上面那条错。
+  const profileOf = () => {
+    const adapter = createQoderAdapter({
+      shim: { baseUrl: 'http://127.0.0.1:1', secret: 's', token: () => 's' },
+      catalog: new QoderCatalog([MODEL]),
+      piAiGeneration: 'modern',
+    } as never)
+    const profiles = (adapter.adapter as unknown as {
+      config: { profiles: () => Map<string, Record<string, unknown>> },
+    }).config.profiles()
+    return [...profiles.values()][0]!
+  }
+
+  it('同时带 maxImageBytes 与 requestImageBudgetCount（缺一则宿主算出 NaN）', () => {
+    const profile = profileOf()
+    expect(Number.isSafeInteger(profile.maxImageBytes)).toBe(true)
+    expect(profile.maxImageBytes as number).toBeGreaterThan(0)
+    expect(Number.isSafeInteger(profile.requestImageBudgetCount)).toBe(true)
+    expect(profile.requestImageBudgetCount as number).toBeGreaterThan(0)
+  })
+
+  it('宿主按这两个字段算出的单图硬上限是正整数', () => {
+    const profile = profileOf()
+    const allocated = Math.floor(
+      (profile.maxRequestImageBytes as number) / (profile.requestImageBudgetCount as number) / 4,
+    ) * 3
+    const effective = Math.min(allocated, profile.maxImageBytes as number)
+    expect(Number.isSafeInteger(effective)).toBe(true)
+    expect(effective).toBeGreaterThan(0)
+  })
+
+  it('保留 0.2 宿主的 requestImageMaxBytes 字段（不破坏旧版本）', () => {
+    const profile = profileOf()
+    expect(profile.requestImageMaxBytes).toBe(profile.maxImageBytes)
+  })
+})
+
 describe('qoderThinkingLevelMap', () => {
   // Qoder 的 thinking_config.enabled.efforts **逐模型**声明档位，且不统一：
   // Qwen 系 xhigh/low/medium，DeepSeek/GLM 系 high/low/max。DSH 的模型设置里
@@ -496,6 +541,9 @@ describe('逐模型的默认思考档位', () => {
     displayName: 'Qwen3.8-Max',
     thinkingEfforts: ['low', 'medium', 'xhigh'],
     defaultThinkingEffort: 'medium',
+    // 这一组钉的是「上游默认档」本身的传递；可关闭思考的默认值由下一条测试
+    // 单独钉住，所以这里显式关掉它，避免两个规则互相盖住。
+    canDisableThinking: false,
   }
 
   const adapterOf = (info: QoderModelInfo, saved?: Record<string, string>): ReturnType<typeof createQoderAdapter> =>
@@ -528,6 +576,16 @@ describe('逐模型的默认思考档位', () => {
     const adapter = adapterOf(QWEN, { qmodel_38max: 'xhigh' })
     const info = await adapter.adapter.resolveModel('qoder-test', 'qmodel_38max')
     expect(info.reasoning?.defaultEffort).toBe('xhigh')
+  })
+
+  it('勾选了「可关闭思考」的模型默认 off，且 off 是真实可选档位', async () => {
+    // 用户要求：设置里「可关闭思考」勾上之后，默认就是关，不要再按上游默认档
+    // （medium / max）开着思考。off 必须同时出现在档位表里，否则宿主会以
+    // UNSUPPORTED_REASONING_EFFORT 拒掉整个请求。
+    const adapter = adapterOf({ ...QWEN, canDisableThinking: true })
+    const info = await adapter.adapter.resolveModel('qoder-test', 'qmodel_38max')
+    expect(info.reasoning?.defaultEffort).toBe('off')
+    expect(info.reasoning?.efforts.map(effort => effort.id)).toContain('off')
   })
 
   it('保存的值不在该模型当前的档位表里时退回上游默认档（不报一个用不动的档位）', async () => {

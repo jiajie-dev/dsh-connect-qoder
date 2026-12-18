@@ -18,8 +18,7 @@
  *      （或一遍都不画）。
  */
 import * as React from 'react'
-import { act as actFromReact } from 'react'
-import { act as actTestUtils } from 'react-dom/test-utils'
+import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -37,8 +36,6 @@ import { ComposerCreditsGate, composerCreditsRegionOf } from '../src/client/Comp
 import { ComposerCredits } from '../src/client/ComposerCredits.tsx'
 import { QODER_COMPOSER_CSS } from '../src/client/styles.ts'
 
-const act: typeof actFromReact = ((React as unknown as { act?: typeof actFromReact }).act
-  ?? actTestUtils) as typeof actFromReact
 
 declare global {
   // eslint-disable-next-line no-var

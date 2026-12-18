@@ -25,6 +25,9 @@ import { QODER_CARD_CSS } from '../src/client/styles.ts'
 import { zh } from '../src/client/locales.ts'
 import type { QoderSettingsKey } from '../src/client/locales.ts'
 
+declare global { var IS_REACT_ACT_ENVIRONMENT: boolean | undefined }
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
 /** 中文文案的直通取词器：断言里能直接读出用了哪个键。 */
 const t = ((key: QoderSettingsKey) => zh[key]) as any
 

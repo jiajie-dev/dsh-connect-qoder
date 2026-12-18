@@ -16,8 +16,7 @@
  * 参考：docs/MODEL-LABEL-SPEC.md §4（宿主 fallback 的逐字形状与两条硬要求）。
  */
 import * as React from 'react'
-import { act as actFromReact } from 'react'
-import { act as actTestUtils } from 'react-dom/test-utils'
+import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
@@ -28,8 +27,6 @@ import {
 } from '../src/client/host-badge.tsx'
 import type { Translate } from '../src/client/locales.ts'
 
-const act: typeof actFromReact = ((React as unknown as { act?: typeof actFromReact }).act
-  ?? actTestUtils) as typeof actFromReact
 
 declare global {
   // eslint-disable-next-line no-var
