@@ -4,10 +4,6 @@ Connect Qoder (Lingma CN / Global) models to DeepSeek Harness, with a multi-acco
 
 [中文](README.md) · [Changelog](CHANGELOG.md) · [PAT guide](docs/PAT.md) · [Privacy](docs/PRIVACY.md) · [Issues](https://github.com/jiajie-dev/dsh-connect-qoder/issues)
 
-<img src="docs/assets/dsh-connect-qoder-usage-card.png" width="640" alt="Qoder plugin UI (earlier version): CN / Global tabs, account pool, check-in and model management" />
-
-> The screenshot above shows an earlier version. Configuration is now embedded in the plugin detail page (dark theme), under the CN / Global tabs, instead of an expanded card in the plugin list.
-
 ## Features
 
 - Separate CN / Global tabs; each region lists models only after a PAT is configured.

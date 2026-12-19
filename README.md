@@ -4,10 +4,6 @@
 
 [English](README.en.md) · [更新日志](CHANGELOG.md) · [PAT 说明](docs/PAT.md) · [隐私规则](docs/PRIVACY.md) · [问题反馈](https://github.com/jiajie-dev/dsh-connect-qoder/issues)
 
-<img src="docs/assets/dsh-connect-qoder-usage-card.png" width="640" alt="Qoder 插件界面示意（早期版本）：国内版 / 国际版、账号池、签到与模型管理" />
-
-> 上图为早期版本界面示意。当前配置已嵌入插件详情页（深色主题），在「国内版 / 国际版」tab 下直接设置，不再在插件列表卡片里展开。
-
 ## 功能
 
 - 国内版 / 国际版分开管理，配了 PAT 才显示对应模型。
