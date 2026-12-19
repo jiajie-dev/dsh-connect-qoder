@@ -1057,6 +1057,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                 className={`dsm-qoder-pool-row${account.current ? ' dsm-qoder-pool-row-current' : ''}`}
               >
                 <td className="dsm-qoder-pool-check-cell">
+                  <div className="dsm-qoder-pool-cell-flex">
                   <label className="dsm-qoder-pool-check">
                     <input
                       type="checkbox"
@@ -1066,8 +1067,10 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                       onChange={(e) => toggleMember(account.accountId, e.target.checked)}
                     />
                   </label>
+                  </div>
                 </td>
                 <td className="dsm-qoder-pool-account">
+                  <div className="dsm-qoder-pool-cell-flex">
                   {/* 状态点：排除=红/琥珀、未测=灰、测过=绿/琥珀（workbuddy 同规）。 */}
                   <span className="dsm-qoder-usage-dot" style={{ background: stateColor(account) }} />
                   <span className="dsm-qoder-pool-account-name">
@@ -1118,8 +1121,10 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                       ? null
                       : <span className="dsm-qoder-pool-excluded">{excluded}</span>}
                   </span>
+                  </div>
                 </td>
                 <td className="dsm-qoder-pool-credits">
+                  <div className="dsm-qoder-pool-cell-flex">
                   {/* **一行只留数字**。到期那两句（「最早一批签到积分约…到期」/
                       「套餐…到期」）曾经并排在这里，占掉整整一个视觉行 —— 用户
                       实拍三行布局时的第二行就是它们，明确要求「第二行的信息不要了」。
@@ -1128,6 +1133,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                   {account.credits === undefined
                     ? <span className="dsm-qoder-pool-unknown">{'—'}</span>
                     : <b>{String(account.credits)}</b>}
+                  </div>
                 </td>
                 <td className="dsm-qoder-pool-probe" {...(account.probe?.message === undefined ? {} : { title: account.probe.message })}>
                   {/* 主行 = 结果 · 原因（workbuddy 的 probeLine 同规）：原因写进主行
@@ -1196,6 +1202,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                     </td>
                   : null}
                 <td className="dsm-qoder-pool-row-actions">
+                  <div className="dsm-qoder-pool-cell-flex">
                   {/* 整表排序与展开都收在最后一格的操作组里：账号格只留身份
                       信息，操作格 = 排序 ↑↓ → 展开 → 测试 → 删除。 */}
                   {canEditPool ? (
@@ -1275,6 +1282,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                           {removingId === account.accountId ? t('row.poolRowDeleting') : t('row.poolRowDelete')}
                         </button>
                       )}
+                  </div>
                 </td>
               </tr>
             )

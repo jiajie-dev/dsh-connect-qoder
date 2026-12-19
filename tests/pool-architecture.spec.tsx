@@ -391,7 +391,7 @@ describe('AccountPool 信息架构：模式条与就近原则', () => {
       const account = row.querySelector<HTMLElement>(':scope > .dsm-qoder-pool-account')!
       const credits = row.querySelector<HTMLElement>(':scope > .dsm-qoder-pool-credits')!
       const actions = row.querySelector<HTMLElement>(':scope > .dsm-qoder-pool-row-actions')!
-      const move = actions.querySelector<HTMLElement>(':scope > .dsm-qoder-pool-move')!
+      const move = actions.querySelector<HTMLElement>('.dsm-qoder-pool-move')!
       expect(account).not.toBeNull()
       expect(credits).not.toBeNull()
       expect(move).not.toBeNull()
@@ -407,8 +407,7 @@ describe('AccountPool 信息架构：模式条与就近原则', () => {
       actions,
     ])
       expect(account.querySelector(':scope > .dsm-qoder-pool-credits')).toBeNull()
-      const actionChildren = Array.from(actions.children)
-      expect(actionChildren.indexOf(move)).toBeGreaterThanOrEqual(0)
+      expect(actions.querySelector('.dsm-qoder-pool-move')).not.toBeNull()
       expect(move.querySelectorAll('button')).toHaveLength(2)
     } finally {
       await unmount()

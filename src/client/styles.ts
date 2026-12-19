@@ -470,6 +470,11 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-pool-checkin{font-size:12px;line-height:17px;color:var(--dsw-alias-label-tertiary,#999);white-space:nowrap}
 .dsm-qoder-pool-row-actions{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex:none}
 .dsm-qoder-pool-table th,.dsm-qoder-pool-table td{padding:10px 10px;vertical-align:middle;text-align:left}
+/* 关键：th/td 必须保持 table-cell。此前把 display:flex 直接放在 td/th 上，
+   浏览器会把它们当成 flex 容器、脱离表格列，内容就竖着堆成一列（用户实拍
+   「排版乱七八糟」）。flex 布局移到单元格内层的 .dsm-qoder-pool-cell-flex。 */
+.dsm-qoder-pool-table th,.dsm-qoder-pool-table td{display:table-cell}
+.dsm-qoder-pool-cell-flex{display:flex;align-items:center;gap:8px;min-width:0}
 .dsm-qoder-pool-row-head th{
   padding:8px 10px;background:var(--dsw-alias-bg-layer-3,#2a2c33);
   color:var(--dsw-alias-label-tertiary,#999);font-size:11px;font-weight:600;
