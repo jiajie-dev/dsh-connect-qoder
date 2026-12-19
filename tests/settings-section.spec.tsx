@@ -60,7 +60,7 @@ function usageDoc(region: string): Record<string, unknown> {
   }
 }
 
-async function mountSection(surface: 'section' | 'page' | undefined): Promise<{
+async function mountSection(surface: 'section' | 'page' | 'embedded' | undefined): Promise<{
   container: HTMLDivElement
   unmount: () => Promise<void>
 }> {
@@ -184,5 +184,52 @@ describe('QoderCard 的设置页形态（surface: section）', () => {
     } finally {
       await unmount()
     }
+  })
+})
+
+describe('QoderCard 的插件详情内嵌形态（surface: embedded）', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/plugins/dsh-connect-qoder/usage')) {
+        const region = new URL(url, 'http://localhost').searchParams.get('region') ?? 'cn'
+        return { ok: true, status: 200, json: async () => usageDoc(region) } as Response
+      }
+      return { ok: false, status: 404, json: async () => ({}) } as Response
+    }))
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    document.body.innerHTML = ''
+  })
+
+  it('只输出配置正文：不重复宿主已画的标题/简介，保留完整账号池与区域切换', async () => {
+    const { container, unmount } = await mountSection('embedded')
+    try {
+      const root = container.querySelector<HTMLElement>('.dsm-qoder-embedded.dsm-qoder-section')
+      expect(root).not.toBeNull()
+      expect(root!.tagName).toBe('SECTION')
+      expect(root!.getAttribute('aria-label')).toBe(zh['row.title'])
+      // 宿主插件详情页已经有插件标题、描述与启用开关，这里不重复。
+      expect(container.querySelector('.dsm-qoder-section-heading')).toBeNull()
+      expect(container.querySelector('.dsm-qoder-section-intro')).toBeNull()
+      expect(container.querySelector('li.dsm-plugin-card')).toBeNull()
+      expect(container.querySelector('.dsm-qoder-page-back')).toBeNull()
+      // 但设置正文完整：面板、区域切换、账号池与默认账号分栏都在。
+      expect(container.querySelector('.dsm-qoder-section-body .dsm-plugin-card-body')).not.toBeNull()
+      expect(container.querySelector('.dsm-qoder-tabs')).not.toBeNull()
+      expect(container.querySelector('.dsm-qoder-pool')).not.toBeNull()
+      const accounts = container.querySelector<HTMLElement>('#dsm-qoder-panel-accounts')
+      expect(accounts).not.toBeNull()
+      expect(accounts!.hidden).toBe(false)
+    } finally {
+      await unmount()
+    }
+  })
+
+  it('内嵌样式撑满宿主配置区，不额外加顶部页头留白', () => {
+    expect(QODER_CARD_CSS).toMatch(/\.dsm-qoder-embedded\{width:100%;min-width:0;align-self:stretch\}/)
+    expect(QODER_CARD_CSS).toMatch(/\.dsm-qoder-embedded > \.dsm-qoder-section-body\{min-width:0;padding-top:0\}/)
   })
 })

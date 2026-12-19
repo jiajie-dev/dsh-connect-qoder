@@ -4,7 +4,7 @@
 
 [English](README.en.md) · [更新日志](CHANGELOG.md) · [PAT 说明](docs/PAT.md) · [隐私规则](docs/PRIVACY.md) · [问题反馈](https://github.com/jiajie-dev/dsh-connect-qoder/issues)
 
-<img src="docs/assets/dsh-connect-qoder-usage-card.png" width="640" alt="Qoder 设置页：国内版 / 国际版、账号池、签到与模型管理" />
+<img src="docs/assets/dsh-connect-qoder-usage-card.png" width="640" alt="Qoder 插件配置：国内版 / 国际版、账号池、签到与模型管理" />
 
 ## 功能
 
@@ -26,11 +26,11 @@ pnpm run check
 dsh plugin --profile desktop add .
 ```
 
-安装后的包名是 `@jiajie-dev/dsh-connect-qoder`；DSH 内的设置命名空间与路由仍是 `dsh-connect-qoder`，已有配置不会丢。重启 DSH，进入「设置 → Qoder」，在「国内版 / 国际版」两个 tab 里添加 PAT，再从 Qoder 刷新模型。
+安装后的包名是 `@jiajie-dev/dsh-connect-qoder`；DSH 内的设置命名空间与路由仍是 `dsh-connect-qoder`，已有配置不会丢。重启 DSH，打开主窗口左侧导航的「插件」，进入「已安装」中的 Qoder 详情/介绍页，配置区会直接显示在说明下方；在「国内版 / 国际版」两个 tab 里添加 PAT，再从 Qoder 刷新模型。
 
 ## 配置要点
 
-- PAT：国内版用 `QODERCN_PERSONAL_ACCESS_TOKEN`，国际版用 `QODER_PERSONAL_ACCESS_TOKEN`；设置页里的 PAT 优先。详细步骤见 [docs/PAT.md](docs/PAT.md)。
+- PAT：国内版用 `QODERCN_PERSONAL_ACCESS_TOKEN`，国际版用 `QODER_PERSONAL_ACCESS_TOKEN`；插件详情页里保存的 PAT 优先。详细步骤见 [docs/PAT.md](docs/PAT.md)。
 - 账号池：开启后按可用性、临期积分、用户排序决定服务账号；失败时依次换号。签到与测试是手动动作，池为空时不执行。
 - 自动签到：`autoCheckin` 默认关闭；按 10:00 窗口先读活动状态（claimStatus / 先读活动状态）再领取，进度写入 `.qoder-auto-checkin.<region>.json`（issue #36）。
 - 窗口时刻：签到窗口写入 `.qoder-pool.<region>.json` 的 `windows` 字段；重启后仍可恢复。

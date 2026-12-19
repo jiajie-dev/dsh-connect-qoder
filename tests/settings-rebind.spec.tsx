@@ -73,8 +73,8 @@ function formsStub(options: { served?: string[]; mirrorLandsLater?: boolean } = 
 }
 
 /**
- * 一个槽位账本，模仿宿主的去重规则：list 槽位（设置分区、分区图标、两个 composer
- * 读数槽）按 `id` 占格，同格重复注册**抛错**
+ * 一个槽位账本，模仿宿主的去重规则：keyed 槽位（插件详情里的配置正文）按 `key`
+ * 占格，list 槽位（两个 composer 读数、模型标签）按 `id` 占格，同格重复注册**抛错**
  * （宿主 `ui-slots/src/index.ts`：`keyed slot … already has an entry for key …` /
  * `list slot … already has an entry with id …`）。
  */
@@ -111,9 +111,8 @@ function slotsStub() {
     /**
      * 某格当前在册那一次的 props（重绑后应是新一代）。
      *
-     * 没有 `inject` 面的注册（例如 `settings.section.icon` —— 外壳只给它
-     * `{ size, active }`，不经过我们）返回 `undefined`，而不是抛：调用方常按
-     * 名单逐格取值，一格没有 inject 不该让整条用例炸掉。
+     * 没有 `inject` 面的注册返回 `undefined`，而不是抛：调用方常按名单逐格
+     * 取值，一格没有 inject 不该让整条用例炸掉。
      */
     propsOf: (cell: string): any => {
       const inject = ledger.get(cell)?.inject as (() => any) | undefined
@@ -134,8 +133,8 @@ function mount(forms: any, pluginNavigation?: { openBundle(name: string): void }
   const stub = slotsStub()
   const effects: Array<{ run: () => unknown; label: string | undefined; disposer: unknown }> = []
   const ctx: any = {
-    // 退路是**现查**的（`softGet('pluginNavigation')`）：跳转失败那一刻服务在不在，
-    // 决定退路能不能用。所以桩要按同一个语义回答 `get`。
+    // 目的地服务是**现查**的（`softGet('pluginNavigation')`）：点击那一刻服务在不在，
+    // 决定打开插件详情能不能用。所以桩要按同一个语义回答 `get`。
     get: (name: string) => (name === 'configForms' ? forms : name === 'pluginNavigation' ? pluginNavigation : undefined),
     inject: (deps: string[], run: (scope: any) => unknown) => {
       if (!Array.isArray(deps) || !deps.includes('pluginNavigation')) return
@@ -189,7 +188,7 @@ function mountDeferred(forms: any) {
   }
 }
 
-describe('真实 apply() 的 settings 命名空间绑定', () => {
+describe('真实 apply() 的插件详情配置与 settings 命名空间绑定', () => {
   it('镜像晚到且以 include: 前缀挂载时，卡片必须绑到宿主真正服务的那个命名空间', () => {
     // workbuddy 上游注释记着：实测 Desktop 宿主把插件挂成 `include:<id>`。
     // 宿主 `describe()` 返回的 ns 就是 Loader entry id，且**精确匹配**。
@@ -198,7 +197,7 @@ describe('真实 apply() 的 settings 命名空间绑定', () => {
     stub.land(['include:dsh-connect-qoder'])
 
     const cardProps = injected
-      .filter(e => e.slot === 'settings.section')
+      .filter(e => e.slot === 'plugins.bundle.config')
       .map(e => e.props())
       .at(-1)
     // 绑到 include: 那个才算绑对；绑到裸名（宿主不服务）就是 #46 的原始症状。
@@ -211,7 +210,7 @@ describe('真实 apply() 的 settings 命名空间绑定', () => {
     stub.land(['some-other-plugin'])
 
     const cardProps = injected
-      .filter(e => e.slot === 'settings.section')
+      .filter(e => e.slot === 'plugins.bundle.config')
       .map(e => e.props())
       .at(-1)
     // 卡片用 `settingsScope !== undefined` 决定能不能写（canEditPool / canSwitch）。
@@ -222,27 +221,26 @@ describe('真实 apply() 的 settings 命名空间绑定', () => {
   it('边缘永不触发时卡片仍必须注册（#55：空 Plugins 页且无报错）', () => {
     const stub = formsStub({ mirrorLandsLater: true })
     const { live } = mount(stub.forms)
-    // 还没等到任何镜像答案，五个槽位就应该在册（#12 起含模型选择器标签）。
-    expect(live()).toHaveLength(5)
-    // **不止数条数**：1.18.0 把插件页那两格卡片换成了「设置页 + 导航图标」，
-    // 条数恰好还是 5 —— 只数条数的话这次换血完全看不出来。所以逐格点名。
+    // 还没等到任何镜像答案，四个槽位就应该在册（配置正文 + 两个读数 + 模型标签）。
+    expect(live()).toHaveLength(4)
+    // **不止数条数**：逐格点名，防止配置入口或读数槽被静默换掉。
     expect(live()).toEqual(expect.arrayContaining([
-      'settings.section#dsh-connect-qoder',
-      'settings.section.icon#dsh-connect-qoder',
+      'plugins.bundle.config#@jiajie-dev/dsh-connect-qoder',
       'conversation.input.right#dsh-connect-qoder-composer-credits',
       'conversation.composer.dock#dsh-connect-qoder-stats-credits',
     ]))
-    // 插件市场那两个卡片槽必须已经消失：同一份配置不该有两个编辑入口。
-    expect(live().some(cell => cell.startsWith('plugins.'))).toBe(false)
+    // 系统设置入口必须已经消失，同一份配置不该有两个编辑入口；行级配置槽也不注册。
+    expect(live().some(cell => cell.startsWith('settings.'))).toBe(false)
+    expect(live().some(cell => cell.startsWith('plugins.row.config#'))).toBe(false)
   })
 
   it('重绑是先 dispose 再注册：同 key 同优先级不会撞「already has an entry」', () => {
     const stub = formsStub({ served: ['dsh-connect-qoder'] })
     const { live } = mount(stub.forms)
-    expect(live()).toHaveLength(5)
+    expect(live()).toHaveLength(4)
     // 命名空间答案变化 → 重绑。若顺序反了（先注册再 dispose），这里就抛。
     expect(() => stub.land(['include:dsh-connect-qoder'])).not.toThrow()
-    expect(live()).toHaveLength(5)
+    expect(live()).toHaveLength(4)
   })
 
   it('旧宿主（无 whileServed）回退成单次绑定 + 单次注册', () => {
@@ -251,20 +249,20 @@ describe('真实 apply() 的 settings 命名空间绑定', () => {
       get: (ns: string) => ({ __form: ns, status: 'ready' }),
     }
     const { injected, live } = mount(legacy)
-    expect(live()).toHaveLength(5)
-    const cardProps = injected.filter(e => e.slot === 'settings.section').map(e => e.props()).at(-1)
+    expect(live()).toHaveLength(4)
+    const cardProps = injected.filter(e => e.slot === 'plugins.bundle.config').map(e => e.props()).at(-1)
     expect((cardProps?.settingsScope as any)?.__form).toBe('dsh-connect-qoder')
   })
 
   it('无 settings 面（configForms 缺席）时卡片仍注册，且只读', () => {
     const { injected, live } = mount(undefined)
-    expect(live()).toHaveLength(5)
-    const cardProps = injected.filter(e => e.slot === 'settings.section').map(e => e.props()).at(-1)
+    expect(live()).toHaveLength(4)
+    const cardProps = injected.filter(e => e.slot === 'plugins.bundle.config').map(e => e.props()).at(-1)
     expect(cardProps?.settingsScope).toBeUndefined()
     expect(cardProps?.t).toBeDefined()
   })
 
-  it('真正的重绑（served → unserved → served）：五条注册**全部**换新，且不吞掉重复注册', () => {
+  it('真正的重绑（served → unserved → served）：四条注册**全部**换新，且不吞掉重复注册', () => {
     // 这条盯的是「每条注册的 disposer 都被追踪」：`registerAllSlots` 靠各
     // register* 的**返回值**收集 disposer，少一个 `return` 就会让那两个 composer
     // 读数槽漏出 `liveDisposers` —— 后果有两层：① 插件 fiber 拆除时它们不被
@@ -273,25 +271,22 @@ describe('真实 apply() 的 settings 命名空间绑定', () => {
     // settingsScope 换绑了它也看不见。
     const stub = formsStub({ served: ['dsh-connect-qoder'] })
     const { live, propsOf } = mount(stub.forms)
-    expect(live()).toHaveLength(5)
+    expect(live()).toHaveLength(4)
 
     stub.land([])                            // 宿主停止服务 → whileServed 拆除注册
     expect(live()).toHaveLength(0)
 
     stub.land(['include:dsh-connect-qoder'])  // 换个拼写再服务 → 边缘触发重绑
-    expect(live()).toHaveLength(5)
+    expect(live()).toHaveLength(4)
 
     // 四个槽位当前在册的那一代，都得读到**新**命名空间的 form。
     const cells = [
-      'settings.section#dsh-connect-qoder',
-      'settings.section.icon#dsh-connect-qoder',
+      'plugins.bundle.config#@jiajie-dev/dsh-connect-qoder',
       'conversation.input.right#dsh-connect-qoder-composer-credits',
       'conversation.composer.dock#dsh-connect-qoder-stats-credits',
     ]
     for (const cell of cells) {
       const props = propsOf(cell)
-      // 图标那格没有我们自己的 inject 面（外壳直接喂 `{ size, active }`），
-      // 只要求它在册；其余每一格都必须读到**新**命名空间的 form。
       if (props === undefined) continue
       expect((props.settingsScope as any)?.__form, cell).toBe('include:dsh-connect-qoder')
     }
@@ -319,105 +314,50 @@ describe('真实 apply() 的 settings 命名空间绑定', () => {
     expect(typeof latest?.openSettings).toBe('function')
   })
 
-  it('跳转命中导航行：点了设置触发器、点了那一行，且不退回插件市场', () => {
-    vi.useFakeTimers()
+  it('设置按钮直接让主窗口「插件」页打开 Qoder bundle 详情', () => {
     const opened: string[] = []
-    let selected = 0
-    try {
-      const stub = formsStub({ served: ['dsh-connect-qoder'] })
-      const { injected } = mount(stub.forms, { openBundle: name => { opened.push(name) } })
-      const composerProps = injected
-        .filter(e => e.slot === 'conversation.input.right')
-        .map(e => e.props())
-        .at(-1)
-
-      // 造出真实外壳的两块：侧边栏触发器 + 点击后挂到 body 的设置面板。
-      const trigger = document.createElement('button')
-      trigger.setAttribute('aria-haspopup', 'dialog')
-      trigger.setAttribute('aria-expanded', 'false')
-      trigger.addEventListener('click', () => {
-        const panel = document.createElement('div')
-        panel.setAttribute('data-shortcut-modal', 'settings')
-        const row = document.createElement('button')
-        // 真实标签由 `section.label` 给，这里的 t 是 key 直通桩。
-        row.textContent = 'section.label'
-        row.addEventListener('click', () => { selected += 1 })
-        panel.append(row)
-        document.body.append(panel)
-      })
-      document.body.append(trigger)
-
-      composerProps.openSettings()
-      // 跳转是分帧重试的（面板刚挂上时导航行还没渲染），把定时器跑完。
-      vi.runAllTimers()
-      expect(selected).toBe(1)
-      expect(opened).toEqual([])
-    } finally {
-      vi.useRealTimers()
-      document.body.innerHTML = ''
-    }
+    const stub = formsStub({ served: ['dsh-connect-qoder'] })
+    const { injected } = mount(stub.forms, { openBundle: name => { opened.push(name) } })
+    const composerProps = injected
+      .filter(e => e.slot === 'conversation.input.right')
+      .map(e => e.props())
+      .at(-1)
+    composerProps.openSettings()
+    expect(opened).toEqual(['@jiajie-dev/dsh-connect-qoder'])
   })
 
-  it('标签对不上时退回 openBundle（那颗按钮不能是死的）', () => {
-    vi.useFakeTimers()
-    const opened: string[] = []
-    try {
-      const stub = formsStub({ served: ['dsh-connect-qoder'] })
-      const { injected } = mount(stub.forms, { openBundle: name => { opened.push(name) } })
-      const composerProps = injected
-        .filter(e => e.slot === 'conversation.input.right')
-        .map(e => e.props())
-        .at(-1)
-      // 面板在，但里面没有标签等于 `section.label` 的行（外壳换了文案 / 被截断）。
-      const panel = document.createElement('div')
-      panel.setAttribute('data-shortcut-modal', 'settings')
-      const other = document.createElement('button')
-      other.textContent = 'some other section'
-      panel.append(other)
-      document.body.append(panel)
-
-      composerProps.openSettings()
-      vi.runAllTimers()
-      // 重试全部用尽 ⇒ 退路接管，且收的是 npm 包名（插件市场按包名索引 bundle 行）。
-      expect(opened).toEqual(['@jiajie-dev/dsh-connect-qoder'])
-    } finally {
-      vi.useRealTimers()
-      document.body.innerHTML = ''
-    }
+  it('宿主没有提供 pluginNavigation 时点击安全 no-op，按钮本身仍在', () => {
+    const stub = formsStub({ served: ['dsh-connect-qoder'] })
+    const { injected } = mount(stub.forms)
+    const composerProps = injected
+      .filter(e => e.slot === 'conversation.input.right')
+      .map(e => e.props())
+      .at(-1)
+    expect(typeof composerProps.openSettings).toBe('function')
+    expect(() => { composerProps.openSettings() }).not.toThrow()
   })
 
-  it('插件市场比本插件晚加载时，退路仍然可用（服务是查的时候才需要的）', async () => {
+  it('Plugins 页比本插件晚加载时，设置按钮仍然可用（点击时才查服务）', () => {
     // `pluginNavigation` 由 ui-plugin-manager 在自己的 slot 生成器里
     // `reflect.provide`，而 profile 的 bundles 数组把本插件排在它前面。
-    //
-    // 现在它只是**退路**：主路径是 DOM 跳转，不需要任何服务。退路要活下来，
-    // 就不能在 apply 时刻探一次再存起来（那时必然 undefined，且没有第二次机会），
-    // 必须在真正要退的时候现查 —— 这条断言钉的就是「现查」。
-    vi.useFakeTimers()
     const opened: string[] = []
-    try {
-      const stub = formsStub({ served: ['dsh-connect-qoder'] })
-      const late = mountDeferred(stub.forms)
-      const props = () => late.injected
-        .filter(e => e.slot === 'conversation.input.right')
-        .map(e => e.props())
-        .at(-1)
-      // apply 那一刻服务还没到，按钮也已经有了。
-      expect(typeof props()?.openSettings).toBe('function')
-      // 服务到货（晚到）。
-      late.host.attachNavigation({ openBundle: name => { opened.push(name) } })
-      // 没有设置面板 → 跳转无从下手 → 退路现查到刚挂上来的服务。
-      props()!.openSettings()
-      vi.runAllTimers()
-      expect(opened).toEqual(['@jiajie-dev/dsh-connect-qoder'])
-    } finally {
-      vi.useRealTimers()
-      document.body.innerHTML = ''
-    }
+    const stub = formsStub({ served: ['dsh-connect-qoder'] })
+    const late = mountDeferred(stub.forms)
+    const props = () => late.injected
+      .filter(e => e.slot === 'conversation.input.right')
+      .map(e => e.props())
+      .at(-1)
+    // apply 那一刻服务还没到，按钮也已经有了；提前点击不抛错。
+    expect(typeof props()?.openSettings).toBe('function')
+    expect(() => { props()!.openSettings() }).not.toThrow()
+    // 服务到货（晚到）后点击现查即用。
+    late.host.attachNavigation({ openBundle: name => { opened.push(name) } })
+    props()!.openSettings()
+    expect(opened).toEqual(['@jiajie-dev/dsh-connect-qoder'])
   })
 
   it('重绑期间不得有任何注册失败被吞掉（含 already-has-an-entry）', () => {
-    // 上一条断言「五条都在册」；这一条断言「过程中没有静默失败」。两者要分开：
+    // 上一条断言「四条都在册」；这一条断言「过程中没有静默失败」。两者要分开：
     // 注册失败被 try/catch 降级成 console.error 时，槽位数可能仍然凑够（旧一代
     // 没被 dispose 掉，还挂在账本上），只有这条能看出差别。
     const stub = formsStub({ served: ['dsh-connect-qoder'] })
@@ -471,8 +411,8 @@ describe('真实 apply() 的 settings 命名空间绑定', () => {
     }
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     expect(() => apply(ctx)).not.toThrow()
-    // 五条里坏了一条，其余四条仍在册。
-    expect(slots.live()).toHaveLength(4)
+    // 四条里坏了一条，其余三条仍在册。
+    expect(slots.live()).toHaveLength(3)
     errorSpy.mockRestore()
   })
 })

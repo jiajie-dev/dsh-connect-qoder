@@ -1,5 +1,5 @@
 - **Model access** — adds Qoder / Qoder Global groups to the DSH model picker; models appear only for regions with a PAT.
-- **Two regions** — Settings → Qoder manages CN and Global in separate tabs; either side can be disabled on its own.
+- **Two regions** — the Qoder config on the Plugins page manages CN and Global in separate tabs; either side can be disabled on its own.
 - **Account pool** — de-duplicated PATs, ranked by live probes, with automatic failover to the next usable account.
 - **Daily check-in** — one-click check-in for all accounts; optional automatic daily check-in (off by default, idempotent by official window).
 - **Credit readouts** — per-account balance, expiry and soon-to-expire credits, plus a clickable readout in the composer.

@@ -74,24 +74,16 @@ describe('client bundle module id', () => {
 })
 
 /**
- * 配置入口的身份：1.18.0 起是**设置页分区**，按 `id` 索引，与包名无关。
+ * 配置入口的身份：配置正文嵌在主窗口左侧「插件」页的 bundle 详情里
+ * （`plugins.bundle.config`），宿主按**构建期包名**寻址，不再注册系统设置分区。
  *
- * 这条替代了此前那组「`plugins.bundle.config` / `plugins.row.config` 必须按
- * 包名建键」的用例。那套键确实脆弱——改包名时失配过一次，插件显示「运行中」、
- * 描述与组件行都在，但配置正文什么都不渲染，且没有任何报错——所以 1.18.0 把入口
- * 搬进了设置面板：`settings.section` 的键是 `id`（Loader 的 entry id），而
- * `order` / `label` / `locale` 都是注册项自己的字段。包名不再参与这个寻址。
- *
- * 现在要钉的是另外两件事：
- *
- *  1. **id 必须是那个不带作用域的 entry id**。它同时是设置命名空间
- *     （`settingsNamespaceOf`）与 `/plugins/<id>/…` 路由前缀；换成包名会让老用户
- *     的已保存配置成为孤儿。
- *  2. **导航图标必须用同一个 id**。外壳取图标是
- *     `renderSlot('settings.section.icon', …, { only: row.id })`，id 对不上就
- *     静默回落到默认齿轮，页面上看不出任何错误。
+ * 设置命名空间 `QODER_SETTINGS_NS` 仍是不带作用域的 entry id：保存的配置、
+ * `/plugins/<id>/…` 路由与 `settingsScope` 都靠它，不能改成包名。两套身份
+ * 各司其职：
+ *  - 配置正文槽位 key = `QODER_PACKAGE_NAME`（包名改名/写错会静默不渲染）；
+ *  - 设置命名空间 = `QODER_SETTINGS_NS`（改错会让老配置变孤儿）。
  */
-describe('settings section identity', () => {
+describe('plugin detail configuration identity', () => {
   it('the section id is the unscoped Loader entry id, not the package name', () => {
     expect(QODER_SETTINGS_NS).toBe('dsh-connect-qoder')
     expect(QODER_SETTINGS_NS).not.toBe(PACKAGE.name)
@@ -104,17 +96,14 @@ describe('settings section identity', () => {
     expect(QODER_PACKAGE_NAME).toBe(PACKAGE.name)
   })
 
-  it('the client registers the section and its icon under the SAME id', () => {
-    // 源码层守卫：两处 `id:` 必须都是 QODER_SETTINGS_NS。写成两个不同的字面量
-    // 时，页面能渲染、图标却静默回落到默认齿轮 —— 2.1.17 那次就是这么丢的。
+  it('配置正文挂在 plugins.bundle.config 的包名 key 上，系统设置分区注册已移除', () => {
     const source = readFileSync(new URL('../src/client/index.tsx', import.meta.url), 'utf8')
-    expect(source).toContain("name: 'settings.section'")
-    expect(source).toContain("name: 'settings.section.icon'")
-    const ids = [...source.matchAll(/name: 'settings\.section(?:\.icon)?',\s*\n\s*id: ([^,]+),/g)]
-      .map(match => (match[1] ?? '').trim())
-    expect(ids).toHaveLength(2)
-    expect(ids[0]).toBe(ids[1])
-    expect(ids[0]).toBe('QODER_SETTINGS_NS')
+    expect(source).toContain("name: 'plugins.bundle.config'")
+    expect(source).toMatch(/name: 'plugins\.bundle\.config',\s*\n\s*key: QODER_PACKAGE_NAME,/)
+    expect(source).toContain("surface: 'embedded'")
+    // 不再声明设置分区或导航图标注册，防止旧入口复活。
+    expect(source).not.toContain("registerSection")
+    expect(source).not.toContain("settings.section.icon")
   })
 
   it('does not fall back to a capability probe (a false probe is silent death)', () => {
@@ -127,12 +116,13 @@ describe('settings section identity', () => {
     expect(source).not.toMatch(/slots\.specOf\s*\(/)
   })
 
-  it.skipIf(!HAS_BUILT_CLIENT)('the built bundle carries the section registration (guards against a stale lib/)', () => {
+  it.skipIf(!HAS_BUILT_CLIENT)('the built bundle carries the bundle-config registration and no settings-section entry (guards against a stale lib/)', () => {
     const built = builtClient()
-    expect(built).toContain('"settings.section"')
-    expect(built).toContain('"settings.section.icon"')
-    // 旧的插件页卡片槽位必须已经消失，否则同一份配置又有了第二个编辑入口。
-    expect(built).not.toContain('"plugins.bundle.config"')
+    expect(built).toContain('"plugins.bundle.config"')
+    // 系统设置入口已取消，旧字符串不能还在产物中。
+    expect(built).not.toContain('"settings.section"')
+    expect(built).not.toContain('"settings.section.icon"')
+    // 同一份配置只保留一个编辑入口：不注册行级配置槽。
     expect(built).not.toContain('"plugins.row.config"')
   })
 })

@@ -1257,6 +1257,9 @@ export const QODER_CARD_CSS = `
 /* 第一行（区域切换 + 启用）与第二行（活动摘要）是两个独立层级：
    活动条原先 margin-top:0 紧贴第一行，补到 14px，与卡片内其他组间距同拍。 */
 .dsm-qoder-campaigns{margin-top:14px}
+/* 主窗口「插件」页的 Qoder 详情内嵌配置：撑满宿主给配置区的宽度，不重复页头。 */
+.dsm-qoder-embedded{width:100%;min-width:0;align-self:stretch}
+.dsm-qoder-embedded > .dsm-qoder-section-body{min-width:0;padding-top:0}
 `
 
 /**

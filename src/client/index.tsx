@@ -1,14 +1,14 @@
 /**
  * Browser half: Qoder accounts, credits and model management, rendered as a
- * **Settings page** (`settings.section`).
+ * **Plugin detail configuration** (`plugins.bundle.config`).
  *
  * 注册形态沿用 dsh-connect-workbuddy 的 `client/index.tsx`：`slots` / `locale`
  * 两项注入、`LocaleNamespaceMap` 模块增强、apply 体包 try/catch 以便槽位 API
  * 变更时降级为 console.error 而不触发红色横幅。
  *
- * 1.18.0 起配置入口不再挂在插件市场详情页的卡片上
- * （`plugins.bundle.config` / `plugins.row.config` 两处注册已删除），而是设置面板
- * 左侧导航里的独立一页；同一份正文另有一个 opt-in 的侧边栏整屏入口。
+ * 配置入口挂在主窗口左侧导航「插件」页的 Qoder bundle 详情里：通过
+ * `plugins.bundle.config`（按构建期包名寻址）嵌在插件说明之后。系统设置左侧
+ * 导航不再注册独立 Qoder 分区；同一份正文仍保留一个 opt-in 的侧边栏整屏入口。
  *
  * @module dsh-connect-qoder/client
  */
@@ -30,7 +30,6 @@ import { declaredSlotKind, modelLabelSeats, registerModelLabelSeats } from './mo
 import type { QoderModelLabelSlots } from './QoderModelLabel.tsx'
 import { qoderLocales } from './locales.ts'
 import type { QoderSettingsKey } from './locales.ts'
-import { openQoderSettingsSection } from './settings-jump.ts'
 import { QODER_PACKAGE_NAME } from '../version.ts'
 import { QODER_PLUGIN_ICON } from './icon.ts'
 import { setSidebarPanelWanted, sidebarPanelWanted, subscribeSidebarPanelWanted } from './panel-switch.ts'
@@ -63,17 +62,13 @@ export function apply(ctx: QoderClientContext): void {
     const softGet = (name: string): unknown => (ctx as unknown as { get(name: string): unknown }).get(name)
 
     /**
-     * 打开本插件的设置页（「设置 → Qoder」）。
+     * 打开本插件的配置所在页：主窗口左侧「插件」里的 Qoder bundle 详情。
      *
-     * 由 `settings-jump.ts` 在 DOM 里自己找路（点侧边栏的设置触发器 → 在面板里
-     * 按导航标签找本插件那一行 → 点它），不依赖任何宿主服务到货 —— 所以它在
-     * `apply` 里就有一个确定的值，积分面板那颗按钮因此**总是**渲染。
-     *
-     * 唯一的外部依赖是 `pluginNavigation.openBundle(<npm 包名>)`，而它只在跳转
-     * 找不到导航行时被当作退路：那时把用户送回插件市场本插件那一页，比一颗点了
-     * 没反应的按钮好。它是软探测（`ctx.get`），缺席时退路静默不做任何事 ——
-     * 绝不能把它写进 `inject: ['slots','locale']`，那会让整个客户端插件在没装
-     * Plugins 页的 profile 上不激活（读数、模型徽标一起消失）。
+     * 宿主 Plugins 页提供 `pluginNavigation.openBundle(<npm 包名>)`；按包名而不是
+     * 旧设置分区的 entry id 寻址。它是软探测（`ctx.get`），并且放在真正点击时
+     * 再查，因此插件早于 Plugins 页加载也不会丢掉按钮 —— 绝不能把
+     * `pluginNavigation` 写进顶层 `inject`，没装 Plugins 页的 profile 会连读数与
+     * 模型徽标一起不激活。
      */
     let openPluginSettings: (() => void) | undefined
 
@@ -97,78 +92,40 @@ export function apply(ctx: QoderClientContext): void {
     // 才绑，说话之前是 `undefined`（只读降级，这是有文档的降级形态）。
 
     /**
-     * 设置页分区（`settings.section`）—— 本插件**唯一**的配置入口。
+     * 插件详情页内的配置正文（`plugins.bundle.config`）—— 本插件唯一的配置入口。
      *
-     * 从 1.18.0 起，配置界面不再挂在插件市场详情页的卡片里
-     * （`plugins.bundle.config` / `plugins.row.config` 两处注册已删除），而是
-     * 注册成设置面板左侧导航里的独立一页，与「账号与余额 / 通用设置 / 模型 /
-     * 插件」并列。理由是那张卡片一直兼任两件事：它是插件列表里的一行（谁装的、
-     * 在跑什么），同时又是一整页配置（PAT、账号池、模型目录、诊断）。把入口
-     * 挪进设置之后，插件列表只回答「装了什么」。
+     * 主窗口左侧导航已经是「插件」页（不再有「设置 → 插件」路径）；点进 Qoder
+     * bundle 的详情/介绍页后，宿主把这个 keyed 槽位渲染在说明与插件行之间。
+     * key 必须是构建期注入的 **npm 包名**（不是 settings 命名空间、不是 entry id）：
+     * 包名漂移或写错时宿主不会报错，只会让整个配置正文静默消失。
      *
-     * **没有能力探测**：`settings.section` 是 0.2.1-rc.5 才引入的槽位，而本插件
-     * 的 peer 下限更低，但 `ctx.slots.inject()` 本身就是探测 —— 宿主没声明这个
-     * 槽位时它只等待、不抛错、也不执行回调，插件其余部分完全不受影响。反过来
-     * 写一层 `typeof ctx.slots.specOf === 'function'` 的探测会让失败的探测静默
-     * 关掉整页（兄弟项目 dsh-subagent-default-model 2.1.16/2.1.17 就是这么丢了
-     * 整个设置页的）。**探测失败必须往「能用」的方向失败。**
+     * `surface: 'embedded'` 让 QoderCard 只输出正文面板，不再重复宿主已经画好的
+     * 插件图标、名称、简介，也不套旧的 `<li>` 折叠外壳。系统设置左侧导航的
+     * 旧分区与导航图标槽位注册已全部移除。
      *
-     * 图标与页面在**同一个** `inject` 回调里注册、disposer 成对返回：外壳给导航
-     * 行取图标用的是 `renderSlot('settings.section.icon', …, { only: row.id })`，
-     * id 必须与页面完全一致才会命中，否则静默回落到默认齿轮。
+     * 仍然不注册 `plugins.row.config`：同一份配置只保留一个编辑入口，避免 bundle
+     * 详情页与单个插件行页面各渲染一份表单。
      */
-    const registerSection = (): (() => void) | undefined => {
+    const registerBundleConfig = (): (() => void) | undefined => {
       try {
-        return ctx.slots.inject('settings.section' as never, () => {
-          const disposers: Array<() => void> = []
-          disposers.push((ctx.slots as unknown as {
-            register(
-              options: {
-                name: string
-                id: string
-                order: number
-                label: () => string
-                locale: string
-                inject: () => QoderCardInjected
-              },
-              component: unknown,
-            ): () => void
-          }).register({
-            name: 'settings.section',
-            id: QODER_SETTINGS_NS,
-            // 排在内置分区之后（账号 -10 / 通用 0 / 模型 10 / 插件 15）。
-            order: 30,
-            label: () => t('section.label'),
-            locale: namespace,
-            // `surface: 'section'`：设置页不是插件列表里的一行，正文按页面渲染
-            // （见 QoderCard 的三种形态）。不传它就会掉回 `<li>` 折叠外壳。
-            inject: () => settingsScope === undefined
-              ? { t, surface: 'section' as const }
-              : { t, settingsScope, surface: 'section' as const },
-          }, QoderCard))
-          try {
-            const iconDisposer = (ctx.slots as unknown as {
-              inject(name: string, factory: () => () => void): (() => void) | undefined
-            }).inject('settings.section.icon', () => (ctx.slots as unknown as {
-              register(options: { name: string, id: string, locale: string }, component: unknown): () => void
-            }).register({
-              name: 'settings.section.icon',
-              id: QODER_SETTINGS_NS,
-              locale: namespace,
-            }, QoderSectionIcon))
-            if (typeof iconDisposer === 'function') disposers.push(iconDisposer)
-          } catch (error: unknown) {
-            // 图标失败不该带走页面：少一枚品牌标，导航行仍在，外壳回落到默认齿轮。
-            console.error('[dsh-connect-qoder] settings.section.icon failed to register (page still renders):', error)
-          }
-          return () => {
-            for (const dispose of disposers) {
-              try { dispose() } catch { /* 已被槽位服务 dispose 过 */ }
-            }
-          }
-        })
+        return ctx.slots.inject('plugins.bundle.config' as never, () => (ctx.slots as unknown as {
+          register(
+            options: {
+              name: string
+              key: string
+              inject: () => QoderCardInjected
+            },
+            component: unknown,
+          ): () => void
+        }).register({
+          name: 'plugins.bundle.config',
+          key: QODER_PACKAGE_NAME,
+          inject: () => settingsScope === undefined
+            ? { t, surface: 'embedded' as const }
+            : { t, settingsScope, surface: 'embedded' as const },
+        }, QoderCard))
       } catch (error: unknown) {
-        console.error('[dsh-connect-qoder] settings.section failed to register (host provider unaffected):', error)
+        console.error('[dsh-connect-qoder] plugins.bundle.config failed to register (host provider unaffected):', error)
         return undefined
       }
     }
@@ -351,7 +308,7 @@ export function apply(ctx: QoderClientContext): void {
     }
 
     const registerAllSlots = (): Array<() => void> => [
-      registerSection(),
+      registerBundleConfig(),
       registerComposerCredits(),
       registerStatsCredits(),
       registerModelLabel(),
@@ -361,34 +318,6 @@ export function apply(ctx: QoderClientContext): void {
 
     /** 当前绑定下已注册的槽位 disposer。 */
     let liveDisposers: Array<() => void> = []
-
-    /**
-     * 设置面板左侧导航那一格的图标（`settings.section.icon`）。
-     *
-     * 外壳以 `{ size, active }` 渲染它，尺寸由外壳给（不是硬编码 16），选中态
-     * 由外壳围着画、我们只把未选中时的不透明度降一档。`inline: true` 的槽位把
-     * cell 包在 `<span>` 里，所以用 `<img>` + `display:block` 精确占位，不破坏
-     * 导航行的基线。
-     */
-    function QoderSectionIcon(props: { size?: number, active?: boolean }): ReactElement {
-      const edge = typeof props.size === 'number' && props.size > 0 ? props.size : 16
-      return h('img', {
-        className: 'dsm-qoder-section-icon',
-        src: QODER_PLUGIN_ICON,
-        alt: '',
-        width: edge,
-        height: edge,
-        style: {
-          width: `${edge}px`,
-          height: `${edge}px`,
-          display: 'block',
-          borderRadius: '3px',
-          objectFit: 'contain',
-          opacity: props.active === false ? 0.75 : 1,
-        },
-        'aria-hidden': 'true',
-      })
-    }
 
     /**
      * 侧边栏那一行的图标（`sidebar.panellist` 的组件位置）。
@@ -597,54 +526,20 @@ export function apply(ctx: QoderClientContext): void {
     }
 
     /**
-     * 「设置」按钮的目的地：**设置 → Qoder** 那一页。
+     * 积分面板「设置」按钮的目的地：主窗口左侧「插件」页里的 Qoder bundle 详情。
      *
-     * 1.18.0 之前这里等的是 `pluginNavigation.openBundle(包名)`（打开插件市场里
-     * 本插件那一页），因为配置卡片就渲染在那儿。卡片搬进设置之后那个落点已经
-     * 没有配置可看，所以改成驱动真实 chrome：`settings-jump.ts` 点开设置面板、
-     * 再点本插件的导航行。
+     * 配置已随 `plugins.bundle.config` 搬回插件详情页，系统设置左侧不再有 Qoder
+     * 分区，因此不再驱动 settings 对话框。宿主 Plugins 页提供
+     * `pluginNavigation.openBundle(包名)`，按下时才 `softGet`，兼容本插件先于
+     * Plugins 页加载的顺序。服务缺席时静默 no-op，按钮本身仍然渲染。
      *
-     * 1.20.0 起先走**外壳自己的 store 座位**：设置外壳把状态句柄发布在
-     * `sidebar.settings` 的 `store` 上，`create().actions.openSection(id)` 一次
-     * 调用同时设 `activeId` 与 `open` —— 没有重试窗口，也不依赖导航行的文案。
-     * 驱动 chrome 降为第二条路（老外壳没有座位时仍能到本插件页）。
-     * 依据读自 0.2.2-rc.1 的 `ui-settings-general`，逐条记在 `settings-jump.ts`。
-     *
-     * **为什么还要留一条 `pluginNavigation` 的退路**：跳转靠导航行的**标签**定位，
-     * 而标签是本地化字符串。万一宿主换了外壳（标签被截断、面板换了容器属性），
-     * 那次跳转会落空；此时退回 `openBundle(包名)` 至少把用户送到插件市场那一页
-     * ——比一颗彻底死掉的按钮好，也不会误导（那一页现在只说「已安装」，不再承诺
-     * 有配置）。
-     *
-     * `openPluginSettings` 因此**总是**有值：不再取决于某个宿主服务是否到货。
-     * 一颗「服务不到就不渲染」的按钮，在跳转这件事上已经没有必要 —— 跳转本身
-     * 在 DOM 里自己找路。
-     *
-     * ⚠️ **必须在 `bindSettingsScope()` 之前赋值**（1.18.0 的第一个发布候选就把
-     * 这颗按钮弄丢过）：`bindSettingsScope()` 会立刻 `registerAllSlots()` 跑一次
-     * 首次注册，而 `inject` 闭包在**那一刻**读的就是 `openPluginSettings`。写在
-     * 它后面，首次注册拿到的就是 `undefined` —— 积分面板据此不渲染那颗齿轮，
-     * 之后也没有任何东西会再去纠正它。
-     *
-     * 也不能指望「之后再重绑一次」来救：渲染器对 `inject()` 的结果做了
-     * `useMemo`（依赖是 `[actions, definition, scopeBinding]`），注册对象不变就
-     * 不会重算 —— 只有**换掉 entry 身份**（重建注册）才会。那意味着每次改设置
-     * 都要拆了重挂一遍 composer 读数，代价远大于「先赋值再注册」。
+     * ⚠️ **必须在 `bindSettingsScope()` 之前赋值**：它第一次 `registerAllSlots()`
+     * 时 `inject` 就读取 `openPluginSettings`，赋值晚了首轮注册永远拿到 undefined。
      */
     openPluginSettings = () => {
-      openQoderSettingsSection({
-        label: () => t('section.label'),
-        // 第 1 条路：设置外壳的 store 座位，一次调用就把对话框开在本插件这一页。
-        // 每次按下才探测（不在这里捕获），因为侧边栏那个 bundle 的 apply 顺序
-        // 不归我们假设 —— 早探一次，后加载的侧边栏会让按钮整个会话都是死的。
-        get: softGet,
-        onGiveUp: () => {
-          const navigation = softGet('pluginNavigation') as { openBundle?: (name: string) => void } | undefined
-          if (navigation !== undefined && typeof navigation.openBundle === 'function') {
-            try { navigation.openBundle(QODER_PACKAGE_NAME) } catch { /* 退路自己失败：保持 no-op */ }
-          }
-        },
-      })
+      const navigation = softGet('pluginNavigation') as { openBundle?: (name: string) => void } | undefined
+      if (navigation === undefined || typeof navigation.openBundle !== 'function') return
+      try { navigation.openBundle(QODER_PACKAGE_NAME) } catch { /* 宿主导航失败：保持 no-op */ }
     }
 
     bindSettingsScope()

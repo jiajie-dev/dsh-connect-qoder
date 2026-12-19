@@ -4,7 +4,7 @@ Connect Qoder (Lingma CN / Global) models to DeepSeek Harness, with a multi-acco
 
 [中文](README.md) · [Changelog](CHANGELOG.md) · [PAT guide](docs/PAT.md) · [Privacy](docs/PRIVACY.md) · [Issues](https://github.com/jiajie-dev/dsh-connect-qoder/issues)
 
-<img src="docs/assets/dsh-connect-qoder-usage-card.png" width="640" alt="Qoder settings page: CN / Global tabs, account pool, check-in and model management" />
+<img src="docs/assets/dsh-connect-qoder-usage-card.png" width="640" alt="Qoder plugin configuration: CN / Global tabs, account pool, check-in and model management" />
 
 ## Features
 
@@ -26,12 +26,12 @@ pnpm run check
 dsh plugin --profile desktop add .
 ```
 
-Restart DSH, open **Settings → Qoder**, add a PAT in the CN / Global tab, then refresh models from Qoder.
+Restart DSH, open **Plugins** in the main window's left sidebar, and open Qoder under **Installed**. Its configuration appears directly below the description: add a PAT in the CN / Global tab, then refresh models from Qoder.
 The installed package is `@jiajie-dev/dsh-connect-qoder`; the DSH settings namespace and routes remain `dsh-connect-qoder`, so existing configuration is preserved.
 
 ## Configuration notes
 
-- PAT: use `QODERCN_PERSONAL_ACCESS_TOKEN` for CN and `QODER_PERSONAL_ACCESS_TOKEN` for Global; the settings-page value wins. See [docs/PAT.md](docs/PAT.md).
+- PAT: use `QODERCN_PERSONAL_ACCESS_TOKEN` for CN and `QODER_PERSONAL_ACCESS_TOKEN` for Global; the value saved on the plugin detail page wins. See [docs/PAT.md](docs/PAT.md).
 - Account pool: when enabled, availability, soon-to-expire credits and manual order decide the serving account; failures move to the next account. Check-in and tests are manual and do nothing when the pool is empty.
 - Auto check-in: `autoCheckin` is off by default; on the 10:00 window it reads the campaign status (claimStatus / reads the campaign status) before claiming, and writes progress to `.qoder-auto-checkin.<region>.json` (issue #36).
 - Window timestamps: the check-in window is written to the `windows` field of `.qoder-pool.<region>.json` and survives restarts.

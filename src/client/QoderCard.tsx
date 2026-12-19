@@ -1,6 +1,6 @@
 /**
- * Qoder (Lingma) accounts, credits & models — the body shared by the Settings
- * page (`settings.section`, the only configuration entry since 1.18.0) and the
+ * Qoder (Lingma) accounts, credits & models — the body shared by the plugin
+ * detail page's embedded configuration (`plugins.bundle.config`) and the
  * optional sidebar panel's full-screen surface.
  *
  * 参考：dingminhua/dsh-connect-workbuddy（MIT，Copyright (c) 2026 LaoDing）
@@ -114,19 +114,19 @@ export interface QoderCardInjected {
 }
 
 /**
- * Props delivered by the Settings page (`settings.section`), or by the sidebar
- * panel's `main` page.
+ * Props delivered by the plugin detail page (`plugins.bundle.config`, with the
+ * injected `surface: 'embedded'`), or by the sidebar panel's `main` page.
  *
- * `surface`/`backToConversation` are `main`-only (the panel registration injects
- * them). The Settings page passes neither, and since 1.18.0 it also no longer
- * uses the `<li class="dsm-plugin-card">` shell: a settings page is a page, not
- * a row in a plugin list, so it renders the same body under a page header. The
- * `<li>` shell survives only for the value `surface === undefined`, which is
- * what the tests and any older host still pass.
+ * `backToConversation` is `main`-only. The plugin detail page injects
+ * `surface: 'embedded'` and renders only the configuration body (the host has
+ * already drawn the plugin icon, title and description). `surface: 'section'`
+ * is the retired settings-section surface kept as a harmless compatibility
+ * branch; it is no longer registered. The `<li>` shell survives only for
+ * `surface === undefined`, which is what older hosts and legacy tests pass.
  */
 export type QoderCardProps =
   Partial<QoderCardInjected>
-  & { view?: string, surface?: 'card' | 'page' | 'section', backToConversation?: () => void }
+  & { view?: string, surface?: 'card' | 'page' | 'section' | 'embedded', backToConversation?: () => void }
 
 
 /**
@@ -188,20 +188,22 @@ function imageCheckboxHint(modelKey: string, modelName: string, t: Translate): s
 export function QoderCard(props: QoderCardProps): ReactElement {
   const { view, surface, backToConversation } = props
   /**
-   * 同一份正文有三种装载形态：
+   * 同一份正文有几种装载形态：
    *
    *  - `surface === undefined` —— 旧的插件列表卡片（`<li>` 折叠行）。1.18.0 起
    *    产品里不再有注册点，只留这条降级路径与既有用例；
    *  - `surface === 'page'` —— 侧边栏那一行打开的整屏面板，带「返回会话」；
-   *  - `surface === 'section'` —— **设置 → Qoder** 那一页。没有折叠外壳，也没有
-   *    返回按钮（设置面板自己有导航与关闭），页头只是标题 + 一句话总述。
+   *  - `surface === 'embedded'` —— 主窗口「插件」页的 Qoder 详情内嵌配置，
+   *    只输出正文，不重复宿主已画的标题/简介；
+   *  - `surface === 'section'` —— 旧「设置 → Qoder」分区形态，仅保留兼容分支。
    *
    * 后两种都恒展开：折叠按钮只对列表项有意义。用**同一个** `open` 值让 60 秒
    * 轮询与首次拉取的 effect 原样不动——把整页切成「收起」只会让它变成空壳。
    */
   const pageSurface = surface === 'page'
   const sectionSurface = surface === 'section'
-  const pageLike = pageSurface || sectionSurface
+  const embeddedSurface = surface === 'embedded'
+  const pageLike = pageSurface || sectionSurface || embeddedSurface
   // The injected `t` is always present in real wiring; fall back to the key when
   // a test renders without one.
   const t: Translate = props.t ?? ((key: string) => key)
@@ -896,8 +898,21 @@ export function QoderCard(props: QoderCardProps): ReactElement {
   }
 
   /**
-   * 设置页（`settings.section`）：标题 + 一句说明 + 正文。
-   * 设置面板自己提供导航与关闭，所以没有返回按钮和品牌标。
+   * 插件详情页内嵌配置（`plugins.bundle.config`）：宿主已经在介绍页头部画了
+   * 图标、标题、描述与启用开关，这里只交付配置正文。复用 `dsm-qoder-section`
+   * 只为共享同一套中性色阶/按钮/响应式样式；不渲染重复的标题、简介、返回键。
+   */
+  if (embeddedSurface) {
+    return (
+      <section className="dsm-qoder-section dsm-qoder-embedded" aria-label={t('row.title')}>
+        <div className="dsm-qoder-section-body">{cardBody}</div>
+      </section>
+    )
+  }
+
+  /**
+   * 旧设置页（`settings.section`）兼容分支：1.18.0 至本次迁移前使用。
+   * 相应的槽位注册已移除，产品中不再进入这条分支。
    */
   if (sectionSurface) {
     return (

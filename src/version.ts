@@ -22,13 +22,13 @@ export const QODER_CONNECT_VERSION: string =
  * Needed at runtime by the browser half in two places, both of which address the
  * bundle by its *installed package name*:
  *
- *  - the model-picker label registration and the plugin-market fallback
- *    (`pluginNavigation.openBundle(<package name>)`);
+ *  - the model-picker label registration, the `plugins.bundle.config` keyed
+ *    slot, and the composer settings button (`pluginNavigation.openBundle`);
  *  - diagnostics lines and copy that name the package.
  *
- * The configuration page itself no longer uses it: since 1.18.0 that page is a
- * `settings.section` addressed by `id` (the Loader entry id), not by the
- * package-keyed `plugins.bundle.config` / `plugins.row.config` slots.
+ * Configuration is embedded in the plugin detail page opened from the main
+ * window's Plugins navigation; the host addresses that bundle slot by package
+ * name, not by the unscoped settings namespace.
  *
  * Injected at build time so it cannot drift from `package.json`; the fallback
  * only applies outside a build (the unit tests inject the real value too — see

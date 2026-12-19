@@ -473,7 +473,7 @@ export const en = {
   'composer.noAccounts': 'No account in this region',
   'composer.signedOut': 'Not signed in',
   'composer.openSettings': 'Settings',
-  'composer.openSettingsHint': 'Open Settings → Qoder (account pool, model catalog, diagnostics)',
+  'composer.openSettingsHint': 'Open Qoder in the left-sidebar Plugins page (account pool, model catalog, diagnostics)',
   // The header's REFRESH control (left of settings). Named for what the reader
   // gets — this table brought up to date — rather than for the mechanism, which
   // is a probe batch. The hint has to say the mechanism out loud, because
@@ -902,7 +902,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.sidebarPanelHint': '在侧边栏加入整屏 Qoder 页，点击即生效，无需保存。',
   'row.sidebarPanelFailed': '侧边栏开关没能保存：{message}',
   'row.pollMinutesLabel': '自动刷新上游',
-  'row.pollMinutesHint': '积分与设置页的刷新间隔（分钟），立即生效。',
+  'row.pollMinutesHint': '积分与插件配置页的刷新间隔（分钟），立即生效。',
   'row.pollMinutesAria': '上游自动刷新间隔',
   'row.pollMinutesOption': '每 {minutes} 分钟',
   'row.pollMinutesFailed': '刷新间隔没能保存：{message}',
@@ -926,7 +926,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'composer.noAccounts': '该区域暂无账号',
   'composer.signedOut': '未登录',
   'composer.openSettings': '设置',
-  'composer.openSettingsHint': '打开「设置 → Qoder」（账号池、模型目录、诊断）',
+  'composer.openSettingsHint': '在左侧「插件」中打开 Qoder 配置（账号池、模型目录、诊断）',
   'composer.refresh': '刷新',
   'composer.refreshing': '正在刷新…',
   'composer.refreshHint': '刷新本区所有账号的状态——逐个探测每个账号（会消耗少量积分，最长约一分钟）',

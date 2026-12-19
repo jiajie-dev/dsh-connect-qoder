@@ -59,6 +59,12 @@
   Qoder Connect 专属标志——深蓝玻璃圆角磁贴、冰蓝渐变的 Q 环、右上连接节点与
   圆角尾笔；同步 `icons/` 的 128/64 PNG 与 `src/client/icon.ts` 内嵌 data URI，
   并更新商标/图标来源说明与资源一致性测试。
+- **配置入口迁回插件详情页**：宿主把插件页放在主窗口左侧导航「插件」，不再有
+  「设置 → 插件」。注册 `plugins.bundle.config`（key 为构建期包名），在 Qoder
+  的详情/介绍页内以 `surface: 'embedded'` 直接渲染同一套账号池、模型、能力与
+  诊断配置，不重复宿主已画的图标/标题/简介；移除系统设置左侧的 Qoder 分区和
+  导航图标注册。输入框积分面板的「设置」按钮改走 `pluginNavigation.openBundle`
+  打开插件详情页；可选侧边栏整屏面板继续保留。同步更新中英文位置说明与回归。
 - **设置 → 模型列表按启用状态排序**：用户已勾选启用的模型固定置顶，启用组按用户
   勾选顺序排列，未启用组保持上游原顺序；在页面里新勾选或取消启用的瞬间立即重排，
   不需要先保存或刷新。
@@ -96,7 +102,7 @@
 
 ### 验证
 
-- `pnpm run check` 全绿：**1530 通过 / 18 跳过**（共 1548），typecheck 无错误，build 成功。
+- `pnpm run check` 全绿：**1532 通过 / 18 跳过**（共 1550），typecheck 无错误，build 成功。
 - `tests/privacy.spec.ts` **27/27**；client bundle 从 503.40 kB 降到 496.05 kB。
 - 未代跑 `git commit` / `git tag` / `npm publish`；这些留给维护者按 `RELEASING.md` 执行。
 
