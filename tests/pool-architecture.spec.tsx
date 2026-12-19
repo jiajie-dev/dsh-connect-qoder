@@ -258,16 +258,18 @@ describe('AccountPool 信息架构：模式条与就近原则', () => {
     }
   })
 
-  it('批量按钮在成员区标题之后、账号表之前，且属于成员块', async () => {
-    // 条上每个按钮都只对「已选 N / M」声明的集合做事；那个数字在上一行、
-    // 被计数的复选框在下一行。它原来站在整个成员块之上，像一条页面级工具栏。
+  it('批量按钮与「已选 N / M」同一行，且在账号表之前、属于成员块', async () => {
+    // 用户实拍把标题行与按钮行合成一行：标题「本池包含的账号」删掉，签到/测试
+    // 与已选/全选/全不选并排，紧贴被它们计数的复选框。
     const { container, unmount } = await mountPool()
     try {
       const actions = container.querySelector('.dsm-qoder-pool-actions')
       const membersHead = container.querySelector('.dsm-qoder-pool-members-head')
+      const selectActions = container.querySelector('.dsm-qoder-pool-members-actions')
       const table = container.querySelector('.dsm-qoder-pool-table')
       expect(actions).not.toBeNull()
-      expect(membersHead!.compareDocumentPosition(actions!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(actions!.closest('.dsm-qoder-pool-members-head')).toBe(membersHead)
+      expect(selectActions!.closest('.dsm-qoder-pool-members-head')).toBe(membersHead)
       expect(actions!.compareDocumentPosition(table!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       // 是成员块的子节点，不是它的兄弟。
       expect(actions!.closest('.dsm-qoder-pool-members')).not.toBeNull()

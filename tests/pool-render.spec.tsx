@@ -448,10 +448,11 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
       // 已经说清了去哪加账号，同一个空白不必展示两次。
       expect(container.querySelector('.dsm-qoder-pool-table')).toBeNull()
       expect(container.querySelector('.dsm-qoder-pool-row-head')).toBeNull()
-      // 但成员卡片本身还在：卡头（标题 + 已选 0 / 0 + 全选/全不选）与批量条
-      // 仍然告诉用户这一块是干什么的。
+      // 但成员卡片本身还在：卡头（已选 0 / 0 + 全选/全不选 与批量按钮同一行）
+      // 仍然告诉用户这一块是干什么的。标题文字已按用户要求删掉。
       expect(container.querySelector('.dsm-qoder-pool-members')).not.toBeNull()
-      expect(container.querySelector('.dsm-qoder-pool-members-title')).not.toBeNull()
+      expect(container.querySelector('.dsm-qoder-pool-members-title')).toBeNull()
+      expect(container.querySelector('.dsm-qoder-pool-members-head')).not.toBeNull()
     } finally {
       await unmount()
     }

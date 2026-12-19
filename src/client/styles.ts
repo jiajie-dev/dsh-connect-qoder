@@ -1205,6 +1205,10 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-pool-actions{padding:0 14px 11px}
 .dsm-qoder-pool-actions-group{gap:8px}
 .dsm-qoder-pool-actions .dsm-btn{min-height:32px}
+/* 成员卡头原是两行：标题 + 已选/全选/全不选，下面再一行签到/测试。标题去掉后
+   两组按钮合并到同一行——左签到/测试，右已选/全选/全不选。这条放在所有
+   .dsm-qoder-pool-actions 覆盖之后，把那一行的独立内边距拆掉。 */
+.dsm-qoder-pool-members-head .dsm-qoder-pool-actions{padding:0;border:0;background:transparent}
 .dsm-qoder-pool-row{padding:10px 14px}
 .dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head):not(.dsm-qoder-pool-row-open){min-height:46px;padding:8px 12px 8px 14px}
 .dsm-qoder-pool-account{gap:9px}

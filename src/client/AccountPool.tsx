@@ -999,29 +999,13 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
 
       {/* 成员选择就在这张表里完成：复选框即成员资格（workbuddy 的单表同构）。
           表头带全选/清空，默认全不选——什么都不勾绝不等于「全部」。 */}
-      <div className="dsm-qoder-pool-members">
-        <div className="dsm-qoder-pool-members-head">
-          <div>
-            <h4 className="dsm-qoder-pool-members-title">{t('row.poolMembersTitle')}</h4>
-            <p className="dsm-qoder-pool-note">{t('row.poolMembersHint')}</p>
-          </div>
-          <div className="dsm-qoder-pool-members-actions">
-            <span className="dsm-qoder-pool-hint">
-              {t('row.poolSelectedCount', { count: effective.length, total: pool?.accounts.length ?? 0 })}
-            </span>
-            <button type="button" className="dsm-btn dsm-btn-outline dsm-qoder-pool-small-btn" disabled={pool?.accounts.length === 0 || !canEditPool} onClick={() => selectAll(true)}>{t('row.poolSelectAll')}</button>
-            <button type="button" className="dsm-btn dsm-btn-outline dsm-qoder-pool-small-btn" disabled={effective.length === 0 || !canEditPool} onClick={() => selectAll(false)}>{t('row.poolSelectNone')}</button>
-          </div>
-        </div>
-        {/* 批量动作条就放在这里——成员区标题之下、账号行之上（workbuddy
-            同构，94c339f）：条上每个按钮都只对**这个标题所声明的集合**做事，
-            一句「已选 N / M」与「全选/全不选」在上一行，被它们计数的复选框在
-            下一行。它原来站在整个成员块之上，读起来像一条页面级工具栏，而
-            「对哪些账号动作？」要整整一块之后才有控件回答。
-            没有上边框：它现在是成员块内部的一行，分隔线会把按钮和解释它们的
-            数字切开。 */}
-        <div className="dsm-qoder-pool-actions">
-          <div className="dsm-qoder-pool-actions-group">
+        <div className="dsm-qoder-pool-members">
+          <div className="dsm-qoder-pool-members-head">
+            {/* 两个旧行合并成一行：标题「本池包含的账号」删掉（用户实拍占地方），
+                左侧是签到/测试，右侧是已选 N / M 与全选/全不选。两组按钮都只
+                作用于这张表里的勾选，紧贴被它们计数的复选框，不再隔一行。 */}
+            <div className="dsm-qoder-pool-actions">
+              <div className="dsm-qoder-pool-actions-group">
             {/* 签到是这一行里唯一会**带来收益**的动作，所以用 primary 并且在最左
                 （workbuddy 同规：签到按钮在前、测试在后）。区域不支持签到时整个
                 按钮不渲染——空按钮会暗示「这里能签到，只是现在不行」。 */}
@@ -1060,8 +1044,16 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
             {batchAction === undefined && effective.length === 0
               ? <span className="dsm-qoder-pool-hint">{t('row.poolNoneSelectedHint')}</span>
               : null}
+              </div>
+            </div>
+            <div className="dsm-qoder-pool-members-actions">
+              <span className="dsm-qoder-pool-hint">
+                {t('row.poolSelectedCount', { count: effective.length, total: pool?.accounts.length ?? 0 })}
+              </span>
+              <button type="button" className="dsm-btn dsm-btn-outline dsm-qoder-pool-small-btn" disabled={pool?.accounts.length === 0 || !canEditPool} onClick={() => selectAll(true)}>{t('row.poolSelectAll')}</button>
+              <button type="button" className="dsm-btn dsm-btn-outline dsm-qoder-pool-small-btn" disabled={effective.length === 0 || !canEditPool} onClick={() => selectAll(false)}>{t('row.poolSelectNone')}</button>
+            </div>
           </div>
-        </div>
         {/* 签到列只在区域真的支持签到时出现——空列会暗示「这个状态存在，只是
             未知」（workbuddy 同规）。
 
