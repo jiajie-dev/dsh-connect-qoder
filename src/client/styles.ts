@@ -463,7 +463,10 @@ export const QODER_CARD_CSS = `
    反复调列宽都对齐不了（用户实拍「表头和列内容不对齐」）。table-layout:fixed
    配合 <colgroup> 显式列宽：勾选 24px、积分 80px、签到 118px、操作 96px，
    账号与状态两列吃掉剩余空间，任何宽度下标签都落在对应数据的正上方。 */
-.dsm-qoder-pool-check-cell{display:flex;align-items:center;justify-content:center}
+/* 勾选列：表头 th 与数据 td 同一套居中方式（text-align:center），padding 收窄
+   让 24px 列正好放下 checkbox——此前数据用 cell-flex、表头用 text-align，
+   两套机制导致复选框错位（用户实拍红框标出）。 */
+.dsm-qoder-pool-check-cell,.dsm-qoder-pool-row-head .dsm-qoder-pool-head-check{padding-left:4px;padding-right:4px;text-align:center}
 .dsm-qoder-pool-account{display:flex;align-items:center;gap:8px;min-width:0}
 .dsm-qoder-pool-credits{display:flex;flex-direction:row;align-items:baseline;gap:2px 8px;min-width:0;white-space:nowrap;font-variant-numeric:tabular-nums}
 .dsm-qoder-pool-probe{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:12px;line-height:17px;color:var(--dsw-alias-label-tertiary,#999);min-width:0;overflow-wrap:anywhere}

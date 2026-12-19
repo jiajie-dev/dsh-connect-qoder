@@ -1056,7 +1056,6 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                 className={`dsm-qoder-pool-row${account.current ? ' dsm-qoder-pool-row-current' : ''}`}
               >
                 <td className="dsm-qoder-pool-check-cell">
-                  <div className="dsm-qoder-pool-cell-flex">
                   <label className="dsm-qoder-pool-check">
                     <input
                       type="checkbox"
@@ -1066,7 +1065,6 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                       onChange={(e) => toggleMember(account.accountId, e.target.checked)}
                     />
                   </label>
-                  </div>
                 </td>
                 <td className="dsm-qoder-pool-account">
                   <div className="dsm-qoder-pool-cell-flex">
