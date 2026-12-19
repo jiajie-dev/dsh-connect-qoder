@@ -219,16 +219,6 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
   useEffect(() => {
     setLog(logStore.get(region) ?? [])
   }, [region])
-  // 默认只显示每个账号的一行摘要；报错全文、测试与删除在展开后出现。
-  const [expandedRows, setExpandedRows] = useState<ReadonlySet<string>>(() => new Set())
-  const toggleRow = (accountId: string): void => {
-    setExpandedRows(previous => {
-      const next = new Set(previous)
-      if (next.has(accountId)) next.delete(accountId)
-      else next.add(accountId)
-      return next
-    })
-  }
   // 测试模型/请求体积是低频设置，与活动记录一样默认折叠。
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [logOpen, setLogOpen] = useState(false)
@@ -1020,11 +1010,21 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
             只是同一个空白被展示两次。 */}
         {(pool?.accounts.length ?? 0) === 0
           ? null
-          : <div className={`dsm-qoder-pool-table${checkinOn ? ' dsm-qoder-pool-table-checkin' : ''}${expandedRows.size > 0 ? ' dsm-qoder-pool-table-open' : ''}`}>
-          <div className="dsm-qoder-pool-row dsm-qoder-pool-row-head">
+          : <table className={`dsm-qoder-pool-table${checkinOn ? ' dsm-qoder-pool-table-checkin' : ''}`}>
+          {/* 列宽只在这里声明一次：勾选/积分/签到/操作固定，账号与状态吃掉剩余。
+              表头 th 与数据 td 读同一组列，不会各算各的宽度。 */}
+          <colgroup>
+            <col style={{ width: 24 }} />
+            <col />
+            <col style={{ width: 80 }} />
+            <col />
+            {checkinOn ? <col style={{ width: 118 }} /> : null}
+            <col style={{ width: 96 }} />
+          </colgroup>
+          <thead><tr className="dsm-qoder-pool-row dsm-qoder-pool-row-head">
             {/* 勾选列的表头复选框：全勾=勾上、部分勾=半选、没勾=空。点一下
                 全选、再点全不选，替代原来下面那行的两个按钮。 */}
-            <span className="dsm-qoder-pool-head-check">
+              <th className="dsm-qoder-pool-head-check">
               <input
                 ref={headCheckRef}
                 type="checkbox"
@@ -1034,14 +1034,15 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                 title={t('row.poolSelectAll')}
                 onChange={(e) => selectAll(e.target.checked)}
               />
-            </span>
-            <span>{t('row.poolColumnAccount')}</span>
-            <span>{t('row.poolColumnCredits')}</span>
-            <span>{t('row.poolColumnProbe')}</span>
-            {checkinOn ? <span>{t('row.poolColumnCheckin')}</span> : null}
+              </th>
+              <th>{t('row.poolColumnAccount')}</th>
+              <th>{t('row.poolColumnCredits')}</th>
+              <th>{t('row.poolColumnProbe')}</th>
+              {checkinOn ? <th>{t('row.poolColumnCheckin')}</th> : null}
             {/* 操作列的表头是空的：那一格只有按钮，没有可命名的数据列。 */}
-            <span aria-hidden="true" />
-          </div>
+              <th aria-hidden="true" />
+          </tr></thead>
+          <tbody>
           {/* 行序 = 当前生效的优先级（`orderIds`），不是宿主下发的原顺序。
               这是排序能「即时」的前提：点 ↑/↓ 之后必须**当场**换行，而不是
               等保存、等宿主重算快照。未排过序时 `orderIds` 由成员勾选顺序
@@ -1050,13 +1051,12 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
             const name = account.accountName === '' ? t('row.accountUnnamed') : account.accountName
             const excluded = exclusionText(t, account.excludedBy, account.probe?.retryAtMs, nowMs, account.probe?.retrySource)
             const inPool = active.memberAccountIds.includes(account.accountId)
-            const rowOpen = expandedRows.has(account.accountId)
             return (
-              <div
+              <tr
                 key={account.accountId}
-                className={`dsm-qoder-pool-row${account.current ? ' dsm-qoder-pool-row-current' : ''}${rowOpen ? ' dsm-qoder-pool-row-open' : ''}`}
+                className={`dsm-qoder-pool-row${account.current ? ' dsm-qoder-pool-row-current' : ''}`}
               >
-                <span className="dsm-qoder-pool-check-cell">
+                <td className="dsm-qoder-pool-check-cell">
                   <label className="dsm-qoder-pool-check">
                     <input
                       type="checkbox"
@@ -1066,8 +1066,8 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                       onChange={(e) => toggleMember(account.accountId, e.target.checked)}
                     />
                   </label>
-                </span>
-                <span className="dsm-qoder-pool-account">
+                </td>
+                <td className="dsm-qoder-pool-account">
                   {/* 状态点：排除=红/琥珀、未测=灰、测过=绿/琥珀（workbuddy 同规）。 */}
                   <span className="dsm-qoder-usage-dot" style={{ background: stateColor(account) }} />
                   <span className="dsm-qoder-pool-account-name">
@@ -1118,8 +1118,8 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                       ? null
                       : <span className="dsm-qoder-pool-excluded">{excluded}</span>}
                   </span>
-                </span>
-                <span className="dsm-qoder-pool-credits">
+                </td>
+                <td className="dsm-qoder-pool-credits">
                   {/* **一行只留数字**。到期那两句（「最早一批签到积分约…到期」/
                       「套餐…到期」）曾经并排在这里，占掉整整一个视觉行 —— 用户
                       实拍三行布局时的第二行就是它们，明确要求「第二行的信息不要了」。
@@ -1128,8 +1128,8 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                   {account.credits === undefined
                     ? <span className="dsm-qoder-pool-unknown">{'—'}</span>
                     : <b>{String(account.credits)}</b>}
-                </span>
-                <span className="dsm-qoder-pool-probe" {...(account.probe?.message === undefined ? {} : { title: account.probe.message })}>
+                </td>
+                <td className="dsm-qoder-pool-probe" {...(account.probe?.message === undefined ? {} : { title: account.probe.message })}>
                   {/* 主行 = 结果 · 原因（workbuddy 的 probeLine 同规）：原因写进主行
                       而不是另做药丸——它回答的正是「为什么是现在这个结果」，与结果
                       同句读才顺；全文仍在行 title 里。 */}
@@ -1166,7 +1166,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                           </>}
                     </span>
                   )}
-                </span>
+                </td>
 
                 {/* 签到单元格（仅在有签到列时渲染）。**一格只说一句话**，四态：
                     · 没读到 → 「未知」（说「未签到」会与用户刚亲眼看到的领取结果矛盾）
@@ -1181,7 +1181,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                     「已经领过」。旧文案里的「后刷新」也一并改掉 —— 它字面说的是这一行
                     数据多久刷新，而数字其实是可再领的时刻。 */}
                 {checkinOn
-                  ? <span className="dsm-qoder-pool-checkin">
+                  ? <td className="dsm-qoder-pool-checkin">
                       {account.checkedInToday === undefined
                         ? <span className="dsm-qoder-pool-unknown" title={t('row.poolNeverTested')}>{t('row.poolCheckinUnknown')}</span>
                         : account.checkedInToday
@@ -1193,9 +1193,9 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                               ? <span className="dsm-qoder-pool-checkin-due" title={t('row.poolCheckinDueHint')}>{t('row.poolCheckinDue')}</span>
                               : <span className="dsm-qoder-pool-checked">{t('row.poolCheckedIn')}</span>
                           : t('row.poolNotCheckedIn')}
-                    </span>
+                    </td>
                   : null}
-                <span className="dsm-qoder-pool-row-actions">
+                <td className="dsm-qoder-pool-row-actions">
                   {/* 整表排序与展开都收在最后一格的操作组里：账号格只留身份
                       信息，操作格 = 排序 ↑↓ → 展开 → 测试 → 删除。 */}
                   {canEditPool ? (
@@ -1218,16 +1218,6 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                       >↓</button>
                     </span>
                   ) : null}
-                  <button
-                    type="button"
-                    className="dsm-qoder-pool-row-toggle"
-                    aria-expanded={rowOpen}
-                    aria-label={`${t(rowOpen ? 'row.collapse' : 'row.expand')}: ${name}`}
-                    title={t(rowOpen ? 'row.collapse' : 'row.expand')}
-                    onClick={() => { toggleRow(account.accountId) }}
-                  >
-                    <span className="dsm-qoder-chevron" aria-hidden="true" />
-                  </button>
                   {/* 行内测试：在飞时**只**改这一行的按钮文字并锁住同类按钮，
                       不抬遮罩（workbuddy 同规：测试「keeps no veil」）。按钮自变
                       「测试中…」+ 禁用，就是这一行的轻提示——与删除按钮在飞的
@@ -1285,11 +1275,11 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                           {removingId === account.accountId ? t('row.poolRowDeleting') : t('row.poolRowDelete')}
                         </button>
                       )}
-                </span>
-              </div>
+                </td>
+              </tr>
             )
           })}
-        </div>}
+        </tbody></table>}
           <div className="dsm-qoder-pool-members-head">
             {/* 两个旧行合并成一行：标题「本池包含的账号」删掉（用户实拍占地方），
                 左侧是签到/测试，右侧是已选 N / M 与全选/全不选。两组按钮都只

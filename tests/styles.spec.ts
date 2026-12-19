@@ -55,27 +55,20 @@ describe('QODER_CARD_CSS', () => {
 
   it('账号表头常显且只占一行（窄形态不再整行隐藏）', () => {
     const head = ruleOf(QODER_CARD_CSS, 'dsm-qoder-pool-row-head') ?? ''
-    expect(head).toContain('display:grid')
-    expect(head).toContain('grid-template-columns:var(--dsm-qoder-pool-cols)')
     expect(head).not.toContain('display:none')
-    // 曾有一条「未展开任何行时隐藏表头」的覆盖规则，让常显在默认态失效。
-    expect(QODER_CARD_CSS).not.toContain('.dsm-qoder-pool-table:not(.dsm-qoder-pool-table-open) .dsm-qoder-pool-row-head{display:none}')
-    // 六列（勾选/账号/积分/状态/签到/操作）单行，表头复选框占位。
-    expect(QODER_CARD_CSS).toContain('--dsm-qoder-pool-cols:24px minmax(0,1.75fr)')
-    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-head-check')
+    // 真表格：表头是 th，列宽由 colgroup 定，浏览器保证与数据 td 对齐。
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-table th,.dsm-qoder-pool-table td{padding:10px 10px;vertical-align:middle')
+    expect(QODER_CARD_CSS).toContain('table-layout:fixed;width:100%;border-collapse:collapse')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-row-head th:nth-child(3){text-align:right}')
   })
 
-  it('账号行是六格网格，展开态与表头一一对应', () => {
-    // 根因：表头五列，数据行此前把积分嵌在账号格里，实际只有四格 → 列错位。
-    // 现在勾选独立成格、积分提成格，六格各占 grid-area：窄两行、宽单行六列。
-    const row = ruleOf(QODER_CARD_CSS, 'dsm-qoder-pool-row') ?? ''
-    expect(row).toContain('grid-template-areas:"select account credits credits" "select probe checkin actions"')
-    expect(row).not.toContain('display:flex')
-    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-check-cell{grid-area:select')
-    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-credits{grid-area:credits;justify-self:end')
-    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-row-actions{grid-area:actions;justify-self:end')
-    // 宽屏撤掉两行命名区，回到单行六列。
-    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-row{grid-template-areas:none;grid-template-columns:var(--dsm-qoder-pool-cols)')
+  it('账号行是真表格 tr，表头与数据格由浏览器统一列宽', () => {
+    // 根因：表头用 grid、数据行用另一套 grid，两套轨道反复调不准。改成真表格后
+    // 由浏览器统一排版：DOM 是 table/thead/tbody/tr/th/td，列宽由 colgroup 定。
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-row td{border-top:1px solid var(--dsw-alias-border-l1,#2c2d31)')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-row:first-child td{border-top:0}')
+    expect(QODER_CARD_CSS).not.toMatch(/--dsm-qoder-pool-cols:/)
+    expect(QODER_CARD_CSS).not.toMatch(/grid-template-areas:"select/)
   })
 
   it('六列在收起态也全显示，不再藏掉状态/签到/操作（表头常显后空列说不通）', () => {

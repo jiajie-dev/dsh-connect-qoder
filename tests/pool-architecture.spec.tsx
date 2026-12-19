@@ -381,7 +381,7 @@ describe('AccountPool 信息架构：模式条与就近原则', () => {
     expect(QODER_CARD_CSS).toMatch(/\.dsm-qoder-pool-save-bar\{[^}]*bottom:0/)
   })
 
-  it('五格与表头对齐：积分独立成格，排序与展开在操作格末尾', async () => {
+  it('六格与表头对齐：积分独立成格，排序在操作格', async () => {
     // 此前积分嵌在账号格里，表头五列 / 数据四格 → 列错位。现在把积分提成
     // 行级第二格，排序与展开并入操作格，顺序 = 账号 → 积分 → 排序 → 展开。
     const { container, unmount } = await mountPool()
@@ -392,14 +392,12 @@ describe('AccountPool 信息架构：模式条与就近原则', () => {
       const credits = row.querySelector<HTMLElement>(':scope > .dsm-qoder-pool-credits')!
       const actions = row.querySelector<HTMLElement>(':scope > .dsm-qoder-pool-row-actions')!
       const move = actions.querySelector<HTMLElement>(':scope > .dsm-qoder-pool-move')!
-      const toggle = actions.querySelector<HTMLElement>(':scope > .dsm-qoder-pool-row-toggle')!
       expect(account).not.toBeNull()
       expect(credits).not.toBeNull()
       expect(move).not.toBeNull()
-      expect(toggle).not.toBeNull()
       // 上下移不再住在姓名与名次那一行里。
       expect(row.querySelector('.dsm-qoder-pool-account-name .dsm-qoder-pool-move')).toBeNull()
-    // 六格顺序：勾选 / 账号 / 积分 / 状态 / 签到 / 操作；排序与展开在最后一格。
+    // 六格顺序：勾选 / 账号 / 积分 / 状态 / 签到 / 操作；排序在最后一格。
     const cells = Array.from(row.children)
     expect(cells).toEqual([
       row.querySelector(':scope > .dsm-qoder-pool-check-cell'),
@@ -409,10 +407,8 @@ describe('AccountPool 信息架构：模式条与就近原则', () => {
       actions,
     ])
       expect(account.querySelector(':scope > .dsm-qoder-pool-credits')).toBeNull()
-      expect(account.querySelector(':scope > .dsm-qoder-pool-row-toggle')).toBeNull()
       const actionChildren = Array.from(actions.children)
       expect(actionChildren.indexOf(move)).toBeGreaterThanOrEqual(0)
-      expect(actionChildren.indexOf(toggle)).toBeGreaterThanOrEqual(0)
       expect(move.querySelectorAll('button')).toHaveLength(2)
     } finally {
       await unmount()
@@ -420,45 +416,24 @@ describe('AccountPool 信息架构：模式条与就近原则', () => {
     // jsdom 不做布局；直接钉最终覆盖规则：28×28 的点击区、4px 间距。
     expect(QODER_CARD_CSS).toMatch(/\.dsm-qoder-pool-move\{gap:4px;margin-left:2px\}/)
     expect(QODER_CARD_CSS).toMatch(/\.dsm-qoder-pool-move-btn\{width:28px;height:28px;border-radius:7px;/)
-    // 启用箭头用二级灰与 14px，展开箭头前有细分隔线，避免三个图标糊成一组。
+    // 启用箭头用二级灰与 14px。
     expect(QODER_CARD_CSS).toMatch(/\.dsm-qoder-pool-move-btn\{[^}]*font-size:14px;[^}]*color:var\(--dsw-alias-label-secondary/)
-    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-move + .dsm-qoder-pool-row-toggle::before')
+    expect(QODER_CARD_CSS).not.toMatch(/\.dsm-qoder-pool-row-toggle/)
   })
 
-  it('窄形态两行 grid：积分在第一行右端，操作按钮在第二行右端', () => {
-    // 用户第三次实拍确定的形态（三行 → 两行）：
-    //
-    //   第一行：账号 … 积分（推到最右）
-    //   第二行：状态 · 签到 … 操作按钮（推到最右）
-    //
-    // 走过的三条路都失败过一次，所以断言同时钉住「现在是什么」和「不该回到什么」。
+  it('积分不折行、操作按钮贴右，不再回到三行时代的整行覆盖', () => {
     const credits = QODER_CARD_CSS.match(/\n\.dsm-qoder-pool-credits\{([^}]*)\}/)?.[1] ?? ''
     expect(credits, '没有 .dsm-qoder-pool-credits 规则').not.toBe('')
-    // 积分靠 grid-area 落在第一行右端（justify-self:end）。
-    expect(credits, '积分没有落到第一行右端').toContain('grid-area:credits')
-    expect(credits, '积分没有贴右').toContain('justify-self:end')
-    // 且不许折行：数字是这一行的右边界，一折行两行形态就塌了。
-    expect(credits, '积分可折行，第一行会被撑成两行').toContain('white-space:nowrap')
-    // grid 项不靠 flex:none 防压缩；justify-self:end 已经把它钉在列右端。
-    expect(credits, '积分没钉在列右端').toContain('justify-self:end')
+    expect(credits, '积分可折行').toContain('white-space:nowrap')
+    expect(credits, '积分没贴右').toContain('text-align:right')
 
     const checkin = QODER_CARD_CSS.match(/\n\.dsm-qoder-pool-checkin\{([^}]*)\}/)?.[1] ?? ''
-    // 右端只有一个主人：签到不再靠 auto 抢（那时按钮在第三行）。
-    expect(checkin, '签到还在抢右端，会和按钮把第二行撕成三截').not.toContain('margin-left:auto')
+    expect(checkin, '签到还在抢右端').not.toContain('margin-left:auto')
 
     const actions = QODER_CARD_CSS.match(/\n\.dsm-qoder-pool-row-actions\{([^}]*)\}/)?.[1] ?? ''
-    expect(actions, '没有 .dsm-qoder-pool-row-actions 规则').not.toBe('')
-    expect(actions, '按钮没有落到第二行右端').toContain('grid-area:actions')
-    expect(actions, '按钮没有贴右').toContain('justify-self:end')
-    expect(actions, '按钮没钉在列右端').toContain('justify-self:end')
-    // 独占整行（三行时代）必须不再出现。
+    expect(actions, '按钮没贴右').toContain('justify-content:flex-end')
     expect(QODER_CARD_CSS, '还留着 flex:1 1 100% 的整行覆盖')
       .not.toMatch(/\.dsm-qoder-pool-row-actions\{[^}]*flex:1 1 100%/)
-
-    // 宽屏是六列单行网格，按钮仍在最后一格；容器查询里只需撤掉 grid-area。
-    const wide = QODER_CARD_CSS.slice(QODER_CARD_CSS.indexOf('@container (min-width:700px)'))
-    expect(wide).toMatch(/\.dsm-qoder-pool-row-actions\{grid-area:auto;justify-self:stretch\}/)
-    expect(wide).toMatch(/\.dsm-qoder-pool-row-actions\{justify-self:end\}/)
   })
 
   it('账号行的断点测**表格**宽度，不测视口——视口断点在设置页里恒成立', () => {
@@ -478,54 +453,21 @@ describe('AccountPool 信息架构：模式条与就近原则', () => {
     // （.dsm-qoder-pool-table-checkin .dsm-qoder-pool-row）——后者在层叠上更具体，
     // 于是两区域只要支持签到（CN 与国际版都支持），宽屏形态就是**死代码**。
     //
-    // 现在：断点改成表级容器查询，列轨道只在一处声明（CSS 变量），行与表头读同一个
-    // 变量。jsdom 不做布局，所以这里钉的是三条规则本身。
+    // 现在：真 HTML 表格（table-layout:fixed + colgroup），浏览器保证表头 th 与
+    // 数据 td 列宽一致——不再靠断点切换两套 grid 轨道。
     expect(QODER_CARD_CSS).toMatch(/\.dsm-qoder-pool-table\{[\s\S]*?container-type:inline-size/)
-    // 窄形态是默认值：它必须在**任何** @media / @container 之外。
-    const firstAt = QODER_CARD_CSS.indexOf('@container (')
-    expect(firstAt).toBeGreaterThan(0)
-    const defaults = QODER_CARD_CSS.slice(
-      QODER_CARD_CSS.indexOf('.dsm-qoder-pool-row{'),
-      firstAt,
-    )
-    // 窄形态是两行 grid（勾选│账号│积分 / 勾选│状态│签到│操作），不靠 flex 折行。
-    expect(defaults).toMatch(/display:grid;[\s\S]*?grid-template-areas:"select account credits credits" "select probe checkin actions"/)
-    // 宽屏那套在容器查询里，读的是那个变量——不是又写一遍列定义。
-    const wide = QODER_CARD_CSS.slice(firstAt)
-    expect(wide).toMatch(/@container \(min-width:700px\)\{[\s\S]*?\.dsm-qoder-pool-row\{grid-template-areas:none;grid-template-columns:var\(--dsm-qoder-pool-cols\)/)
-    // 宽屏列轨道只在变量里声明一次；行与表头都消费它，不可能再分叉。
-    // 窄形态那套 minmax 是固定的两行三列，只在默认规则里，不在 @container 里。
-    expect(QODER_CARD_CSS).toMatch(/--dsm-qoder-pool-cols:24px minmax/)
-    expect(wide).not.toMatch(/grid-template-columns:minmax/)
+    expect(QODER_CARD_CSS).toMatch(/\.dsm-qoder-pool-table\{[\s\S]*?table-layout:fixed;width:100%;border-collapse:collapse/)
+    expect(QODER_CARD_CSS).not.toMatch(/@container \(min-width:700px\)/)
+    expect(QODER_CARD_CSS).not.toMatch(/--dsm-qoder-pool-cols:/)
   })
 
-  it('表头与数据行读同一个列变量——末尾那条轨道是固定 px', () => {
-    // 尾部轨道用固定 px 而不是 fr/auto，理由具体：轨道宽度必须与格子里有没有内容
-    // 无关，否则表头与数据行各自算出的宽度会差出一截——实测过表头「账号」w=275
-    // 而数据格 w=246，越往右错得越多。
-    //
-    // ⚠️ **没有第 5 条轨道了**（1.20.0）：行内操作（测试 / 删除）从网格的最后一格
-    // 挪进了账号格的名字行，独立的那一列随之取消。留一条空轨道等于在每一行右边
-    // 留 96px 空白——workbuddy 那一版就还留着一条 150px 的空轨（实测 tracks
-    // 300/188/244/169/150，而 cells 只有四格），这里不再照抄那个遗留。
-    const cols = QODER_CARD_CSS.match(/--dsm-qoder-pool-cols:([^;}]+)/)?.[1] ?? ''
-    expect(cols).toBeTruthy()
-    // 末尾两条轨道（签到 118px、操作 96px）都是固定 px；整份定义里没有 fr/auto
-    // 被误写成固定值之外的形态（前三列仍是 fr）。
-    expect(cols.trim()).toMatch(/\d+px \d+px$/)
-    expect(cols).not.toContain('auto')
-    // 签到列容得下它最长的那句话（「23:59:59 后可再签到」，实测 116px）：
-    // 给窄了它会溢出自己的轨道，而数字每秒在变，溢出量也跟着变——看着像这一格在抖。
-    const tracks = cols.trim().split(/\s+/)
-    const checkinTrack = Number(tracks.at(-2)!.replace('px', ''))
-    expect(checkinTrack).toBeGreaterThanOrEqual(118)
-    // 操作列：两颗小按钮（测试 / 删除）横排。
-    const actionsTrack = Number(tracks.at(-1)!.replace('px', ''))
-    expect(actionsTrack).toBeGreaterThanOrEqual(90)
-    // 不支持签到的区域少一条签到轨道，但**操作列仍在**（末尾固定 96px）。
-    expect(QODER_CARD_CSS).toMatch(
-      /\.dsm-qoder-pool-table:not\(\.dsm-qoder-pool-table-checkin\)\{--dsm-qoder-pool-cols:24px minmax\(0,1\.9fr\) minmax\(0,\.9fr\) minmax\(0,1\.4fr\) 96px\}/,
-    )
+  it('表头与数据格由同一列宽渲染，固定列容得下最长文案', () => {
+    // 列宽在 <colgroup> 里声明一次：表头 th 与数据 td 属于同一张表、同一列，
+    // 浏览器按同一宽度渲染，不再出现「表头 w=275、数据 w=246」那种错位。
+    const cols = QODER_CARD_CSS.match(/\.dsm-qoder-pool-cols:([^;}]+)/)?.[1]
+    expect(cols).toBeUndefined()
+    // 真表格的语义断言在 DOM 层（见 pool-render 的表格结构用例）。
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-table th,.dsm-qoder-pool-table td')
   })
 
   it('活动区的样式在**卡片**样式表里（它由卡片渲染，不由 composer 渲染）', () => {

@@ -190,6 +190,26 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
     }
   })
 
+  it('是真 HTML 表格：thead/th 与 tbody/td 一一对应，列宽由 colgroup 定', async () => {
+    const { container, unmount } = await mountPool()
+    try {
+      const table = container.querySelector('table.dsm-qoder-pool-table')!
+      expect(table).not.toBeNull()
+      expect(table.querySelector('colgroup col')).not.toBeNull()
+      const head = table.querySelector('thead tr.dsm-qoder-pool-row-head')!
+      const heads = Array.from(head.querySelectorAll(':scope > th'))
+      expect(heads).toHaveLength(6)
+      const rows = Array.from(table.querySelectorAll('tbody > tr'))
+      expect(rows).toHaveLength(2)
+      for (const row of rows) {
+        expect(Array.from(row.querySelectorAll(':scope > td'))).toHaveLength(6)
+      }
+      expect(table.querySelector('.dsm-qoder-pool-row-toggle')).toBeNull()
+    } finally {
+      await unmount()
+    }
+  })
+
   it('行里只留积分数字，到期时刻两句都不再渲染', async () => {
     // 用户第三次实拍：这一行原来是「三行」——名字行 / 积分·到期行 / 状态行，而
     // 到期那两句（「最早一批签到积分约…到期」「套餐…到期」）把第二行独占，行高
@@ -340,7 +360,7 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
         // 6 格：勾选 / 账号 / 积分 / 状态 / 签到 / 操作（末格是空表头，只有按钮）。
         // 中间一版曾把操作列删掉（按钮那时住在名字行里），现在按钮回到行级、
         // 宽屏仍是独立一格，所以空表头也要回来。
-        expect(container.querySelectorAll('.dsm-qoder-pool-row-head > span')).toHaveLength(6)
+        expect(container.querySelectorAll('.dsm-qoder-pool-row-head > th')).toHaveLength(6)
         expect(container.textContent).toContain('row.poolColumnCheckin')
         // 「一键签到」按钮（primary）在批量动作里排最前。
         expect(container.textContent).toContain('row.poolCheckinAll')
@@ -356,7 +376,7 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
       try {
         expect(container.querySelector('.dsm-qoder-pool-table')?.className)
           .not.toContain('dsm-qoder-pool-table-checkin')
-        expect(container.querySelectorAll('.dsm-qoder-pool-row-head > span')).toHaveLength(5)
+        expect(container.querySelectorAll('.dsm-qoder-pool-row-head > th')).toHaveLength(5)
         expect(container.textContent).not.toContain('row.poolCheckinAll')
       } finally {
         await unmount()
@@ -1063,18 +1083,13 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
     }
   })
 
-  it('Quiet Console：账号行、测试选项与活动记录默认折叠，并可点击展开', async () => {
+  it('Quiet Console：测试选项与活动记录默认折叠，并可点击展开', async () => {
     const { container, unmount } = await mountPool()
     try {
       const rows = Array.from(container.querySelectorAll<HTMLElement>('.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head)'))
       expect(rows).toHaveLength(2)
-      expect(rows.every(row => !row.classList.contains('dsm-qoder-pool-row-open'))).toBe(true)
-      const firstToggle = rows[0]!.querySelector<HTMLButtonElement>('.dsm-qoder-pool-row-toggle')!
-      expect(firstToggle.getAttribute('aria-expanded')).toBe('false')
-      await act(async () => { firstToggle.click() })
-      expect(rows[0]!.classList.contains('dsm-qoder-pool-row-open')).toBe(true)
-      expect(firstToggle.getAttribute('aria-expanded')).toBe('true')
-      expect(rows[1]!.classList.contains('dsm-qoder-pool-row-open')).toBe(false)
+      // 账号行不再可折叠——六列常显，展开箭头已删（用户实拍：可用账号点它没反应）。
+      expect(container.querySelector('.dsm-qoder-pool-row-toggle')).toBeNull()
 
       const advanced = container.querySelector<HTMLButtonElement>('.dsm-qoder-pool-advanced-toggle')!
       const settings = container.querySelector<HTMLElement>('.dsm-qoder-pool-settings:not(.dsm-qoder-pool-modebar)')!

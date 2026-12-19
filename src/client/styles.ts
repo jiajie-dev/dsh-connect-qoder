@@ -422,31 +422,14 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-pool-table{
   /* CONTAINMENT ROOT */
   container-type:inline-size;
-  /* 列轨道写在变量里，由表格自己按「有没有签到列」声明一次；行与表头都读它。
-     此前是两条规则各写一遍 grid-template-columns，于是「有签到列」那条
-     （.dsm-qoder-pool-table-checkin .dsm-qoder-pool-row，两个类）在层叠上
-     压过了媒体查询里的宽屏那条（一个类）——**宽屏形态从来没有渲染过**，
-     窗口多宽都是两行紧凑排法。变量只在一处声明，行与表头不可能再分叉。 */
-  /* 尾部两条轨道都是**固定 px**，不用 fr / auto：轨道的宽度必须与格子里有没有
-     内容无关，否则表头与数据行会各自算出不同的轨道宽度、越往右错得越多
-     （实测过表头「账号」w=275 而数据格 w=246）。
-     两份定义各写一次，是因为「有签到列」与否轨道数不同。 */
-  /* 签到列给 118px：这一格的文案是「23:59:59 后可再签到」这种**最长**形态，
-     实测 116px。给 96px 时它会溢出自己的轨道，而数字每秒在变，溢出量也跟着变
-     ——看着像这一格在抖。
-   *
-   * 末尾固定 96px 给**操作列**（测试 / 删除）：它在宽屏是独立一格，在窄形态里
-   * 则是第二行的右端 —— 同一组按钮，两种排法。曾经删掉过这一条（按钮那时住在
-   * 账号格的名字行里），结果宽屏那一列空着；现在按钮回到行级，轨道重新有主。 */
-  --dsm-qoder-pool-cols:24px minmax(0,1.75fr) minmax(0,.95fr) minmax(0,1.35fr) 118px 96px;
+  /* 真表格：列宽由 <colgroup> 定，表头与数据格共用同一列，不再各算各的。 */
+  table-layout:fixed;width:100%;border-collapse:collapse;border-spacing:0;
   /* 表格不再自己描边：它现在是成员卡片里的一段，卡片已经有那圈边框了。
      自己再描一圈会得到「框中框」——两圈相距 1px，看着像渲染出错。 */
   border:0;border-radius:0;overflow:hidden;
   border-top:1px solid var(--dsw-alias-border-l1,#2c2d31);
   background:var(--dsw-alias-bg-layer-2,#24262c);
 }
-/* 国际版暂不通签到：少一条签到轨道，操作列（末尾固定 96px）仍在。 */
-.dsm-qoder-pool-table:not(.dsm-qoder-pool-table-checkin){--dsm-qoder-pool-cols:24px minmax(0,1.9fr) minmax(0,.9fr) minmax(0,1.4fr) 96px}
 /* 行布局：**窄是默认，宽由容器查询升级**。
  *
  * 断点测的必须是**这张表**的宽度，不是视口。这张卡同时画在三处，宽度与窗口毫无
@@ -475,74 +458,27 @@ export const QODER_CARD_CSS = `
  *   - 固定 grid 两行时账号名短也撑满整行，横向空出一大片；
  *   - 三行时操作按钮 flex-basis:100% 独占一行：每个账号白付一整行高度。
  */
-/* 窄形态用两行网格（与表头五行一一对应，不再靠 flex 折行让标签与值错位）：
-     第一行  账号 │ 积分
-     第二行  状态 │ 签到 │ 操作
-   五格各占自己的轨道，宽屏由 @container 升级成单行五列。 */
-.dsm-qoder-pool-row{
-  display:grid;
-  grid-template-columns:24px minmax(0,1fr) auto auto;
-  grid-template-areas:"select account credits credits" "select probe checkin actions";
-  align-items:center;gap:4px 12px;padding:10px 14px;
-  border-top:1px solid var(--dsw-alias-border-l1,#2c2d31);font-size:13px;color:var(--dsw-alias-label-secondary,#c6c9d0);
+/* 真正的 HTML 表格：表头 th 与数据 td 由浏览器按同一列宽渲染，不再用 grid
+   模拟两套轨道 —— 此前表头用六列变量、数据行自造四列网格，两套宽度各算各的，
+   反复调列宽都对齐不了（用户实拍「表头和列内容不对齐」）。table-layout:fixed
+   配合 <colgroup> 显式列宽：勾选 24px、积分 80px、签到 118px、操作 96px，
+   账号与状态两列吃掉剩余空间，任何宽度下标签都落在对应数据的正上方。 */
+.dsm-qoder-pool-check-cell{display:flex;align-items:center;justify-content:center}
+.dsm-qoder-pool-account{display:flex;align-items:center;gap:8px;min-width:0}
+.dsm-qoder-pool-credits{display:flex;flex-direction:row;align-items:baseline;gap:2px 8px;min-width:0;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.dsm-qoder-pool-probe{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:12px;line-height:17px;color:var(--dsw-alias-label-tertiary,#999);min-width:0;overflow-wrap:anywhere}
+.dsm-qoder-pool-checkin{font-size:12px;line-height:17px;color:var(--dsw-alias-label-tertiary,#999);white-space:nowrap}
+.dsm-qoder-pool-row-actions{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex:none}
+.dsm-qoder-pool-table th,.dsm-qoder-pool-table td{padding:10px 10px;vertical-align:middle;text-align:left}
+.dsm-qoder-pool-row-head th{
+  padding:8px 10px;background:var(--dsw-alias-bg-layer-3,#2a2c33);
+  color:var(--dsw-alias-label-tertiary,#999);font-size:11px;font-weight:600;
+  letter-spacing:.02em;text-transform:uppercase;vertical-align:middle;
 }
-.dsm-qoder-pool-check-cell{grid-area:select;display:flex;align-items:center;justify-content:center}
-.dsm-qoder-pool-account{grid-area:account;display:flex;align-items:center;gap:8px;min-width:0}
-/* 积分：**贴在第一行（账号格）最右端**。
- *
- * 它现在住在 .dsm-qoder-pool-account 里，是该格内的最后一个 flex 项，靠
- * margin-left:auto 推到这一格的右端 —— 而账号格本身 flex:1 1 100% 独占第一行，
- * 所以这就是**第一行的右端**。
- *
- * 为什么不放在行级：行级的序号在状态与签到之后，放那里它只会落在第二行。
- *
- * flex:none + white-space:nowrap：数字是这一行的右边界，它一折行，第一行就
- * 变成两行，整个「两行」形态就塌了。 */
-.dsm-qoder-pool-credits{grid-area:credits;justify-self:end;display:flex;flex-direction:row;align-items:baseline;gap:2px 8px;min-width:0;white-space:nowrap;font-variant-numeric:tabular-nums}
-/* 状态这一格允许自己折行：主行（结果 · 原因）与出处行本来就是一句话。 */
-.dsm-qoder-pool-probe{grid-area:probe;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:12px;line-height:17px;color:var(--dsw-alias-label-tertiary,#999);min-width:0;overflow-wrap:anywhere}
-/* 签到跟在状态后面，**不再自己抢右端**：第二行的右端留给操作按钮（见下）。
- * 之前它靠 margin-left:auto 占右端，那时按钮在第三行；现在两者同一行，右端只能
- * 有一个主人，否则两个 auto 会把这一行撕成三截。 */
-.dsm-qoder-pool-checkin{grid-area:checkin;font-size:12px;line-height:17px;color:var(--dsw-alias-label-tertiary,#999);white-space:nowrap}
-/* 行内操作（测试 / 删除）坐**第二行的右端**（1.20.0 定稿）。
- *
- * 走过的三条路，按顺序记下来，因为每一条都对应一次用户实拍：
- *   1. flex:1 1 100% 独占第三行、左对齐 —— 每个账号白付一整行高度；
- *   2. 挪进名字那一行、margin-left:auto 推右 —— 省了一行，但名字行因此被
- *      名次、「当前使用」、↑↓、按钮挤满；
- *   3. **现在**：回到行级，与状态、签到同处第二行，由 margin-left:auto 推到
- *      这一行的右端。第一行留给「你是谁 + 多少分」，第二行是「能不能用 + 能对它
- *      做什么」。
- *
- * flex:none 承重：状态文本可以折行，按钮不行 —— 被压窄的按钮点不准。
- */
-.dsm-qoder-pool-row-actions{grid-area:actions;justify-self:end;display:flex;gap:6px;align-items:center;flex:none}
-/* 表头常显，且无论宽窄都只占一行。数据行五格（账号/积分/状态/签到/操作），
-   表头按五列均分做一行提要，不跟数据行的两行折叠同构——否则又占两行。 */
-.dsm-qoder-pool-row-head{display:grid;grid-template-columns:var(--dsm-qoder-pool-cols);align-items:center;gap:12px;padding:8px 14px;background:var(--dsw-alias-bg-layer-3,#2a2c33);color:var(--dsw-alias-label-tertiary,#999);font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
-.dsm-qoder-pool-head-check{display:flex;align-items:center;justify-content:center}
-.dsm-qoder-pool-row-head > span{flex:1 1 0;min-width:0}
-.dsm-qoder-pool-row-head > span:last-child{flex:0 0 96px;text-align:right}
-.dsm-qoder-pool-row:first-child{border-top:0}
-/* 宽屏：这张表自己够宽时才排成一行 5 列，一眼横向可比。
- * 阈值 700px 与 dsh-connect-trae 取同一个数，理由相同：表格没有「稍微窄一点」的
- * 形态值得保留——要么放得下这些列，要么放不下。 */
-@container (min-width:700px){
-  /* 宽屏升级成单行五列：撤掉窄形态的两行 grid-template-areas，五格各占一列。 */
-  .dsm-qoder-pool-row{grid-template-areas:none;grid-template-columns:var(--dsm-qoder-pool-cols);gap:12px}
-  .dsm-qoder-pool-check-cell,.dsm-qoder-pool-account,.dsm-qoder-pool-credits,
-  .dsm-qoder-pool-probe,.dsm-qoder-pool-checkin,
-  .dsm-qoder-pool-row-actions{grid-area:auto;justify-self:stretch}
-  .dsm-qoder-pool-credits{flex-direction:column;align-items:flex-start;gap:1px}
-  .dsm-qoder-pool-probe{flex-direction:column;align-items:flex-start;gap:4px}
-  .dsm-qoder-pool-checkin{margin-left:0}
-  .dsm-qoder-pool-row-actions{justify-self:end}
-  .dsm-qoder-pool-account-name{flex:1 1 auto}
-  /* 操作列表头是个空 span；display:block 让它占住自己的轨道（否则某些外壳会
-      把它塌成 0 宽，四条 fr 轨道于是各多分到一点，标签整体右移）。 */
-  .dsm-qoder-pool-row-head > span:last-child{display:block}
-}
+.dsm-qoder-pool-row-head .dsm-qoder-pool-head-check{text-align:center}
+.dsm-qoder-pool-row-head th:nth-child(3){text-align:right}
+.dsm-qoder-pool-row td{border-top:1px solid var(--dsw-alias-border-l1,#2c2d31);font-size:13px;color:var(--dsw-alias-label-secondary,#c6c9d0)}
+.dsm-qoder-pool-row:first-child td{border-top:0}
 .dsm-qoder-pool-row-current{background:rgba(86,134,254,.07)}
 /* 左侧 3px 竖条：正在计费的那一行必须一眼可见。只靠 7% 的背景色，在暗色主题
    下几乎看不出区别（workbuddy 同规，两条规则共用同一个类名）。 */
@@ -1037,9 +973,6 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-pool-credits{font-size:12px;color:var(--dsw-alias-label-tertiary,#9aa0a8)}
 .dsm-qoder-pool-credits b{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .dsm-qoder-pool-excluded{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:16px;color:color-mix(in srgb,var(--dsw-alias-state-warn-primary,#f59e0b) 70%,var(--dsw-alias-label-tertiary,#9aa0a8))}
-.dsm-qoder-pool-row-toggle{appearance:none;display:inline-flex;align-items:center;justify-content:center;inline-size:24px;block-size:24px;margin:0;padding:0;flex:none;border:0;border-radius:6px;background:transparent;cursor:pointer}
-.dsm-qoder-pool-row-toggle:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 7%,transparent)}
-.dsm-qoder-pool-row-toggle:focus-visible{outline:2px solid var(--dsm-qoder-accent);outline-offset:1px}
 /* 六列都常显（用户实拍：表头有状态/签到/操作，数据行却空着）。此前收起态
    把第二行三格藏起来，展开才出现——那是为了省行高的旧设计，但表头常显后
    空列说不通，而且展开箭头本身就在操作格里，藏掉它用户根本点不到展开。
@@ -1083,7 +1016,7 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-section .dsm-btn-primary:hover:not(:disabled),.dsm-qoder-page .dsm-btn-primary:hover:not(:disabled){opacity:.9;filter:none}
 .dsm-qoder-section .dsm-btn-outline,.dsm-qoder-page .dsm-btn-outline{border-color:var(--dq-line);color:var(--dsw-alias-label-secondary,#b6bcc6);background:transparent}
 .dsm-qoder-section .dsm-btn-outline:hover:not(:disabled),.dsm-qoder-page .dsm-btn-outline:hover:not(:disabled){border-color:var(--dq-line-strong);color:var(--dsw-alias-label-primary,#e6e6e6);background:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 4%,transparent)}
-.dsm-qoder-section .dsm-btn:focus-visible,.dsm-qoder-page .dsm-btn:focus-visible,.dsm-qoder-pool-row-toggle:focus-visible,.dsm-qoder-pool-advanced-toggle:focus-visible,.dsm-qoder-pool-log-toggle:focus-visible,.dsm-qoder-campaigns-toggle:focus-visible{outline:2px solid var(--dsm-qoder-accent);outline-offset:1px}
+.dsm-qoder-section .dsm-btn:focus-visible,.dsm-qoder-page .dsm-btn:focus-visible,.dsm-qoder-pool-advanced-toggle:focus-visible,.dsm-qoder-pool-log-toggle:focus-visible,.dsm-qoder-campaigns-toggle:focus-visible{outline:2px solid var(--dsm-qoder-accent);outline-offset:1px}
 .dsm-qoder-section a:hover,.dsm-qoder-page a:hover{color:var(--dsm-qoder-accent)}
 @media (prefers-reduced-motion:reduce){
   .dsm-qoder-chevron,.dsm-qoder-pool-row,.dsm-qoder-pool-advanced-toggle{transition:none}
@@ -1132,8 +1065,6 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-pool-credits b{font-size:13.5px;font-weight:600;color:var(--dsw-alias-label-primary,#e6e6e6)}
 .dsm-qoder-pool-row-current{background:color-mix(in srgb,var(--dsm-qoder-accent) 12%,var(--dq-surface-2));box-shadow:inset 3px 0 0 var(--dsm-qoder-accent)}
 .dsm-qoder-pool-row-current:hover{background:color-mix(in srgb,var(--dsm-qoder-accent) 16%,var(--dq-surface-2))!important}
-.dsm-qoder-pool-row-toggle{color:var(--dsw-alias-label-secondary,#b6bcc6)}
-.dsm-qoder-pool-row-toggle:hover{color:var(--dsm-qoder-accent);background:var(--dsm-qoder-accent-soft)}
 .dsm-qoder-pool-move-btn:hover:not(:disabled){color:var(--dsm-qoder-accent);border-color:color-mix(in srgb,var(--dsm-qoder-accent) 45%,transparent);background:var(--dsm-qoder-accent-soft)}
 .dsm-qoder-pool-tools > .dsm-qoder-bar:first-of-type > .dsm-qoder-bar-actions > .dsm-btn-outline{color:var(--dsm-qoder-accent);background:var(--dsm-qoder-accent-soft)}
 .dsm-qoder-section .dsm-btn,.dsm-qoder-page .dsm-btn{padding:5px 12px;font-size:12.5px;border-radius:9px}
@@ -1259,8 +1190,6 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-pool-move-btn{width:28px;height:28px;border-radius:7px;font-size:14px;font-weight:500;color:var(--dsw-alias-label-secondary,#b6bcc6)}
 .dsm-qoder-pool-move-btn:disabled{opacity:.24}
 /* 排序与展开是两类动作：启用态升到二级灰，中间用一根 14px 细线分组。 */
-.dsm-qoder-pool-move + .dsm-qoder-pool-row-toggle{position:relative;margin-left:4px;inline-size:28px;block-size:28px;color:var(--dsw-alias-label-secondary,#b6bcc6)}
-.dsm-qoder-pool-move + .dsm-qoder-pool-row-toggle::before{content:"";position:absolute;left:-7px;top:50%;inline-size:1px;block-size:14px;transform:translateY(-50%);background:var(--dq-line-strong);pointer-events:none}
 /* 未启用但仍可点击的 tab 用实灰，不再整体降透明度装成禁用。 */
 .dsm-qoder-tab-off{opacity:1;color:var(--dsw-alias-label-tertiary,#9aa0a8)}
 .dsm-qoder-tab-cell:hover .dsm-qoder-tab-off{color:var(--dsw-alias-label-secondary,#b6bcc6)}
