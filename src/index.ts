@@ -33,7 +33,7 @@ import type { QoderModelInfo } from './catalog.ts'
 import { QoderCatalog, fallbackModelInfo, deriveCatalog, initialEnabledKeys, parseUpstreamModel, applyContextBudgets, modelDisplayName, withoutRouters, withoutAbstractModels, withoutForeignRegionModels, mapContextTier, mapContextTiers, migrateContextBudgets } from './catalog.ts'
 import { QODER_FALLBACK_MODELS } from './catalog.ts'
 import { readPromotion, type QoderPromotion } from './promo.ts'
-import { defaultOffModelIds, offCapabilityOf, withEffectiveOff } from './off-thinking.ts'
+import { offCapabilityOf, offSelectionForRuntime, withEffectiveOff } from './off-thinking.ts'
 import { imageDefaultFor } from './native-modality.ts'
 import { createQoderShim, type QoderShim, type QoderServingAccount } from './shim.ts'
 import { createQoderAdapter, type QoderAdapter, QODER_PROVIDERS, QODER_PROVIDER_DISPLAY_NAMES, regionOfProvider } from './adapter.ts'
@@ -691,23 +691,15 @@ function withImageSelection(
 }
 
 /**
- * 把用户保存的「可关闭思考」选择盖印到运行时目录上。
+ * 把「哪些模型提供 off 档」盖印到运行时目录上。
  *
- * 上游声明的 `canDisableThinking` 并不可全信（见 src/off-thinking.ts）。运行时
- * 适配器只读模型自报的该字段，所以必须在此之前把校正后的答案写上去。用户尚未
- * 保存过（选择为空）时用 `defaultOffModelIds` 作为种子——只对上游显式声明可关闭、
- * 且不在已知拒绝集里的模型提供 off。
+ * 用户要求所有能思考的模型默认关闭思考，不再取决于保存的 `offModelKeys`
+ * ——此前只要用户勾过其中一个，其余模型就被盖成 false、退回上游默认档。
+ * 现在统一由 `offSelectionForRuntime` 决定：所有能思考且不在拒绝集里的模型
+ * 都提供 off；用户显式选过的档位仍由 `defaultEffortFor` 优先采用。
  */
-function stampOffSelection(
-  config: { regions?: Record<string, unknown> | null },
-  region: QoderRegion,
-  models: QoderModelInfo[],
-): QoderModelInfo[] {
-  const saved = new Set(offModelKeysOf(config, region))
-  const selection = saved.size > 0
-    ? saved
-    : new Set(defaultOffModelIds(models.map(offCapabilityOf)))
-  return withEffectiveOff(models, selection)
+function stampOffSelection(models: QoderModelInfo[]): QoderModelInfo[] {
+  return withEffectiveOff(models, offSelectionForRuntime(models.map(offCapabilityOf)))
 }
 
 /**
@@ -754,7 +746,7 @@ function stampRuntimeCatalog(
   const visible = visibleModels(models, region)
   const images = new Set(imageModelKeysOf(config, region))
   const withImages = withImageSelection(visible, images, imageSelectionSavedOf(config, region))
-  return stampOffSelection(config, region, withImages)
+  return stampOffSelection(withImages)
 }
 
 /** 某区域保存的 enabledModelKeys。 */

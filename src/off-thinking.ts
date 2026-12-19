@@ -69,6 +69,22 @@ export function defaultOffModelIds(models: readonly QoderOffCapability[]): strin
 }
 
 /**
+ * 运行时目录该给哪些模型提供 `off` 档：**所有能思考且不在拒绝集里的模型**。
+ *
+ * 用户要求「全部默认关闭思考，不是只有选中的模型才默认关闭」。此前运行时用
+ * 保存的 `offModelKeys` 盖印：用户只要勾过其中一个，其余能思考的模型就被盖成
+ * `canDisableThinking=false`，`defaultEffortFor` 于是退回上游默认档（medium /
+ * max）——界面上就成了「只有选中的模型默认关」。
+ *
+ * 现在 `offModelKeys` 只记录用户显式选过 off，不再是「谁有 off 档」的判据；
+ * 用户显式选过的档位（thinkingEfforts）仍由 `defaultEffortFor` 优先采用。
+ * 拒绝集仍生效：知道某个 id 拒绝 off 时藏起它，避免每次请求都失败。
+ */
+export function offSelectionForRuntime(models: readonly QoderOffCapability[]): Set<string> {
+  return new Set(defaultOffModelIds(models))
+}
+
+/**
  * 把用户保存的 `off` 选择**盖印**到模型列表上，供**运行时**目录使用。
  *
  * 运行时描述符由适配器的 `qoderThinkingLevelMap` 构建，它只读模型自报的声明；

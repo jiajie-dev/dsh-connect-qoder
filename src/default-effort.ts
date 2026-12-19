@@ -65,9 +65,9 @@ export interface DefaultEffortSource {
   /** 上游标为默认的档位。 */
   defaultThinkingEffort?: string | undefined
   /**
-   * 该模型在设置里勾选了「可关闭思考」（即适配器会向 DSH 提供 `off` 档）。
+   * 该模型是否提供 `off` 档（运行时目录已盖印：所有能思考的模型都为 true）。
    *
-   * 用户要求：既然给了关掉的选项，没手动选过档位时就默认关掉 —— 不要再按上游
+   * 用户要求：所有能思考的模型没手动选过档位时就默认关掉 —— 不要再按上游
    * 默认档（medium / max）闷头开着思考。显式保存过的档位仍然优先。
    */
   canDisableThinking?: boolean | undefined

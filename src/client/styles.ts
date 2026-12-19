@@ -278,8 +278,8 @@ export const QODER_CARD_CSS = `
  */
 .dsm-qoder-model-label-host-badge{display:inline-flex;align-items:center;border-radius:999px;corner-shape:round;padding:1px 8px;font-size:11px;line-height:17px;font-weight:500;white-space:nowrap;vertical-align:baseline;flex:none}
 .dsm-qoder-model-desc{margin:0;color:var(--dsw-alias-label-tertiary,#9aa0a8);font-size:12px;line-height:18px}
-.dsm-qoder-model-details{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
-.dsm-qoder-model-meta{display:flex;align-items:center;gap:7px 12px;flex-wrap:wrap;color:var(--dsw-alias-label-tertiary,#999);font-size:11px;line-height:16px}
+/* 最大输出从第二行挪上来：只读信息，弱一档、不抢可点控件。 */
+.dsm-qoder-model-output{flex:none;color:var(--dsw-alias-label-tertiary,#999);font-size:11px;line-height:16px;white-space:nowrap}
 .dsm-qoder-model-meta-tag{padding:1px 7px;border-radius:999px;font-size:11px;line-height:15px;background:rgba(174,179,187,.11);color:var(--dsw-alias-label-secondary,#c6c9d0)}
 .dsm-qoder-context-budget{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex:none;margin:0;padding:0;border:0;color:var(--dsw-alias-label-secondary,#c6c9d0);font-size:11px;line-height:16px}
 .dsm-qoder-context-budget label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
@@ -316,10 +316,25 @@ export const QODER_CARD_CSS = `
 /* 选项列表由系统绘制，不继承行内样式：不加背景会在大面积卡片上渲染成
    透明的一列文字（暗色主题下尤其难读）。 */
 .dsm-qoder-inline-select option{background:var(--dsw-alias-bg-layer-2,#24262c);color:var(--dsw-alias-label-primary,#e6e6e6)}
-/* 两个下拉做成浅灰实心小胶囊：靠底色与卡片面分层，不描边。底色取比内容面
-   高一档的中性面，跟随各形态自己的色阶；悬停再抬一档，给出可点的反馈。 */
-.dsm-qoder-inline{position:relative;display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;background:var(--dq-surface-1);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
-.dsm-qoder-inline:hover{background:var(--dq-surface-2)}
+/* 两个下拉做成浅灰实心小胶囊：靠底色与卡片面分层，不描边。用户实拍 surface-1
+   与页面底只差一档、对比度太弱，改用 surface-2（比内容面亮两档）；悬停再叠
+   极轻冷蓝，既给出可点反馈也不引入新色相。 */
+.dsm-qoder-inline{position:relative;display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;background:var(--dq-surface-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.dsm-qoder-inline:hover{background:color-mix(in srgb,var(--dsm-qoder-accent) 8%,var(--dq-surface-2))}
+/* 测试按钮与两个下拉同处第一行：原来透明底 + 最淡的边框，靠在实心胶囊旁几乎
+   看不见。给它同一档实心底、更实的边框与主色文字，悬停叠极轻冷蓝——保持
+   「操作按钮比只读下拉更突出」的层级，不引入新色相。 */
+.dsm-qoder-section .dsm-qoder-model-probe,
+.dsm-qoder-page .dsm-qoder-model-probe{
+  background:var(--dq-surface-2);
+  border-color:var(--dq-line-strong);
+  color:var(--dsw-alias-label-primary,#e6e6e6);
+}
+.dsm-qoder-section .dsm-qoder-model-probe:hover,
+.dsm-qoder-page .dsm-qoder-model-probe:hover{
+  background:color-mix(in srgb,var(--dsm-qoder-accent) 8%,var(--dq-surface-2));
+  border-color:var(--dsm-qoder-accent);
+}
 .dsm-qoder-inline::after{
   content:"";
   position:absolute;

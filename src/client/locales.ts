@@ -182,6 +182,8 @@ export const en = {
   'row.modelContext': 'Maximum context {context}',
   'row.contextBudget': 'Context',
   'row.modelOutput': 'Output {output}',
+  // Hover for the output-capacity line moved into the model row's first line.
+  'row.modelOutputHint': 'Maximum tokens this model can write in one reply',
   'row.modelReasoningLabel': 'Reasoning',
   // The single thinking dropdown: `off` replaces the old standalone
   // "Can disable thinking" checkbox as one of the selectable levels.
@@ -660,6 +662,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.modelContext': '最大上下文 {context}',
   'row.contextBudget': '上下文',
   'row.modelOutput': '最大输出 {output}',
+  'row.modelOutputHint': '该模型单次回复最多能写多少 token',
   'row.modelReasoningLabel': '思考强度',
   'row.modelReasoningOff': '关闭思考（默认）',
   'row.modelReasoningFollowUpstream': '跟随上游默认',

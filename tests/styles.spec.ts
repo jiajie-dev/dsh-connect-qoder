@@ -59,11 +59,21 @@ describe('QODER_CARD_CSS', () => {
     const pill = ruleOf(QODER_CARD_CSS, 'dsm-qoder-inline') ?? ''
     expect(pill).toContain('padding:2px 8px')
     expect(pill).toContain('border-radius:6px')
-    expect(pill).toContain('background:var(--dq-surface-1)')
+    expect(pill).toContain('background:var(--dq-surface-2)')
     expect(pill).not.toContain('border:')
-    expect(ruleOf(QODER_CARD_CSS, 'dsm-qoder-inline:hover')).toContain('background:var(--dq-surface-2)')
+    expect(ruleOf(QODER_CARD_CSS, 'dsm-qoder-inline:hover'))
+      .toContain('background:color-mix(in srgb,var(--dsm-qoder-accent) 8%,var(--dq-surface-2))')
     expect(ruleOf(QODER_CARD_CSS, 'dsm-qoder-inline-select')).toContain('padding:0 8px 0 0')
     expect(ruleOf(QODER_CARD_CSS, 'dsm-qoder-inline::after')).toContain('right:5px')
+  })
+
+  it('测试按钮与胶囊同档底色，但边框与文字更实，突出它是操作按钮', () => {
+    const probe = QODER_CARD_CSS
+      .match(/\.dsm-qoder-model-probe,\n\.dsm-qoder-page \.dsm-qoder-model-probe\{([^}]*)\}/)?.[1] ?? ''
+    expect(probe).toContain('background:var(--dq-surface-2)')
+    expect(probe).toContain('border-color:var(--dq-line-strong)')
+    expect(probe).toContain('color:var(--dsw-alias-label-primary,#e6e6e6)')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-model-probe:hover,\n.dsm-qoder-page .dsm-qoder-model-probe:hover{')
   })
 
   it('每条渲染成 <p> 的规则都显式归零浏览器默认边距', () => {

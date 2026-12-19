@@ -223,10 +223,29 @@ describe('QoderCard render', () => {
       expect(heads[0]!.textContent).not.toContain('row.modelReasoningLabel')
       // 两个独立的旧控件都不在了：合并成一个下拉。
       expect(container.querySelector('.dsm-qoder-model-off')).toBeNull()
-      expect(container.querySelector('.dsm-qoder-model-meta .dsm-qoder-effort')).toBeNull()
 
-      // 第二行（无档位）不渲染这一项：空控件会让人以为「支持思考却没有强度可选」。
+      // 无档位模型不渲染思考下拉：空控件会让人以为「支持思考却没有强度可选」。
       expect(heads[1]!.querySelector('.dsm-qoder-effort')).toBeNull()
+    } finally {
+      await unmount()
+    }
+  })
+
+  it('模型行只有一行：最大上下文不重复，最大输出挪到第一行', async () => {
+    const { container, unmount } = await mountCard()
+    try {
+      const heads = Array.from(container.querySelectorAll('.dsm-qoder-model-head'))
+      expect(heads).toHaveLength(2)
+      // 第一行下拉已给出 500K；第二行的「最大上下文 500K」是同一个数，去掉。
+      expect(container.textContent).not.toContain('row.modelContext')
+      // 最大输出不是重复项：单独留在第一行，只读、带悬停解释。
+      const output = heads[0]!.querySelector('.dsm-qoder-model-output')!
+      expect(output).not.toBeNull()
+      expect(output.textContent).toContain('row.modelOutput')
+      expect(output.getAttribute('title')).toBe('row.modelOutputHint')
+      // 第二行整块移除，免费标签挪到名字旁的活动徽标之后。
+      expect(container.querySelector('.dsm-qoder-model-details')).toBeNull()
+      expect(container.querySelector('.dsm-qoder-model-meta')).toBeNull()
     } finally {
       await unmount()
     }

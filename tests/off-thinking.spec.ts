@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest'
 import {
   REFUSES_OFF_MODEL_IDS,
   defaultOffModelIds,
+  offSelectionForRuntime,
   offCapabilityOf,
   offDefaultFor,
   withEffectiveOff,
@@ -63,6 +64,25 @@ describe('defaultOffModelIds (first-read seed)', () => {
   it('preserves input order', () => {
     const models = [model('b'), model('a')]
     expect(defaultOffModelIds(models)).toEqual(['b', 'a'])
+  })
+})
+
+describe('offSelectionForRuntime (all thinking models)', () => {
+  it('contains every thinking model, not just a saved subset', () => {
+    // 用户要求「全部默认关闭思考，不是只有选中的模型才默认关闭」。运行时不再
+    // 从 offModelKeys 读判据——那会让只勾过一个模型的用户，其余模型退回上游默认档。
+    const models = [
+      model('a'),
+      model('b'),
+      model('non-thinking', false, false),
+    ]
+    expect([...offSelectionForRuntime(models)]).toEqual(['a', 'b'])
+  })
+
+  it('still excludes ids in the refusal table', () => {
+    const models = [model('a'), model('b')]
+    const selection = offSelectionForRuntime(models)
+    for (const id of REFUSES_OFF_MODEL_IDS) expect(selection.has(id)).toBe(false)
   })
 })
 

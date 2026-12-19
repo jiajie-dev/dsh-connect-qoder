@@ -1218,6 +1218,11 @@ export function QoderCard(props: QoderCardProps): ReactElement {
                           </span>
                         )
                       })()}
+                      {/* 「免费」不是活动徽标，是上游的 `is_free`（倍率 0），
+                          与活动徽标并列在名字旁；悬停解释为什么免费。 */}
+                      {model.isFree === true
+                        ? <span className="dsm-qoder-model-meta-tag" title={t('row.modelFreeHint')}>{t('row.modelFree')}</span>
+                        : null}
                     </span>
                   </label>
                   {/* image/off 两个复选框与 workbuddy 同规：恒渲染、是否可用只看
@@ -1235,6 +1240,11 @@ export function QoderCard(props: QoderCardProps): ReactElement {
                   {/* 思考设置：一个下拉同时管关闭思考与强度档位，占据原「可关闭思考」的位置。 */}
                   {renderEffortPicker(model)}
                   {renderContextPicker(model)}
+                  {/* 最大输出是只读信息（选模型时决定单次能写多长），不是重复项；
+                      从第二行挪到第一行，与上下文预算挨着。 */}
+                  <span className="dsm-qoder-model-output" title={t('row.modelOutputHint')}>
+                    {t('row.modelOutput', { output: formatCapacity(model.maxTokens) })}
+                  </span>
                   <div className="dsm-qoder-model-actions-buttons">
                     {/* 测试按钮：与 workbuddy 同位（头部行右端）。提示只作 title
                         悬停——不再在未测试时把整段说明文字铺在每个模型行里。
@@ -1248,21 +1258,6 @@ export function QoderCard(props: QoderCardProps): ReactElement {
                     >
                       {probeBusy.has(model.key) ? t('row.probing') : t('row.probe')}
                     </button>
-                  </div>
-                </div>
-
-                <div className="dsm-qoder-model-details">
-                  <div className="dsm-qoder-model-meta">
-                    <span>{t('row.modelContext', { context: formatCapacity(model.contextWindow) })}</span>
-                    <span>{t('row.modelOutput', { output: formatCapacity(model.maxTokens) })}</span>
-                    {/* 「免费」不是活动徽标，是上游的 `is_free`（倍率 0）。它没有
-                        description / 时段 / 链接可引用，所以悬停那句话是插件写的
-                        解释（`row.modelFreeHint`）——徽标本身只有两个字，不说清
-                        「免费」是「不扣积分」还是「限时」，而这两种在这张卡片上
-                        都有（隔壁的错峰 4 折才是限时）。 */}
-                    {model.isFree === true
-                      ? <span className="dsm-qoder-model-meta-tag" title={t('row.modelFreeHint')}>{t('row.modelFree')}</span>
-                      : null}
                   </div>
                 </div>
 

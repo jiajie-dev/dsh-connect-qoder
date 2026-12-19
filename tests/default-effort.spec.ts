@@ -65,6 +65,15 @@ describe('defaultEffortFor', () => {
     expect(defaultEffortFor({ ...DEEPSEEK, canDisableThinking: true })).toBe('off')
   })
 
+  it('所有能思考的模型都默认 off，不依赖用户是否勾选过 off', () => {
+    // stampOffSelection 现在给所有能思考的模型盖印 canDisableThinking=true；
+    // 纯函数层只认这个盖印结果，不再读 offModelKeys。
+    expect(defaultEffortFor({ ...QWEN, canDisableThinking: true })).toBe('off')
+    expect(defaultEffortFor({ ...DEEPSEEK, canDisableThinking: true })).toBe('off')
+    // 用户显式选档仍优先——默认关不等于强制关。
+    expect(defaultEffortFor({ ...QWEN, canDisableThinking: true }, { qmodel_38max: 'low' })).toBe('low')
+  })
+
   it('可关闭思考的模型里，用户显式保存的档位仍优先', () => {
     expect(defaultEffortFor({ ...QWEN, canDisableThinking: true }, { qmodel_38max: 'xhigh' })).toBe('xhigh')
   })
