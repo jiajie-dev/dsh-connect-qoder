@@ -53,6 +53,18 @@ describe('QODER_CARD_CSS', () => {
     expect(ruleOf(QODER_CARD_CSS, 'dsm-qoder-inline-select option')).toContain('background')
   })
 
+  it('账号表头常显，且与两行数据同构（窄形态不再整行隐藏）', () => {
+    const head = ruleOf(QODER_CARD_CSS, 'dsm-qoder-pool-row-head') ?? ''
+    expect(head).toContain('display:grid')
+    expect(head).not.toContain('display:none')
+    // 窄形态两行：账号/积分在上，状态/签到/操作在下。
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-row-head > span:nth-child(1){grid-area:1/1}')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-row-head > span:nth-child(2){grid-area:1/3;text-align:right}')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-row-head > span:nth-child(3){grid-area:2/1}')
+    // 宽屏回到 5 轨道时撤掉窄形态的 grid-area。
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-row-head > span{grid-area:auto}')
+  })
+
   it('两个模型下拉是浅灰实心小胶囊：靠底色分层，不靠描边', () => {
     // 用户实拍：inline-select 纯文字 + 小箭头完全看不出边界，不知道能点。
     // 底色加在包裹层（箭头也在同一个胶囊里），select 自身保持透明。

@@ -510,10 +510,16 @@ export const QODER_CARD_CSS = `
  * flex:none 承重：状态文本可以折行，按钮不行 —— 被压窄的按钮点不准。
  */
 .dsm-qoder-pool-row-actions{display:flex;gap:6px;align-items:center;flex:none;margin-left:auto}
-/* 窄形态不画表头：它的标签描述的是宽屏那套轨道，折行之后每一个标签都对不上
-   自己的值——实测「签到」标签停在 x=1476，它的值在 1573，差 97px。一堆对不上的
-   表头比没有表头更糟（dsh-connect-trae 在 700px 以下是同一条判断）。 */
-.dsm-qoder-pool-row-head{display:none;padding:8px 14px;background:var(--dsw-alias-bg-layer-3,#2a2c33);color:var(--dsw-alias-label-tertiary,#999);font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
+/* 表头常显（用户实拍）。此前窄形态隐藏它，是因为标签照搬宽屏 5 轨道，折行后
+   与值错开（实测「签到」标签 x=1476、值 x=1573，差 97px）。现在窄形态把标签
+   重排成与两行数据同构的两行：第一行「账号 / 积分」，第二行「状态 / 签到 / 操作」，
+   标签跟着数据走，不再对不上。宽屏仍用下面 @container 里的 5 轨道。 */
+.dsm-qoder-pool-row-head{display:grid;grid-template-columns:1fr auto auto;align-content:center;gap:4px 12px;padding:8px 14px;background:var(--dsw-alias-bg-layer-3,#2a2c33);color:var(--dsw-alias-label-tertiary,#999);font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
+.dsm-qoder-pool-row-head > span:nth-child(1){grid-area:1/1}
+.dsm-qoder-pool-row-head > span:nth-child(2){grid-area:1/3;text-align:right}
+.dsm-qoder-pool-row-head > span:nth-child(3){grid-area:2/1}
+.dsm-qoder-pool-row-head > span:nth-child(4):not(:last-child){grid-area:2/2}
+.dsm-qoder-pool-row-head > span:last-child{grid-area:2/3;text-align:right}
 .dsm-qoder-pool-row:first-child{border-top:0}
 /* 宽屏：这张表自己够宽时才排成一行 5 列，一眼横向可比。
  * 阈值 700px 与 dsh-connect-trae 取同一个数，理由相同：表格没有「稍微窄一点」的
@@ -534,6 +540,9 @@ export const QODER_CARD_CSS = `
   .dsm-qoder-pool-account-name{flex:1 1 auto}
   /* 表头回到宽屏那套轨道上——它现在与行读的是**同一个变量**，不会再错位。 */
   .dsm-qoder-pool-row-head{display:grid;grid-template-columns:var(--dsm-qoder-pool-cols);align-items:center;gap:12px}
+  /* 宽屏改回 5 轨道后，窄形态那几条两行 grid-area 必须撤掉，否则标签仍按
+     「账号/积分」两行摆，落不到各自的列里。 */
+  .dsm-qoder-pool-row-head > span{grid-area:auto}
   /* 操作列表头是个空 span；display:block 让它占住自己的轨道（否则某些外壳会
      把它塌成 0 宽，四条 fr 轨道于是各多分到一点，标签整体右移）。 */
   .dsm-qoder-pool-row-head > span:last-child{display:block}
