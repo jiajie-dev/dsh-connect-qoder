@@ -78,6 +78,13 @@ describe('QODER_CARD_CSS', () => {
     expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-row{grid-template-areas:none;grid-template-columns:var(--dsm-qoder-pool-cols)')
   })
 
+  it('六列在收起态也全显示，不再藏掉状态/签到/操作（表头常显后空列说不通）', () => {
+    // 曾有一条收起态 display:none 把第二行三格藏掉，连展开箭头本身都藏了；
+    // 表头改成六列常显后必须让数据行也常显六格。
+    const hidden = /\n\.dsm-qoder-pool-row:not\(\.dsm-qoder-pool-row-head\):not\(\.dsm-qoder-pool-row-open\) > \.dsm-qoder-pool-(probe|checkin|row-actions)\{display:none\}/
+    expect(QODER_CARD_CSS).not.toMatch(hidden)
+  })
+
   it('两个模型下拉是浅灰实心小胶囊：靠底色分层，不靠描边', () => {
     // 用户实拍：inline-select 纯文字 + 小箭头完全看不出边界，不知道能点。
     // 底色加在包裹层（箭头也在同一个胶囊里），select 自身保持透明。

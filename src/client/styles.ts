@@ -1040,12 +1040,11 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-pool-row-toggle{appearance:none;display:inline-flex;align-items:center;justify-content:center;inline-size:24px;block-size:24px;margin:0;padding:0;flex:none;border:0;border-radius:6px;background:transparent;cursor:pointer}
 .dsm-qoder-pool-row-toggle:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 7%,transparent)}
 .dsm-qoder-pool-row-toggle:focus-visible{outline:2px solid var(--dsm-qoder-accent);outline-offset:1px}
-/* 账号行默认只露第一行（账号 + 积分）；展开后第二行的状态/签到/操作才出现。
-   表格仍是同一个 grid，只是把第二行三格藏起来，列轨道不重算、积分不跳位。 */
-.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head):not(.dsm-qoder-pool-row-open){min-height:42px;padding:6px 10px 6px 12px}
-.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head):not(.dsm-qoder-pool-row-open) > .dsm-qoder-pool-probe,
-.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head):not(.dsm-qoder-pool-row-open) > .dsm-qoder-pool-checkin,
-.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head):not(.dsm-qoder-pool-row-open) > .dsm-qoder-pool-row-actions{display:none}
+/* 六列都常显（用户实拍：表头有状态/签到/操作，数据行却空着）。此前收起态
+   把第二行三格藏起来，展开才出现——那是为了省行高的旧设计，但表头常显后
+   空列说不通，而且展开箭头本身就在操作格里，藏掉它用户根本点不到展开。
+   现在收起/展开都显示完整六格，展开只补充被截断的排除原因等详情。 */
+.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head):not(.dsm-qoder-pool-row-open){padding:6px 10px 6px 12px}
 .dsm-qoder-pool-row-open .dsm-qoder-pool-excluded{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:17px}
 .dsm-qoder-pool-row-open{padding-top:10px;padding-bottom:10px}
 .dsm-qoder-pool-move-btn{border-color:var(--dq-line);background:transparent;box-shadow:none}
