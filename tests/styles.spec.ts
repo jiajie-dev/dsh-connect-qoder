@@ -57,6 +57,8 @@ describe('QODER_CARD_CSS', () => {
     const head = ruleOf(QODER_CARD_CSS, 'dsm-qoder-pool-row-head') ?? ''
     expect(head).toContain('display:grid')
     expect(head).not.toContain('display:none')
+    // 曾有一条「未展开任何行时隐藏表头」的覆盖规则，让常显在默认态失效。
+    expect(QODER_CARD_CSS).not.toContain('.dsm-qoder-pool-table:not(.dsm-qoder-pool-table-open) .dsm-qoder-pool-row-head{display:none}')
     // 窄形态两行：账号/积分在上，状态/签到/操作在下。
     expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-row-head > span:nth-child(1){grid-area:1/1}')
     expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-row-head > span:nth-child(2){grid-area:1/3;text-align:right}')

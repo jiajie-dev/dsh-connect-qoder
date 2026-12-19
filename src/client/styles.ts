@@ -1044,8 +1044,7 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-pool-row-toggle{appearance:none;display:inline-flex;align-items:center;justify-content:center;inline-size:24px;block-size:24px;margin:0;padding:0;flex:none;border:0;border-radius:6px;background:transparent;cursor:pointer}
 .dsm-qoder-pool-row-toggle:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 7%,transparent)}
 .dsm-qoder-pool-row-toggle:focus-visible{outline:2px solid var(--dsm-qoder-accent);outline-offset:1px}
-/* 账号行默认只露出单行摘要；展开后恢复完整行。 */
-.dsm-qoder-pool-table:not(.dsm-qoder-pool-table-open) .dsm-qoder-pool-row-head{display:none}
+/* 账号行默认只露出单行摘要；展开后恢复完整行。表头常显，不再随展开状态隐藏。 */
 .dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head):not(.dsm-qoder-pool-row-open){display:flex;flex-wrap:nowrap;align-items:center;min-height:42px;padding:6px 10px 6px 12px}
 .dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head):not(.dsm-qoder-pool-row-open) > .dsm-qoder-pool-account{flex:1 1 auto;width:100%}
 .dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head):not(.dsm-qoder-pool-row-open) > .dsm-qoder-pool-probe,
