@@ -22,7 +22,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { QoderCard } from '../src/client/QoderCard.tsx'
+import { QoderCard, applyThinkingMode, type QoderDraft } from '../src/client/QoderCard.tsx'
 
 
 declare global {
@@ -204,27 +204,80 @@ describe('QoderCard render', () => {
     }
   })
 
-  it('模型行提供思考强度选择器（设置项），无档位的模型不渲染', async () => {
+  it('思考设置是第一行的一个下拉（含关闭思考选项），旧勾选框已移除', async () => {
     const { container, unmount } = await mountCard()
     try {
-      const metas = Array.from(container.querySelectorAll('.dsm-qoder-model-meta'))
-      expect(metas).toHaveLength(2)
+      const heads = Array.from(container.querySelectorAll('.dsm-qoder-model-head'))
+      expect(heads).toHaveLength(2)
 
-      // 第一行有档位：一个**可选择**的下拉（这是设置，选好保存后每个请求都
-      // 带上），不是一行只读文字。
-      const picker = metas[0]!.querySelector('.dsm-qoder-effort select')
+      // 第一行有档位：下拉就在原「可关闭思考」勾选框的位置，与图片、上下文同排。
+      const picker = heads[0]!.querySelector('.dsm-qoder-effort select')
       expect(picker).not.toBeNull()
       const values = Array.from(picker!.querySelectorAll('option')).map(o => (o as HTMLOptionElement).value)
       // 空值 = 跟随上游默认（没有它用户选过一次就再也回不到默认）；其余是档位。
+      // 该模型上游没声明可关闭思考，所以没有 off 项。
       expect(values[0]).toBe('')
       expect(values.slice(1)).toEqual(['low', 'medium', 'xhigh'])
-      expect(metas[0]!.textContent).toContain('row.modelReasoningLabel')
+      expect(heads[0]!.textContent).toContain('row.modelReasoningLabel')
+      // 两个独立的旧控件都不在了：合并成一个下拉。
+      expect(container.querySelector('.dsm-qoder-model-off')).toBeNull()
+      expect(container.querySelector('.dsm-qoder-model-meta .dsm-qoder-effort')).toBeNull()
 
       // 第二行（无档位）不渲染这一项：空控件会让人以为「支持思考却没有强度可选」。
-      expect(metas[1]!.querySelector('.dsm-qoder-effort')).toBeNull()
+      expect(heads[1]!.querySelector('.dsm-qoder-effort')).toBeNull()
     } finally {
       await unmount()
     }
+  })
+
+  it('可关闭思考的模型在下拉里多出「关闭思考」选项', async () => {
+    const usage = usageDoc('cn')
+    ;(usage['models'] as Array<Record<string, unknown>>)[0]!['canDisableThinking'] = true
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/plugins/dsh-connect-qoder/usage')) {
+        return { ok: true, status: 200, json: async () => usage } as Response
+      }
+      return { ok: false, status: 404, json: async () => ({}) } as Response
+    }))
+    const { container, unmount } = await mountCard()
+    try {
+      const select = container.querySelector<HTMLSelectElement>('.dsm-qoder-model-head .dsm-qoder-effort select')!
+      const options = Array.from(select.querySelectorAll('option'))
+      expect(options.map(o => o.value)).toEqual(['', 'off', 'low', 'medium', 'xhigh'])
+      expect(options[1]!.textContent).toBe('row.modelReasoningOff')
+    } finally {
+      unmount()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('一个下拉的三档取值分别落到 offModelKeys 与 thinkingEfforts', () => {
+    const base: QoderDraft = {
+      enabledModelKeys: new Set(['qwen3-coder']),
+      offModelKeys: new Set(),
+      supportsImages: new Set(),
+      contextBudgets: {},
+      thinkingEfforts: {},
+    }
+    // off：提供 off 档，且清掉显式档位（否则显式档位会盖过 off）。
+    const off = applyThinkingMode(base, 'qwen3-coder', 'off')
+    expect([...off.offModelKeys]).toEqual(['qwen3-coder'])
+    expect(off.thinkingEfforts['qwen3-coder']).toBeUndefined()
+
+    // 具体档位：记下显式选择，offModelKeys 不动（off 档仍可用，只是不默认用）。
+    const low = applyThinkingMode(off, 'qwen3-coder', 'low')
+    expect([...low.offModelKeys]).toEqual(['qwen3-coder'])
+    expect(low.thinkingEfforts['qwen3-coder']).toBe('low')
+
+    // 跟随上游默认：两者都清掉，否则 canDisableThinking 会让默认值仍是 off。
+    const follow = applyThinkingMode(low, 'qwen3-coder', '')
+    expect([...follow.offModelKeys]).toEqual([])
+    expect(follow.thinkingEfforts['qwen3-coder']).toBeUndefined()
+
+    // 原草稿不被就地修改（React state 更新依赖不可变）。
+    expect([...base.offModelKeys]).toEqual([])
+    expect(base.thinkingEfforts['qwen3-coder']).toBeUndefined()
   })
 
   it('用户启用的模型固定排在最上面，取消或新勾选时立即重排', async () => {

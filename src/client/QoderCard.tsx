@@ -489,16 +489,6 @@ export function QoderCard(props: QoderCardProps): ReactElement {
       return { ...prev, [activeRegion]: d }
     })
   }
-  const toggleOff = (key: string, on: boolean): void => {
-    setDirty(true)
-    setSaveError(undefined)
-    setDrafts(prev => {
-      const d = cloneDraft(prev[activeRegion] ?? draft)
-      if (on) d.offModelKeys.add(key)
-      else d.offModelKeys.delete(key)
-      return { ...prev, [activeRegion]: d }
-    })
-  }
   const toggleImageLight = (key: string, on: boolean): void => {
     // The image toggle rides along in the saved lastCatalog model's
     // `supportsImages` field; it is a presentation/persistence preference.
@@ -522,15 +512,22 @@ export function QoderCard(props: QoderCardProps): ReactElement {
     })
   }
 
-  /** 保存某个模型的思考强度；空串表示「跟随上游默认」（删掉保存值）。 */
-  const setThinkingEffort = (key: string, effort: string): void => {
+  /**
+   * 一个下拉同时定两件事：这个模型是否向 DSH 提供 `off` 档（offModelKeys），
+   * 以及默认用哪一档（thinkingEfforts）。用户不再分开勾「可关闭思考」、再从
+   * 另一行选强度 —— `off` 就是这一行的一个选项。
+   *
+   * 三个取值的落点：
+   *   - `off`：提供 off 档，同时清掉显式档位（`defaultEffortFor` 会据此默认关）；
+   *   - 具体档位：记下显式档位，offModelKeys 不动（off 档仍可用，只是不默认用）；
+   *   - 空（跟随上游默认）：两者都清掉。只清 thinkingEfforts 不够 ——
+   *     `canDisableThinking` 仍会让默认值落到 off，与「跟随上游默认」矛盾。
+   */
+  const setThinkingMode = (key: string, value: string): void => {
     setDirty(true)
     setSaveError(undefined)
     setDrafts(prev => {
-      const d = cloneDraft(prev[activeRegion] ?? draft)
-      if (effort === '') delete d.thinkingEfforts[key]
-      else d.thinkingEfforts[key] = effort
-      return { ...prev, [activeRegion]: d }
+      return { ...prev, [activeRegion]: applyThinkingMode(prev[activeRegion] ?? draft, key, value) }
     })
   }
 
@@ -1235,15 +1232,8 @@ export function QoderCard(props: QoderCardProps): ReactElement {
                     />
                     <span>{t('row.modelImage')}</span>
                   </label>
-                  <label className="dsm-qoder-model-off" title={t('row.modelOffHint')}>
-                    <input
-                      type="checkbox"
-                      disabled={!canWrite(scope) || siblingBusy}
-                      checked={draft.offModelKeys.has(model.key)}
-                      onChange={(e) => toggleOff(model.key, e.target.checked)}
-                    />
-                    <span>{t('row.modelOff')}</span>
-                  </label>
+                  {/* 思考设置：一个下拉同时管关闭思考与强度档位，占据原「可关闭思考」的位置。 */}
+                  {renderEffortPicker(model)}
                   {renderContextPicker(model)}
                   <div className="dsm-qoder-model-actions-buttons">
                     {/* 测试按钮：与 workbuddy 同位（头部行右端）。提示只作 title
@@ -1265,13 +1255,6 @@ export function QoderCard(props: QoderCardProps): ReactElement {
                   <div className="dsm-qoder-model-meta">
                     <span>{t('row.modelContext', { context: formatCapacity(model.contextWindow) })}</span>
                     <span>{t('row.modelOutput', { output: formatCapacity(model.maxTokens) })}</span>
-                    {/* 思考强度：一项**设置**（选好保存后每个请求自动带上），所以
-                        是可选的控件而不是只读文字。上游没声明档位的模型（实测
-                        `qmodel`、`mmodel` 等）不渲染——空控件会让人以为该模型
-                        支持思考却没有强度可选。
-                        （`auto` 也属于这一类，但它已经不在目录里了：它是路由而
-                        不是模型，见 `native-modality.ts` 的 `ROUTER_MODEL_IDS`。） */}
-                    {renderEffortPicker(model)}
                     {/* 「免费」不是活动徽标，是上游的 `is_free`（倍率 0）。它没有
                         description / 时段 / 链接可引用，所以悬停那句话是插件写的
                         解释（`row.modelFreeHint`）——徽标本身只有两个字，不说清
@@ -1336,36 +1319,44 @@ export function QoderCard(props: QoderCardProps): ReactElement {
   }
 
   /**
-   * 思考强度选择器（一项设置，保存后每个请求自动带上）。
+   * 思考设置选择器：**一个下拉**同时管「是否提供 off 档」和「默认用哪一档」。
+   * 它占的是原「可关闭思考」勾选框的位置，用户直接选「关闭思考 / low / …」
+   * 就够了，不用先勾一个框、再从另一行挑强度。
    *
    * 档位名由上游逐模型声明，且**不统一**（Qwen 系 low/medium/xhigh，
    * DeepSeek/GLM 系 low/high/max），所以选项直接显示上游给的档位名，不做
-   * 本地化、也不跨模型比较。多出一个「默认」项表示不干预（清掉保存值，请求
-   * 不带档位字段，由上游用它自己的默认档）——没有这一项的话，用户选过一次
-   * 就再也回不到「跟随上游默认」。
+   * 本地化、也不跨模型比较。`off` 只在模型上游声明可关闭思考时出现——
+   * `defaultEffortFor` / `qoderThinkingLevelMap` 都以此判据为准，凭空给一个
+   * 不支持的模型塞 off 会报 UNSUPPORTED_REASONING_EFFORT。
+   *
+   * 空值表示「跟随上游默认」：同时清掉显式档位与 off 档，否则
+   * `canDisableThinking` 会让默认值仍是 off，与用户选的「默认」矛盾。
    */
   function renderEffortPicker(model: QoderWebModel): ReactElement {
     const efforts = model.thinkingEfforts ?? []
-    if (efforts.length === 0) return <span />
-    const saved = draft.thinkingEfforts[model.key] ?? ''
+    const canDisable = model.canDisableThinking === true
+    if (efforts.length === 0 && !canDisable) return <span />
+    // 回显优先级：用户显式选过的档位 > 选过「关闭思考」> 跟随上游默认。
+    const saved = draft.thinkingEfforts[model.key]
+      ?? (draft.offModelKeys.has(model.key) ? 'off' : '')
     return (
-      <span className="dsm-qoder-effort">
+      <span className="dsm-qoder-effort" title={t('row.modelReasoningLabel')}>
         <label>
           {t('row.modelReasoningLabel')}{' '}
-          {/* 行内样式（`.dsm-qoder-inline-select`）而不是 `pool-num`：后者是
-              账号池表格里的 13px 实心方块，放进 11px 的 meta 行很突兀。 */}
           <span className="dsm-qoder-inline">
             <select
               className="dsm-qoder-inline-select"
+              aria-label={t('row.modelReasoningLabel')}
               disabled={!canWrite(scope) || siblingBusy}
               value={saved}
-              onChange={(e) => setThinkingEffort(model.key, e.target.value)}
+              onChange={(e) => setThinkingMode(model.key, e.target.value)}
             >
               <option value="">
                 {model.defaultThinkingEffort === undefined
                   ? t('row.modelReasoningFollowUpstream')
                   : t('row.modelReasoningFollowUpstreamNamed', { effort: model.defaultThinkingEffort })}
               </option>
+              {canDisable ? <option value="off">{t('row.modelReasoningOff')}</option> : null}
               {efforts.map(effort => <option key={effort} value={effort}>{effort}</option>)}
             </select>
           </span>
@@ -1775,6 +1766,29 @@ function cloneDraft(draft: QoderDraft): QoderDraft {
     contextBudgets: { ...draft.contextBudgets },
     thinkingEfforts: { ...draft.thinkingEfforts },
   }
+}
+
+/**
+ * 合并后的思考下拉取值如何落到草稿的两项设置上。导出以便单元测试直接钉住三档
+ * 行为，不必通过整卡交互去猜底层集合。
+ *
+ * - `off`：提供 off 档 + 清掉显式档位（`defaultEffortFor` 会据此默认关）；
+ * - 具体档位：记下显式档位，offModelKeys 不动（off 档仍可用，只是不默认用）；
+ * - 空（跟随上游默认）：两者都清掉。只清 thinkingEfforts 不够 ——
+ *   `canDisableThinking` 仍会让默认值落到 off，与「跟随上游默认」矛盾。
+ */
+export function applyThinkingMode(draft: QoderDraft, key: string, value: string): QoderDraft {
+  const d = cloneDraft(draft)
+  if (value === 'off') {
+    d.offModelKeys.add(key)
+    delete d.thinkingEfforts[key]
+  } else if (value === '') {
+    d.offModelKeys.delete(key)
+    delete d.thinkingEfforts[key]
+  } else {
+    d.thinkingEfforts[key] = value
+  }
+  return d
 }
 
 /** Build the `lastCatalog` array + enabled/off/image selections for the save. */

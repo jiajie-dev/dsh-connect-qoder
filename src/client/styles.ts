@@ -226,8 +226,6 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-model-enabled input{margin:0;accent-color:var(--dsw-alias-brand-primary,#5686fe);flex:none}
 .dsm-qoder-model-image{display:inline-flex;align-items:center;gap:5px;flex:none;cursor:pointer;color:var(--dsw-alias-label-secondary,#c6c9d0);font-size:11px;line-height:16px}
 .dsm-qoder-model-image input{margin:0;accent-color:var(--dsw-alias-brand-primary,#5686fe)}
-.dsm-qoder-model-off{display:inline-flex;align-items:center;gap:5px;flex:none;cursor:pointer;color:var(--dsw-alias-label-secondary,#c6c9d0);font-size:11px;line-height:16px}
-.dsm-qoder-model-off input{margin:0;accent-color:var(--dsw-alias-brand-primary,#5686fe)}
 .dsm-qoder-model-copy{display:flex;align-items:baseline;gap:8px;min-width:0}
 .dsm-qoder-model-name{display:inline-flex;align-items:baseline;gap:7px;color:var(--dsw-alias-label-primary,#e6e6e6);font-size:13px;font-weight:500;line-height:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dsm-qoder-model-name-rate{color:var(--dsw-alias-label-tertiary,#999);font-size:11px;font-weight:400;line-height:16px;flex:none}
@@ -287,7 +285,8 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-context-budget label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
 .dsm-qoder-context-budget input{margin:0;accent-color:var(--dsw-alias-brand-primary,#5686fe)}
 /* 思考强度选择器：与上下文选择器同一套观感（两者都是「一项设置」）。 */
-.dsm-qoder-effort{display:inline-flex;align-items:center;gap:4px}
+/* 思考下拉占原「可关闭思考」勾选框的位置：与旁边的图片勾选、上下文预算同档字号。 */
+.dsm-qoder-effort{display:inline-flex;align-items:center;gap:4px;flex:none;color:var(--dsw-alias-label-secondary,#c6c9d0);font-size:11px;line-height:16px}
 .dsm-qoder-effort label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
 /*
  * 模型行里的两个选择器（上下文档位 / 思考强度）。
