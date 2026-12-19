@@ -53,9 +53,8 @@ import { displayMultiplierOf } from '../promo.ts'
 import { accountDotTone, accountStateColor } from './account-state.ts'
 import { BusyOverlay } from './BusyOverlay.tsx'
 import type { Translate } from './locales.ts'
-import { inlineProbeReason } from './probe-reason.ts'
 import { probeLabelOf } from './probe-label.ts'
-import { probeAgeText, probeSourceText } from './probe-age.ts'
+import { probeAgeText } from './probe-age.ts'
 import { PROBE_INPUT_TOKEN_CHOICES } from '../probe.ts'
 import { remainingText, countdownText } from './remaining.ts'
 
@@ -1017,10 +1016,10 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
           <colgroup>
             <col style={{ width: 24 }} />
             <col />
-            <col style={{ width: 80 }} />
+            <col style={{ width: 72 }} />
             <col />
-            {checkinOn ? <col style={{ width: 100 }} /> : null}
-            <col style={{ width: 180 }} />
+            {checkinOn ? <col style={{ width: 92 }} /> : null}
+            <col style={{ width: 245 }} />
           </colgroup>
           <thead><tr className="dsm-qoder-pool-row dsm-qoder-pool-row-head">
             {/* 勾选列的表头复选框：全勾=勾上、部分勾=半选、没勾=空。点一下
@@ -1136,42 +1135,24 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                   </div>
                 </td>
                 <td className="dsm-qoder-pool-probe" {...(account.probe?.message === undefined ? {} : { title: account.probe.message })}>
-                  {/* 主行 = 结果 · 原因（workbuddy 的 probeLine 同规）：原因写进主行
-                      而不是另做药丸——它回答的正是「为什么是现在这个结果」，与结果
-                      同句读才顺；全文仍在行 title 里。 */}
+                  {/* 一行：结果 · 时间。用户实拍「测得 · 18 小时前」那一行太占
+                      空间，且「测得」与结果同义（结果本身已说明是测出来的）——
+                      来源（测得 / 聊天撞上）与原因全文移到 title 悬停，不占行。 */}
                   <span className="dsm-qoder-pool-probe-main">
                     {[
                       probeLabelOf(t, account.probe, nowMs),
-                      account.probe === undefined ? undefined : inlineProbeReason(account.probe.outcome, account.probe.message),
+                      account.probe === undefined
+                        ? undefined
+                        : probeAgeText(t, account.probe.atMs, nowMs),
+                      // 作用域仍要说：测的是别的模型时，「可用」不能读成对当前模型可用。
+                      account.probe === undefined || account.probe.modelId === undefined
+                        || account.probe.modelId === '' || account.probe.modelId === saved.targetModelId
+                        ? undefined
+                        : t('row.poolProbeOtherModel', { model: account.probe.modelId }),
                     ]
                       .filter(part => part !== undefined && part !== '')
                       .join(' · ')}
                   </span>
-                  {account.probe === undefined ? null : (
-                    <span className="dsm-qoder-pool-probe-prov">
-                      <span className={probeSourceClass(account.probe.source)}>
-                        {probeSourceText(t, account.probe.source) ?? t('row.poolProbeSourceUnknown')}
-                      </span>
-                      <span className="dsm-qoder-pool-prov-sep">·</span>
-                      <span className="dsm-qoder-pool-prov-age">{probeAgeText(t, account.probe.atMs, nowMs)}</span>
-                      {/* 作用域：这条结论测的是**别的**模型时，必须说出来。
-                          否则「可用」会被读成「对现在这个模型可用」——而 Qoder
-                          按模型限流，同一个号完全可能 A 可用、B 被限。只说这一
-                          点，不重复主行已经给出的结果。 */}
-                      {account.probe.modelId === undefined || account.probe.modelId === ''
-                        || account.probe.modelId === saved.targetModelId
-                        ? null
-                        : <>
-                            <span className="dsm-qoder-pool-prov-sep">·</span>
-                            <span
-                              className="dsm-qoder-pool-probe-scope"
-                              title={t('row.poolProbeOtherModelHint')}
-                            >
-                              {t('row.poolProbeOtherModel', { model: account.probe.modelId })}
-                            </span>
-                          </>}
-                    </span>
-                  )}
                 </td>
 
                 {/* 签到单元格（仅在有签到列时渲染）。**一格只说一句话**，四态：
@@ -1626,18 +1607,6 @@ function sameIds(a: readonly string[], b: readonly string[]): boolean {
   if (a.length !== b.length) return false
   const set = new Set(b)
   return a.every(id => set.has(id))
-}
-
-/**
- * 溯源药丸的样式类（workbuddy 的 probeLabel 同规）：来源未知用带描边的
- * 「未知」态——它必须与「测试写入」的默认态看得出区别，否则一条旧记录
- * 看起来就像刚测过。
- */
-function probeSourceClass(source: 'test-batch' | 'live-request' | undefined): string {
-  if (source === undefined) return 'dsm-qoder-pool-prov-tag dsm-qoder-pool-prov-unknown'
-  return source === 'live-request'
-    ? 'dsm-qoder-pool-prov-tag dsm-qoder-pool-prov-live'
-    : 'dsm-qoder-pool-prov-tag'
 }
 
 /**
