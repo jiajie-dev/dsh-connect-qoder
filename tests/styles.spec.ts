@@ -59,7 +59,7 @@ describe('QODER_CARD_CSS', () => {
     // 真表格：表头是 th，列宽由 colgroup 定，浏览器保证与数据 td 对齐。
     expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-table th,.dsm-qoder-pool-table td{padding:10px 10px;vertical-align:middle')
     expect(QODER_CARD_CSS).toContain('table-layout:fixed;width:100%;border-collapse:collapse')
-    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-row-head th:nth-child(3){text-align:right}')
+    expect(QODER_CARD_CSS).not.toMatch(/\.dsm-qoder-pool-row-head th:nth-child\(3\)\{text-align:right\}/)
   })
 
   it('账号行是真表格 tr，表头与数据格由浏览器统一列宽', () => {

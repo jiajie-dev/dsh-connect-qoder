@@ -465,7 +465,7 @@ export const QODER_CARD_CSS = `
    账号与状态两列吃掉剩余空间，任何宽度下标签都落在对应数据的正上方。 */
 .dsm-qoder-pool-check-cell{display:flex;align-items:center;justify-content:center}
 .dsm-qoder-pool-account{display:flex;align-items:center;gap:8px;min-width:0}
-.dsm-qoder-pool-credits{display:flex;flex-direction:row;align-items:baseline;gap:2px 8px;min-width:0;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.dsm-qoder-pool-credits{display:flex;flex-direction:row;align-items:baseline;gap:2px 8px;min-width:0;white-space:nowrap;font-variant-numeric:tabular-nums}
 .dsm-qoder-pool-probe{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:12px;line-height:17px;color:var(--dsw-alias-label-tertiary,#999);min-width:0;overflow-wrap:anywhere}
 .dsm-qoder-pool-checkin{font-size:12px;line-height:17px;color:var(--dsw-alias-label-tertiary,#999);white-space:nowrap}
 .dsm-qoder-pool-row-actions{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex:none}
@@ -481,7 +481,7 @@ export const QODER_CARD_CSS = `
   letter-spacing:.02em;text-transform:uppercase;vertical-align:middle;
 }
 .dsm-qoder-pool-row-head .dsm-qoder-pool-head-check{text-align:center}
-.dsm-qoder-pool-row-head th:nth-child(3){text-align:right}
+/* 积分表头与数据格左对齐，标签正对数字。 */
 .dsm-qoder-pool-row td{border-top:1px solid var(--dsw-alias-border-l1,#2c2d31);font-size:13px;color:var(--dsw-alias-label-secondary,#c6c9d0)}
 .dsm-qoder-pool-row:first-child td{border-top:0}
 .dsm-qoder-pool-row-current{background:rgba(86,134,254,.07)}

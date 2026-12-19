@@ -1011,15 +1011,16 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
         {(pool?.accounts.length ?? 0) === 0
           ? null
           : <table className={`dsm-qoder-pool-table${checkinOn ? ' dsm-qoder-pool-table-checkin' : ''}`}>
-          {/* 列宽只在这里声明一次：勾选/积分/签到/操作固定，账号与状态吃掉剩余。
-              表头 th 与数据 td 读同一组列，不会各算各的宽度。 */}
+          {/* 列宽只在这里声明一次：勾选/积分/签到固定，账号与状态吃掉剩余。
+              操作列不给固定宽——它装 ↑↓ + 测试 + 删除，写死会把表格撑出容器；
+              让它按内容取宽，表头 th 与数据 td 仍读同一组列。 */}
           <colgroup>
             <col style={{ width: 24 }} />
             <col />
             <col style={{ width: 80 }} />
             <col />
-            {checkinOn ? <col style={{ width: 118 }} /> : null}
-            <col style={{ width: 96 }} />
+            {checkinOn ? <col style={{ width: 100 }} /> : null}
+            <col style={{ width: 180 }} />
           </colgroup>
           <thead><tr className="dsm-qoder-pool-row dsm-qoder-pool-row-head">
             {/* 勾选列的表头复选框：全勾=勾上、部分勾=半选、没勾=空。点一下
@@ -1039,8 +1040,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
               <th>{t('row.poolColumnCredits')}</th>
               <th>{t('row.poolColumnProbe')}</th>
               {checkinOn ? <th>{t('row.poolColumnCheckin')}</th> : null}
-            {/* 操作列的表头是空的：那一格只有按钮，没有可命名的数据列。 */}
-              <th aria-hidden="true" />
+              <th>{t('row.poolColumnActions')}</th>
           </tr></thead>
           <tbody>
           {/* 行序 = 当前生效的优先级（`orderIds`），不是宿主下发的原顺序。

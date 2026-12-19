@@ -424,7 +424,7 @@ describe('AccountPool 信息架构：模式条与就近原则', () => {
     const credits = QODER_CARD_CSS.match(/\n\.dsm-qoder-pool-credits\{([^}]*)\}/)?.[1] ?? ''
     expect(credits, '没有 .dsm-qoder-pool-credits 规则').not.toBe('')
     expect(credits, '积分可折行').toContain('white-space:nowrap')
-    expect(credits, '积分没贴右').toContain('text-align:right')
+    expect(credits, '积分表头与数据格应左对齐').not.toContain('text-align:right')
 
     const checkin = QODER_CARD_CSS.match(/\n\.dsm-qoder-pool-checkin\{([^}]*)\}/)?.[1] ?? ''
     expect(checkin, '签到还在抢右端').not.toContain('margin-left:auto')
