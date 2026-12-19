@@ -57,7 +57,7 @@ describe('QODER_CARD_CSS', () => {
     // 用户实拍：inline-select 纯文字 + 小箭头完全看不出边界，不知道能点。
     // 底色加在包裹层（箭头也在同一个胶囊里），select 自身保持透明。
     const pill = ruleOf(QODER_CARD_CSS, 'dsm-qoder-inline') ?? ''
-    expect(pill).toContain('padding:2px 8px')
+    expect(pill).toContain('padding:6px 8px')
     expect(pill).toContain('border-radius:6px')
     expect(pill).toContain('background:var(--dq-surface-2)')
     expect(pill).not.toContain('border:')

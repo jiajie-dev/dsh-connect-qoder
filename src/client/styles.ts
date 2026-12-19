@@ -319,7 +319,8 @@ export const QODER_CARD_CSS = `
 /* 两个下拉做成浅灰实心小胶囊：靠底色与卡片面分层，不描边。用户实拍 surface-1
    与页面底只差一档、对比度太弱，改用 surface-2（比内容面亮两档）；悬停再叠
    极轻冷蓝，既给出可点反馈也不引入新色相。 */
-.dsm-qoder-inline{position:relative;display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;background:var(--dq-surface-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+/* 用户实拍：胶囊太扁、看不出是按钮。上下各 6px，把高度从 ~20px 拉到 ~28px。 */
+.dsm-qoder-inline{position:relative;display:inline-flex;align-items:center;padding:6px 8px;border-radius:6px;background:var(--dq-surface-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
 .dsm-qoder-inline:hover{background:color-mix(in srgb,var(--dsm-qoder-accent) 8%,var(--dq-surface-2))}
 /* 测试按钮与两个下拉同处第一行：原来透明底 + 最淡的边框，靠在实心胶囊旁几乎
    看不见。给它同一档实心底、更实的边框与主色文字，悬停叠极轻冷蓝——保持
