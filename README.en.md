@@ -4,13 +4,15 @@ Connect Qoder (Lingma CN / Global) models to DeepSeek Harness, with a multi-acco
 
 [中文](README.md) · [Changelog](CHANGELOG.md) · [PAT guide](docs/PAT.md) · [Privacy](docs/PRIVACY.md) · [Issues](https://github.com/jiajie-dev/dsh-connect-qoder/issues)
 
-<img src="docs/assets/dsh-connect-qoder-usage-card.png" width="640" alt="Qoder plugin configuration: CN / Global tabs, account pool, check-in and model management" />
+<img src="docs/assets/dsh-connect-qoder-usage-card.png" width="640" alt="Qoder plugin UI (earlier version): CN / Global tabs, account pool, check-in and model management" />
+
+> The screenshot above shows an earlier version. Configuration is now embedded in the plugin detail page (dark theme), under the CN / Global tabs, instead of an expanded card in the plugin list.
 
 ## Features
 
 - Separate CN / Global tabs; each region lists models only after a PAT is configured.
-- Multi-PAT account pool: rank by availability, fail over on errors, and test or check in each account.
-- Credits and campaigns: show balance, expiry and soon-to-expire credits; quote campaigns as-is and keep exclusive credit packages separate.
+- Multi-PAT account pool: rank by availability, soon-to-expire credits and manual order; fail over on errors, and test or check in each account.
+- Credits and campaigns: show balance and soon-to-expire hints (no exact expiry time); quote campaigns as-is and keep exclusive credit packages separate.
 - Model management: refresh the catalog, toggle models, inspect multiplier / context / reasoning tiers and run per-model probes.
 - Local security: the PAT stays on this machine; outbound requests use a local shim and cosy sessions, never pi-ai.
 

@@ -4,13 +4,15 @@
 
 [English](README.en.md) · [更新日志](CHANGELOG.md) · [PAT 说明](docs/PAT.md) · [隐私规则](docs/PRIVACY.md) · [问题反馈](https://github.com/jiajie-dev/dsh-connect-qoder/issues)
 
-<img src="docs/assets/dsh-connect-qoder-usage-card.png" width="640" alt="Qoder 插件配置：国内版 / 国际版、账号池、签到与模型管理" />
+<img src="docs/assets/dsh-connect-qoder-usage-card.png" width="640" alt="Qoder 插件界面示意（早期版本）：国内版 / 国际版、账号池、签到与模型管理" />
+
+> 上图为早期版本界面示意。当前配置已嵌入插件详情页（深色主题），在「国内版 / 国际版」tab 下直接设置，不再在插件列表卡片里展开。
 
 ## 功能
 
 - 国内版 / 国际版分开管理，配了 PAT 才显示对应模型。
-- 多 PAT 账号池：按可用性排序，失败时自动换号；也可逐个测试、签到。
-- 积分与活动：显示余额、到期与临期积分；活动原样展示，不混加专属积分包。
+- 多 PAT 账号池：按可用性、临期积分与用户手动顺序排序，失败时自动换号；也可逐个测试、签到。
+- 积分与活动：显示余额与临期提示（不显示具体到期时刻）；活动原样展示，不混加专属积分包。
 - 模型管理：刷新目录、勾选模型、查看倍率 / 上下文 / 思考档位，逐模型测试。
 - 本地安全：PAT 只在本机使用；对外请求走本地 shim 与 cosy 会话，不进入 pi-ai。
 
