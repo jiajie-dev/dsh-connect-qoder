@@ -470,7 +470,9 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-pool-account{display:flex;align-items:center;gap:8px;min-width:0}
 .dsm-qoder-pool-credits{display:flex;flex-direction:row;align-items:baseline;gap:2px 8px;min-width:0;white-space:nowrap;font-variant-numeric:tabular-nums}
 .dsm-qoder-pool-probe{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:12px;line-height:17px;color:var(--dsw-alias-label-tertiary,#999);min-width:0;overflow-wrap:anywhere}
-.dsm-qoder-pool-checkin{font-size:12px;line-height:17px;color:var(--dsw-alias-label-tertiary,#999);white-space:nowrap}
+/* 签到格在自己的列内裁切，不再 nowrap 溢出压到操作列（用户实拍「11:51:45 后
+   可再签到」那句太长，挤到 ↑↓ 按钮上）。列已给 118px，极端长文案才省略。 */
+.dsm-qoder-pool-checkin{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:12px;line-height:17px;color:var(--dsw-alias-label-tertiary,#999);white-space:nowrap}
 .dsm-qoder-pool-row-actions{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex:none}
 .dsm-qoder-pool-table th,.dsm-qoder-pool-table td{padding:10px 10px;vertical-align:middle;text-align:left}
 /* 关键：th/td 必须保持 table-cell。此前把 display:flex 直接放在 td/th 上，

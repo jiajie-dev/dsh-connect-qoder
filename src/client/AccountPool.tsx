@@ -1018,7 +1018,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
             <col />
             <col style={{ width: 72 }} />
             <col />
-            {checkinOn ? <col style={{ width: 92 }} /> : null}
+            {checkinOn ? <col style={{ width: 118 }} /> : null}
             <col style={{ width: 245 }} />
           </colgroup>
           <thead><tr className="dsm-qoder-pool-row dsm-qoder-pool-row-head">
