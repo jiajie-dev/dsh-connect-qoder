@@ -50,7 +50,6 @@ import type {
 } from '../status-paths.ts'
 import { exclusionText } from './exclusion-text.ts'
 import { displayMultiplierOf } from '../promo.ts'
-import { accountDotTone, accountStateColor } from './account-state.ts'
 import { BusyOverlay } from './BusyOverlay.tsx'
 import type { Translate } from './locales.ts'
 import { probeLabelOf } from './probe-label.ts'
@@ -797,40 +796,8 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
    * 第三态（设置 → 环境变量 → 保险库三级回退），不能照抄 workbuddy 那个没有
    * 自动项的下拉。
    */
-  const manualPicker = !poolRunning && onSelectAccount !== undefined && (pool?.accounts.length ?? 0) > 0
-    ? (
-      <label className="dsm-qoder-pool-head-pick">
-        <span className="dsm-qoder-pool-head-pick-label">{t('row.poolManualAccountLabel')}</span>
-        <select
-          className="dsm-qoder-pool-select dsm-qoder-pool-account-select"
-          value={currentAccountId ?? MANUAL_ACCOUNT_NONE}
-          disabled={!canEditPool}
-          aria-label={t('row.accountSelectAria')}
-          onChange={(e) => {
-            // 哨兵值只用于显示「没有账号在生效」，选中它不是一个动作。
-            if (e.target.value === MANUAL_ACCOUNT_NONE) return
-            onSelectAccount(e.target.value)
-          }}
-        >
-          {/* 「没有账号在生效」是真实状态（保存的 id 已失效、刷新失败）。
-              没有匹配项时受控 select 会静默显示第一项——那就是「看着正常，
-              但不是真正在跑的」那种混淆，正是这个控件要避免的。
-              哨兵用非空串而非 `''`：`''` 是「自动」这个**真实选项**的值，
-              两者共用会让 select 在无生效账号时显示成「自动」，等于宣称
-              用户选了自动。 */}
-          {currentAccountId === undefined
-            ? <option value={MANUAL_ACCOUNT_NONE} disabled>{t('row.poolManualAccountNone')}</option>
-            : null}
-          <option value="">{t('row.accountSelectAuto')}</option>
-          {(pool?.accounts ?? []).map(account => (
-            <option key={account.accountId} value={account.accountId}>
-              {poolAccountLabel(t, account, accountCounts)}
-            </option>
-          ))}
-        </select>
-      </label>
-    )
-    : null
+  // 「使用哪个账号」已去掉：改为直接点表格里的账号名选中（见下方 row click）。
+  const manualPicker = null
 
   /**
    * 「在用」与「在池里」是正交的两件事。
@@ -1010,16 +977,16 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
         {(pool?.accounts.length ?? 0) === 0
           ? null
           : <table className={`dsm-qoder-pool-table${checkinOn ? ' dsm-qoder-pool-table-checkin' : ''}`}>
-          {/* 列宽只在这里声明一次：勾选/积分/签到固定，账号与状态吃掉剩余。
-              操作列不给固定宽——它装 ↑↓ + 测试 + 删除，写死会把表格撑出容器；
-              让它按内容取宽，表头 th 与数据 td 仍读同一组列。 */}
+          {/* 列宽只在这里声明一次：勾选/账号/积分/签到/操作固定，状态列吃掉剩余。
+              账号列内容只有勾选框+名字+名次，240px 足够；此前两列平分剩余让它
+              撑到 400px+，大片空白（用户实拍「账号列需要这么宽吗」）。 */}
           <colgroup>
             <col style={{ width: 24 }} />
-            <col />
+            <col style={{ width: 180 }} />
             <col style={{ width: 72 }} />
             <col />
-            {checkinOn ? <col style={{ width: 118 }} /> : null}
-            <col style={{ width: 245 }} />
+            {checkinOn ? <col style={{ width: 140 }} /> : null}
+            <col style={{ width: 190 }} />
           </colgroup>
           <thead><tr className="dsm-qoder-pool-row dsm-qoder-pool-row-head">
             {/* 勾选列的表头复选框：全勾=勾上、部分勾=半选、没勾=空。点一下
@@ -1068,9 +1035,17 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                 </td>
                 <td className="dsm-qoder-pool-account">
                   <div className="dsm-qoder-pool-cell-flex">
-                  {/* 状态点：排除=红/琥珀、未测=灰、测过=绿/琥珀（workbuddy 同规）。 */}
-                  <span className="dsm-qoder-usage-dot" style={{ background: stateColor(account) }} />
-                  <span className="dsm-qoder-pool-account-name">
+                  {/* 点账号名那一格就把这个号设为「当前在用」：请求第一发永远
+                      打给选中的号，这是最直接的切换入口。复选框仍管成员资格，
+                      ↑↓ 管失败后的候补顺序，互不干扰。 */}
+                  <button
+                    type="button"
+                    className="dsm-qoder-pool-account-name"
+                    disabled={!canEditPool || onSelectAccount === undefined}
+                    title={account.current ? t('row.poolCurrentHintSelected') : t('row.poolSelectAsCurrentHint', { accountName: name })}
+                    aria-label={t('row.poolSelectAsCurrentHint', { accountName: name })}
+                    onClick={() => { onSelectAccount?.(account.accountId) }}
+                  >
                     {/* 第一行只有名字与身份：名次、当前使用、上下移都在**名字右侧的
                         同一行**。此前它们各自占一行（名次一行、箭头一行、徽章一行、
                         测试于一行），第一列因此堆到 5 行 —— 而行里其余四列
@@ -1117,7 +1092,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                     {excluded === undefined
                       ? null
                       : <span className="dsm-qoder-pool-excluded">{excluded}</span>}
-                  </span>
+                  </button>
                   </div>
                 </td>
                 <td className="dsm-qoder-pool-credits">
@@ -1605,20 +1580,6 @@ function sameIds(a: readonly string[], b: readonly string[]): boolean {
   if (a.length !== b.length) return false
   const set = new Set(b)
   return a.every(id => set.has(id))
-}
-
-/**
- * 成员行状态点的颜色。
- *
- * 判定与配色都移到了 `account-state.ts`：composer 小面板要画同一个点的颜色，
- * 两处各写一份迟早会分叉（本轮就是这样——面板的点根本没看数据）。
- */
-function stateColor(account: QoderWebPoolAccount): string {
-  return accountStateColor(accountDotTone({
-    current: account.current === true,
-    ...account.excludedBy === undefined ? {} : { excludedBy: account.excludedBy },
-    ...account.probe === undefined ? {} : { probeOutcome: account.probe.outcome },
-  }))
 }
 
 /**

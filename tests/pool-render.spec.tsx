@@ -148,7 +148,7 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
     }
   })
 
-  it('只有一张成员表：复选框、状态点、标签与积分同处一行', async () => {
+  it('只有一张成员表：复选框、名字、标签与积分同处一行', async () => {
     const { container, unmount } = await mountPool()
     try {
       // 单表：整池只有一张 pool-table，且它在 members 区块里。
@@ -159,9 +159,10 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
       const rows = Array.from(container.querySelectorAll('.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head)'))
       expect(rows).toHaveLength(2)
       for (const row of rows) {
-        // 成员资格复选框与状态点必须在行内（双表时代的成员表已合并回来）。
+        // 成员资格复选框必须在行内（双表时代的成员表已合并回来）。
+        // 状态点已去掉：状态列「✓可用 / 原因」已完整表达，点只是重复信息。
         expect(row.querySelector('.dsm-qoder-pool-check input[type="checkbox"]')).not.toBeNull()
-        expect(row.querySelector('.dsm-qoder-usage-dot')).not.toBeNull()
+        expect(row.querySelector('.dsm-qoder-usage-dot')).toBeNull()
       }
 
       // 当前计费账号在表外用标题芯片与账号名说出；表内只保留整行高亮与左缘蓝条，
@@ -1145,143 +1146,60 @@ describe('AccountPool「使用哪个账号」设置行', () => {
     }
   }
 
-  /** 选号下拉现在住在标题行右侧（与「当前使用」芯片同一个槽位）。 */
-  function manualSelect(container: HTMLElement): HTMLSelectElement | null {
-    return container.querySelector<HTMLSelectElement>('.dsm-qoder-pool-head-pick select')
+  /** 账号名那一格现在是可点按钮：点它就把这个号设为当前在用。 */
+  function accountNameButtons(container: HTMLElement): HTMLButtonElement[] {
+    return Array.from(container.querySelectorAll<HTMLButtonElement>('.dsm-qoder-pool-account-name'))
   }
 
-  it('池开着时不渲染：那时谁服务由排序决定，控件改了也不生效', async () => {
-    const { container, unmount } = await mountPool({ pool: poolFixture(), onSelectAccount: () => {} })
-    try {
-      expect(poolFixture()['enabled']).toBe(true)
-      expect(manualSelect(container)).toBeNull()
-      expect(container.textContent).not.toContain('row.poolManualAccountLabel')
-    } finally {
-      await unmount()
-    }
-  })
-
-  it('池关闭时在标题行给出选号下拉，选中值就是在服务的账号', async () => {
-    const { container, unmount } = await mountPool({ pool: poolOff(), onSelectAccount: () => {} })
-    try {
-      const pick = container.querySelector('.dsm-qoder-pool-head-pick')
-      expect(pick).not.toBeNull()
-      // 控件自带名字（workbuddy 判据：名字由控件本身携带，不再单占一行说明）。
-      expect(pick!.querySelector('.dsm-qoder-pool-head-pick-label')?.textContent).toBe('row.poolManualAccountLabel')
-
-      const select = manualSelect(container)!
-      // a1 在 fixture 里 current: true —— 下拉显示的必须正是它，不能是列表第一项。
-      expect(select.value).toBe('a1')
-      const labels = Array.from(select.querySelectorAll('option')).map(o => o.textContent)
-      expect(labels[0]).toBe('row.accountSelectAuto')
-      expect(labels).toContain('Alpha')
-      expect(labels).toContain('Beta')
-    } finally {
-      await unmount()
-    }
-  })
-
-  it('改选账号时把 id 交给宿主（立即生效，不走保存）', async () => {
+  it('点账号名把 id 交给宿主（池开/关都一样，立即生效不走保存）', async () => {
     const picked: string[] = []
     const { container, unmount } = await mountPool({
-      pool: poolOff(),
+      pool: poolFixture(),
       onSelectAccount: (accountId: string) => { picked.push(accountId) },
     })
     try {
-      const select = manualSelect(container)!
-      await act(async () => {
-        select.value = 'a2'
-        select.dispatchEvent(new Event('change', { bubbles: true }))
-      })
+      expect(poolFixture()['enabled']).toBe(true)
+      const buttons = accountNameButtons(container)
+      expect(buttons).toHaveLength(2)
+      await act(async () => { buttons[1]!.click() })
       expect(picked).toEqual(['a2'])
     } finally {
       await unmount()
     }
   })
 
-  it('「自动」是真实选项：选中它把空串交给宿主', async () => {
-    // qoder 的账号来源是 settings → env → vault 三级回退，`state.accountId`
-    // 为空时正是按这个顺序解析，所以「自动」不是占位符。（workbuddy 没有这条
-    // 回退链，它的下拉里没有自动项，这里不能照抄。）
-    const picked: string[] = []
-    const { container, unmount } = await mountPool({
-      pool: poolOff(),
-      onSelectAccount: (accountId: string) => { picked.push(accountId) },
-    })
+  it('当前账号的按钮 title 说明它正在服务，别的账号才是「点选」', async () => {
+    const { container, unmount } = await mountPool({ pool: poolFixture(), onSelectAccount: () => {} })
     try {
-      const select = manualSelect(container)!
-      await act(async () => {
-        select.value = ''
-        select.dispatchEvent(new Event('change', { bubbles: true }))
-      })
-      expect(picked).toEqual([''])
+      const buttons = accountNameButtons(container)
+      expect(buttons[0]!.getAttribute('title')).toBe('row.poolCurrentHintSelected')
+      expect(buttons[1]!.getAttribute('title')).toContain('row.poolSelectAsCurrentHint')
     } finally {
       await unmount()
     }
   })
 
-  it('没有账号在生效时显示「当前没有生效的账号」，且不冒充「自动」', async () => {
-    // 回归：哨兵值曾经和「自动」共用空串，于是没有生效账号时下拉显示成
-    // 「自动 —— 设置 → 环境变量 → 保险库」，等于替用户宣称了一个他没做过的
-    // 选择。哨兵必须是另一个不可选中的值。
-    const fixture = poolOff()
-    const accounts = (fixture['accounts'] as Record<string, unknown>[]).map(account => ({ ...account, current: false }))
-    const { container, unmount } = await mountPool({ pool: { ...fixture, accounts }, onSelectAccount: () => {} })
+  it('调用方不提供 onSelectAccount 时账号名按钮禁用（没有写权限就别摆可点控件）', async () => {
+    const { container, unmount } = await mountPool({ pool: poolFixture() })
     try {
-      const select = manualSelect(container)!
-      expect(select.selectedOptions[0]?.textContent).toBe('row.poolManualAccountNone')
-      expect(select.selectedOptions[0]?.disabled).toBe(true)
-      // 「自动」仍在，且是另一个值：两者共存才说明没有混淆。
-      const auto = Array.from(select.querySelectorAll('option')).find(o => o.textContent === 'row.accountSelectAuto')!
-      expect(auto.value).toBe('')
-      expect(select.value).not.toBe('')
+      const buttons = accountNameButtons(container)
+      expect(buttons).toHaveLength(2)
+      expect(buttons.every(b => b.disabled)).toBe(true)
     } finally {
       await unmount()
     }
   })
 
-  it('同名账号补 id 尾号，才分得清选的是哪一条', async () => {
-    // 同一个邮箱重新签发 PAT 会得到两条记录（id 由 PAT 推导，不同），两条
-    // 显示名一模一样。只显示名字的话「我当前在用哪一条」答案是「看不出」。
-    // （这条规则原先在 QoderCard 的旧下拉里，随控件一起搬过来。）
-    const fixture = poolOff()
-    const accounts = [
-      { ...((fixture['accounts'] as Record<string, unknown>[])[0]!), accountId: 'pat-fedcba9876543210', accountName: 'same@example.com', current: false },
-      { ...((fixture['accounts'] as Record<string, unknown>[])[1]!), accountId: 'pat-0123456789abcdef', accountName: 'same@example.com', current: true },
-    ]
-    const { container, unmount } = await mountPool({ pool: { ...fixture, accounts }, onSelectAccount: () => {} })
+  it('池里一个账号都没有时没有账号名按钮', async () => {
+    const { container, unmount } = await mountPool({ pool: { ...poolFixture(), accounts: [] }, onSelectAccount: () => {} })
     try {
-      const labels = Array.from(manualSelect(container)!.querySelectorAll('option'))
-        .map(o => o.textContent ?? '')
-        .filter(text => text.startsWith('same@example.com'))
-      expect(labels).toHaveLength(2)
-      // 尾号取自上面两条占位 id（`pat-fedcba9876543210` / `pat-0123456789abcdef`）：
-      // 这里钉的是「同名时用 id 末 4 位区分」，不是某两条真实记录。
-      expect(labels.some(text => text.includes('3210'))).toBe(true)
-      expect(labels.some(text => text.includes('cdef'))).toBe(true)
-    } finally {
-      await unmount()
-    }
-  })
-
-  it('调用方不提供 onSelectAccount 时整行不渲染（没有写权限就别摆控件）', async () => {
-    const { container, unmount } = await mountPool({ pool: poolOff() })
-    try {
-      expect(container.textContent).not.toContain('row.poolManualAccountLabel')
-    } finally {
-      await unmount()
-    }
-  })
-
-  it('池里一个账号都没有时不渲染（下拉只剩「自动」，等于噪声）', async () => {
-    const { container, unmount } = await mountPool({ pool: { ...poolOff(), accounts: [] }, onSelectAccount: () => {} })
-    try {
-      expect(container.textContent).not.toContain('row.poolManualAccountLabel')
+      expect(accountNameButtons(container)).toHaveLength(0)
     } finally {
       await unmount()
     }
   })
 })
+
 
 describe('AccountPool 标题芯片：谁在服务', () => {
   /** 池里没人能用：宿主答「没有人在服务」，且给出用户保存的选择。 */
@@ -1298,7 +1216,8 @@ describe('AccountPool 标题芯片：谁在服务', () => {
   it('全员被排除时芯片改说「没有账号可用」，不再指着一个已排除的号', async () => {
     // 用户实拍（2026-10-18）的极端版：那个号自己也用尽了。此时任何一行标
     // 「当前使用」都是假话 —— 它并没有在服务，下一个请求会直接失败。
-    const { container, unmount } = await mountPool({ pool: poolAllBenched(), onSelectAccount: () => {} })
+    // 不传 onSelectAccount（无选号入口），标题槽才显示状态芯片。
+    const { container, unmount } = await mountPool({ pool: poolAllBenched() })
     try {
       const badge = container.querySelector('.dsm-qoder-pool-current-badge')
       expect(badge).not.toBeNull()
@@ -1314,7 +1233,7 @@ describe('AccountPool 标题芯片：谁在服务', () => {
 
   it('只要还有账号能用，芯片就仍是「当前使用」', async () => {
     // 正常路径不能被上面的降级误伤：有号在服务时如实报出它的名字。
-    const { container, unmount } = await mountPool({ pool: poolFixture(), onSelectAccount: () => {} })
+    const { container, unmount } = await mountPool({ pool: poolFixture() })
     try {
       const badge = container.querySelector('.dsm-qoder-pool-current-badge')
       expect(badge!.textContent).toContain('Alpha')

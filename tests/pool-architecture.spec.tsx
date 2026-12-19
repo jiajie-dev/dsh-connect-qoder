@@ -322,18 +322,18 @@ describe('AccountPool 信息架构：模式条与就近原则', () => {
     }
   })
 
-  it('池关着时标题行是选号下拉，池开着时是「当前使用」芯片——一个槽位只给一个答案', async () => {
+  it('选号入口在表格里点账号名，标题行不再摆下拉', async () => {
     const off = await mountPool({ pool: { ...poolFixture(), enabled: false }, onSelectAccount: () => {} })
     try {
-      expect(off.container.querySelector('.dsm-qoder-pool-head-pick')).not.toBeNull()
-      expect(off.container.querySelector('.dsm-qoder-pool-current-badge')).toBeNull()
+      expect(off.container.querySelector('.dsm-qoder-pool-head-pick')).toBeNull()
+      expect(off.container.querySelector('.dsm-qoder-pool-account-name')).not.toBeNull()
     } finally {
       await off.unmount()
     }
     const on = await mountPool()
     try {
       expect(on.container.querySelector('.dsm-qoder-pool-head-pick')).toBeNull()
-      expect(on.container.querySelector('.dsm-qoder-pool-current-badge')).not.toBeNull()
+      expect(on.container.querySelector('.dsm-qoder-pool-account-name')).not.toBeNull()
     } finally {
       await on.unmount()
     }

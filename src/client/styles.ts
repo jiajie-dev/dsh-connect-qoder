@@ -470,10 +470,12 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-pool-account{display:flex;align-items:center;gap:8px;min-width:0}
 .dsm-qoder-pool-credits{display:flex;flex-direction:row;align-items:baseline;gap:2px 8px;min-width:0;white-space:nowrap;font-variant-numeric:tabular-nums}
 .dsm-qoder-pool-probe{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:12px;line-height:17px;color:var(--dsw-alias-label-tertiary,#999);min-width:0;overflow-wrap:anywhere}
-/* 签到格在自己的列内裁切，不再 nowrap 溢出压到操作列（用户实拍「11:51:45 后
-   可再签到」那句太长，挤到 ↑↓ 按钮上）。列已给 118px，极端长文案才省略。 */
-.dsm-qoder-pool-checkin{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:12px;line-height:17px;color:var(--dsw-alias-label-tertiary,#999);white-space:nowrap}
-.dsm-qoder-pool-row-actions{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex:none}
+/* 签到格：列宽 140px，左右 padding 收到 6px（内容区 128px，容得下
+   「11:42:53 后可再签到」）。用 .dsm-qoder-pool-table td 同等特异性，
+   否则会被下面通用的 td{padding:10px} 覆盖——此前正是这样白改了两次。 */
+.dsm-qoder-pool-table td.dsm-qoder-pool-checkin{max-width:100%;overflow:hidden;text-overflow:ellipsis;padding-left:6px;padding-right:6px;font-size:12px;line-height:17px;color:var(--dsw-alias-label-tertiary,#999);white-space:nowrap}
+/* 操作列整格撑满并靠右：cell-flex 占满列宽、row-actions 贴右端。 */
+.dsm-qoder-pool-row-actions{width:100%;justify-content:flex-end;display:flex;gap:6px;align-items:center;flex:none}
 .dsm-qoder-pool-table th,.dsm-qoder-pool-table td{padding:10px 10px;vertical-align:middle;text-align:left}
 /* 关键：th/td 必须保持 table-cell。此前把 display:flex 直接放在 td/th 上，
    浏览器会把它们当成 flex 容器、脱离表格列，内容就竖着堆成一列（用户实拍
@@ -500,7 +502,13 @@ export const QODER_CARD_CSS = `
  * 多宽），积分就会紧贴名字后面，右对齐又回到半途 —— 上一版正是这样差了 113px。
  *
  * min-width:0 保留：长账号名要能省略，不能把块撑破。 */
-.dsm-qoder-pool-account-name{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
+/* 账号名整格可点选为当前在用：去掉按钮默认外观，鼠标/键盘都可聚焦。
+   撑满整行高度——此前按钮只有名字那一行的高度（约 20px），可点区域太矮。 */
+.dsm-qoder-pool-account .dsm-qoder-pool-cell-flex{height:100%}
+.dsm-qoder-pool-account-name{display:flex;flex-direction:column;justify-content:center;align-self:stretch;gap:2px;min-width:0;min-height:40px;flex:1 1 auto;appearance:none;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:4px;border-radius:6px}
+.dsm-qoder-pool-account-name:hover:not(:disabled){background:color-mix(in srgb,var(--dsm-qoder-accent) 8%,transparent)}
+.dsm-qoder-pool-account-name:focus-visible{outline:2px solid var(--dsm-qoder-accent);outline-offset:1px}
+.dsm-qoder-pool-account-name:disabled{cursor:default}
 /* 第一行：名字 + 名次 + 「当前使用」+ 上下移，全部**同一行**。
    这一列原来是 5 行竖排（名次 / 箭头 / 徽章 / 测试于 / 上一行结果），把整行
    撑到 90px 以上，而同一行的另外四列各自都只有一行 —— 高度全浪费在这里。
