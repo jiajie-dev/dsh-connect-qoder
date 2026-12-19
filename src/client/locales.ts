@@ -185,7 +185,7 @@ export const en = {
   'row.modelReasoningLabel': 'Reasoning',
   // The single thinking dropdown: `off` replaces the old standalone
   // "Can disable thinking" checkbox as one of the selectable levels.
-  'row.modelReasoningOff': 'Off',
+  'row.modelReasoningOff': 'Off (default)',
   'row.modelReasoningFollowUpstream': 'Upstream default',
   'row.modelReasoningFollowUpstreamNamed': '{effort} (upstream default)',
 
@@ -661,7 +661,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.contextBudget': '上下文',
   'row.modelOutput': '最大输出 {output}',
   'row.modelReasoningLabel': '思考强度',
-  'row.modelReasoningOff': '关闭思考',
+  'row.modelReasoningOff': '关闭思考（默认）',
   'row.modelReasoningFollowUpstream': '跟随上游默认',
   'row.modelReasoningFollowUpstreamNamed': '{effort}（上游默认）',
 

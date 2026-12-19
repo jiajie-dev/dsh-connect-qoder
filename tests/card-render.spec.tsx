@@ -246,8 +246,11 @@ describe('QoderCard render', () => {
     try {
       const select = container.querySelector<HTMLSelectElement>('.dsm-qoder-model-head .dsm-qoder-effort select')!
       const options = Array.from(select.querySelectorAll('option'))
-      expect(options.map(o => o.value)).toEqual(['', 'off', 'low', 'medium', 'xhigh'])
-      expect(options[1]!.textContent).toBe('row.modelReasoningOff')
+      // 能关思考的模型不再列「跟随上游默认」：off 就是默认项，且与下面的
+      // medium 不重复（用户实拍那两行看着像同一个选项写了两遍）。
+      expect(options.map(o => o.value)).toEqual(['off', 'low', 'medium', 'xhigh'])
+      expect(options[0]!.textContent).toBe('row.modelReasoningOff')
+      expect(select.value).toBe('off')
     } finally {
       unmount()
       vi.unstubAllGlobals()

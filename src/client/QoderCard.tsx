@@ -1336,9 +1336,10 @@ export function QoderCard(props: QoderCardProps): ReactElement {
     const efforts = model.thinkingEfforts ?? []
     const canDisable = model.canDisableThinking === true
     if (efforts.length === 0 && !canDisable) return <span />
-    // 回显优先级：用户显式选过的档位 > 选过「关闭思考」> 跟随上游默认。
-    const saved = draft.thinkingEfforts[model.key]
-      ?? (draft.offModelKeys.has(model.key) ? 'off' : '')
+    // 回显优先级：用户显式选过的档位 > 默认档。能关思考的模型没有独立
+    // 「跟随上游默认」项，没显式选过就落到 off——与 defaultEffortFor 的
+    // 默认关行为一致，界面不再写出一个和实际行为不符的默认档。
+    const saved = draft.thinkingEfforts[model.key] ?? (canDisable ? 'off' : '')
     return (
       <span className="dsm-qoder-effort" title={t('row.modelReasoningLabel')}>
         {/* 不画「思考强度」文字标签：与右边的上下文胶囊对齐，靠胶囊底色分层；
@@ -1351,11 +1352,11 @@ export function QoderCard(props: QoderCardProps): ReactElement {
             value={saved}
             onChange={(e) => setThinkingMode(model.key, e.target.value)}
           >
-            <option value="">
-              {model.defaultThinkingEffort === undefined
-                ? t('row.modelReasoningFollowUpstream')
-                : t('row.modelReasoningFollowUpstreamNamed', { effort: model.defaultThinkingEffort })}
-            </option>
+            {/* 能关思考的模型：off 就是默认项，不再列「跟随上游默认」——
+                那一行既和下面的同档位重复，又与实际默认（off）不一致。 */}
+            {!canDisable
+              ? <option value="">{t('row.modelReasoningFollowUpstream')}</option>
+              : null}
             {canDisable ? <option value="off">{t('row.modelReasoningOff')}</option> : null}
             {efforts.map(effort => <option key={effort} value={effort}>{effort}</option>)}
           </select>
