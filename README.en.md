@@ -14,7 +14,13 @@ Connect Qoder (Lingma CN / Global) models to DeepSeek Harness, with a multi-acco
 
 ## Install
 
-This repository's version is not published to npm yet. Install it from this repository:
+Published on npm — install directly:
+
+```bash
+dsh plugin --profile desktop add @jiajie-dev/dsh-connect-qoder
+```
+
+Or install from source (Node / pnpm required):
 
 ```bash
 git clone https://github.com/jiajie-dev/dsh-connect-qoder.git

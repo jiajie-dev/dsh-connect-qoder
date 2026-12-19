@@ -10,11 +10,11 @@
 
 ## 前置条件
 
-- npm 已登录：`npm whoami` 应显示 `dmh2002`（若报 `need auth`，先 `npm login`）。**发布前务必重新敲一次**：token 会在后台被作废，1.3.0 发布前它就已是 401，而 1.2.1 七小时前还用同一枚发成功（见 [`docs/RELEASE_EXPERIENCE.md`](docs/RELEASE_EXPERIENCE.md) §9.1）。
+- npm 已登录：`npm whoami` 应显示 `jiajie-dev`（若报 `need auth`，先 `npm login`）。**发布前务必重新敲一次**：token 会在后台被作废，1.3.0 发布前它就已是 401，而 1.2.1 七小时前还用同一枚发成功（见 [`docs/RELEASE_EXPERIENCE.md`](docs/RELEASE_EXPERIENCE.md) §9.1）。
 - 账号若开启 2FA（两步验证）：`npm publish` 时需**在浏览器确认一步**（见第 7 步）。**这一步请在
   自己的交互式终端里做**，理由见 [`docs/RELEASE_EXPERIENCE.md`](docs/RELEASE_EXPERIENCE.md) §1。
 - GitHub 仓库：`https://github.com/jiajie-dev/dsh-connect-qoder`（默认分支 `main`）。
-- `gh` 已登录且带 `repo` 权限：`gh auth status` 应显示 `Logged in to github.com account dingminhua`、scope 含 `repo`（第 9 步要用）。
+- GitHub 身份为 `jiajie-dev`（第 9 步建 Release 用 git credential 里的 token 调 API；本机没有 `gh`，不要假设它存在）。
 
 ## 每次发布的完整步骤
 
@@ -223,7 +223,7 @@ npm view @jiajie-dev/dsh-connect-qoder --prefer-online dist-tags.latest   # 应�
 **权威验证（必须用这条，绕开本机代理缓存）**——作用域在 registry 路径里要写成 `%2f`：
 
 ```bash
-curl -s --noproxy '*' -H "Cache-Control: no-cache" https://registry.npmjs.org/@dmh2002%2Fdsh-connect-qoder \
+curl -s --noproxy '*' -H "Cache-Control: no-cache" https://registry.npmjs.org/@jiajie-dev%2Fdsh-connect-qoder \
   | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);console.log('latest:',j['dist-tags'].latest);console.log('has X.Y.Z:',!!j.versions['X.Y.Z']);console.log('published:',j.time['X.Y.Z'])})"
 ```
 

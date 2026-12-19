@@ -14,7 +14,13 @@
 
 ## 安装
 
-当前仓库版本尚未发布 npm，请从本仓库安装：
+已发布到 npm，直接安装：
+
+```bash
+dsh plugin --profile desktop add @jiajie-dev/dsh-connect-qoder
+```
+
+也可从源码安装（需 Node / pnpm）：
 
 ```bash
 git clone https://github.com/jiajie-dev/dsh-connect-qoder.git

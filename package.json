@@ -59,12 +59,7 @@
     "README.en.md",
     "CHANGELOG.md",
     "THIRD_PARTY_NOTICES.md",
-    "LICENSE",
-    "docs/DSH-0.2.1-RC1-FOLLOWUP.md",
-    "docs/DSH-0.2.2-RC1-FOLLOWUP.md",
-    "docs/DSH-0.2.2-RC2-FOLLOWUP.md",
-    "docs/DSH-0.2.2-RC3-FOLLOWUP.md",
-    "docs/DSH-0.2.2-RC5-FOLLOWUP.md"
+    "LICENSE"
   ],
   "scripts": {
     "prepack": "npm run build",
