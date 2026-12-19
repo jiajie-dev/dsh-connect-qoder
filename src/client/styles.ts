@@ -287,7 +287,6 @@ export const QODER_CARD_CSS = `
 /* 思考强度选择器：与上下文选择器同一套观感（两者都是「一项设置」）。 */
 /* 思考下拉占原「可关闭思考」勾选框的位置：与旁边的图片勾选、上下文预算同档字号。 */
 .dsm-qoder-effort{display:inline-flex;align-items:center;gap:4px;flex:none;color:var(--dsw-alias-label-secondary,#c6c9d0);font-size:11px;line-height:16px}
-.dsm-qoder-effort label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
 /*
  * 模型行里的两个选择器（上下文档位 / 思考强度）。
  *
@@ -298,7 +297,7 @@ export const QODER_CARD_CSS = `
  */
 .dsm-qoder-inline-select{
   appearance:none;
-  padding:0 14px 0 0;
+  padding:0 8px 0 0;
   margin:0;
   border:0;
   border-radius:0;
@@ -317,12 +316,15 @@ export const QODER_CARD_CSS = `
 /* 选项列表由系统绘制，不继承行内样式：不加背景会在大面积卡片上渲染成
    透明的一列文字（暗色主题下尤其难读）。 */
 .dsm-qoder-inline-select option{background:var(--dsw-alias-bg-layer-2,#24262c);color:var(--dsw-alias-label-primary,#e6e6e6)}
-.dsm-qoder-inline{position:relative;display:inline-flex;align-items:center}
+/* 两个下拉做成浅灰实心小胶囊：靠底色与卡片面分层，不描边。底色取比内容面
+   高一档的中性面，跟随各形态自己的色阶；悬停再抬一档，给出可点的反馈。 */
+.dsm-qoder-inline{position:relative;display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;background:var(--dq-surface-1);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.dsm-qoder-inline:hover{background:var(--dq-surface-2)}
 .dsm-qoder-inline::after{
   content:"";
   position:absolute;
   top:50%;
-  right:3px;
+  right:5px;
   width:5px;
   height:5px;
   transform:translateY(-70%) rotate(45deg);

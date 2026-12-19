@@ -53,6 +53,19 @@ describe('QODER_CARD_CSS', () => {
     expect(ruleOf(QODER_CARD_CSS, 'dsm-qoder-inline-select option')).toContain('background')
   })
 
+  it('两个模型下拉是浅灰实心小胶囊：靠底色分层，不靠描边', () => {
+    // 用户实拍：inline-select 纯文字 + 小箭头完全看不出边界，不知道能点。
+    // 底色加在包裹层（箭头也在同一个胶囊里），select 自身保持透明。
+    const pill = ruleOf(QODER_CARD_CSS, 'dsm-qoder-inline') ?? ''
+    expect(pill).toContain('padding:2px 8px')
+    expect(pill).toContain('border-radius:6px')
+    expect(pill).toContain('background:var(--dq-surface-1)')
+    expect(pill).not.toContain('border:')
+    expect(ruleOf(QODER_CARD_CSS, 'dsm-qoder-inline:hover')).toContain('background:var(--dq-surface-2)')
+    expect(ruleOf(QODER_CARD_CSS, 'dsm-qoder-inline-select')).toContain('padding:0 8px 0 0')
+    expect(ruleOf(QODER_CARD_CSS, 'dsm-qoder-inline::after')).toContain('right:5px')
+  })
+
   it('每条渲染成 <p> 的规则都显式归零浏览器默认边距', () => {
     // 浏览器给 <p> 加 margin:1em 0（16px 上下）。凡是渲染成 <p> 的类，规则里
     // 必须写 margin，否则它上下凭空多出两段空白 —— 而且**调容器的 gap/padding

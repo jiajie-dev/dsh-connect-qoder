@@ -1341,26 +1341,25 @@ export function QoderCard(props: QoderCardProps): ReactElement {
       ?? (draft.offModelKeys.has(model.key) ? 'off' : '')
     return (
       <span className="dsm-qoder-effort" title={t('row.modelReasoningLabel')}>
-        <label>
-          {t('row.modelReasoningLabel')}{' '}
-          <span className="dsm-qoder-inline">
-            <select
-              className="dsm-qoder-inline-select"
-              aria-label={t('row.modelReasoningLabel')}
-              disabled={!canWrite(scope) || siblingBusy}
-              value={saved}
-              onChange={(e) => setThinkingMode(model.key, e.target.value)}
-            >
-              <option value="">
-                {model.defaultThinkingEffort === undefined
-                  ? t('row.modelReasoningFollowUpstream')
-                  : t('row.modelReasoningFollowUpstreamNamed', { effort: model.defaultThinkingEffort })}
-              </option>
-              {canDisable ? <option value="off">{t('row.modelReasoningOff')}</option> : null}
-              {efforts.map(effort => <option key={effort} value={effort}>{effort}</option>)}
-            </select>
-          </span>
-        </label>
+        {/* 不画「思考强度」文字标签：与右边的上下文胶囊对齐，靠胶囊底色分层；
+            名称由 aria-label 与 title 承担，展开后选项本身已说明在选什么。 */}
+        <span className="dsm-qoder-inline">
+          <select
+            className="dsm-qoder-inline-select"
+            aria-label={t('row.modelReasoningLabel')}
+            disabled={!canWrite(scope) || siblingBusy}
+            value={saved}
+            onChange={(e) => setThinkingMode(model.key, e.target.value)}
+          >
+            <option value="">
+              {model.defaultThinkingEffort === undefined
+                ? t('row.modelReasoningFollowUpstream')
+                : t('row.modelReasoningFollowUpstreamNamed', { effort: model.defaultThinkingEffort })}
+            </option>
+            {canDisable ? <option value="off">{t('row.modelReasoningOff')}</option> : null}
+            {efforts.map(effort => <option key={effort} value={effort}>{effort}</option>)}
+          </select>
+        </span>
       </span>
     )
   }

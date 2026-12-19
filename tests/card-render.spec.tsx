@@ -218,7 +218,9 @@ describe('QoderCard render', () => {
       // 该模型上游没声明可关闭思考，所以没有 off 项。
       expect(values[0]).toBe('')
       expect(values.slice(1)).toEqual(['low', 'medium', 'xhigh'])
-      expect(heads[0]!.textContent).toContain('row.modelReasoningLabel')
+      // 不画「思考强度」文字标签，省下的宽度给胶囊；名称仍由 aria-label 承担。
+      expect(picker!.getAttribute('aria-label')).toBe('row.modelReasoningLabel')
+      expect(heads[0]!.textContent).not.toContain('row.modelReasoningLabel')
       // 两个独立的旧控件都不在了：合并成一个下拉。
       expect(container.querySelector('.dsm-qoder-model-off')).toBeNull()
       expect(container.querySelector('.dsm-qoder-model-meta .dsm-qoder-effort')).toBeNull()
