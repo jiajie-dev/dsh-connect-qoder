@@ -998,62 +998,9 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
         : null}
 
       {/* 成员选择就在这张表里完成：复选框即成员资格（workbuddy 的单表同构）。
-          表头带全选/清空，默认全不选——什么都不勾绝不等于「全部」。 */}
+          表头是第一行，签到/测试与全选/全不选那一行移到账号行下方——用户实拍
+          「按钮应该在账号下面，让表头作为第一行」，这样标题那一格不再先于数据。 */}
         <div className="dsm-qoder-pool-members">
-          <div className="dsm-qoder-pool-members-head">
-            {/* 两个旧行合并成一行：标题「本池包含的账号」删掉（用户实拍占地方），
-                左侧是签到/测试，右侧是已选 N / M 与全选/全不选。两组按钮都只
-                作用于这张表里的勾选，紧贴被它们计数的复选框，不再隔一行。 */}
-            <div className="dsm-qoder-pool-actions">
-              <div className="dsm-qoder-pool-actions-group">
-            {/* 签到是这一行里唯一会**带来收益**的动作，所以用 primary 并且在最左
-                （workbuddy 同规：签到按钮在前、测试在后）。区域不支持签到时整个
-                按钮不渲染——空按钮会暗示「这里能签到，只是现在不行」。 */}
-            {pool?.checkinSupported !== true
-              ? null
-              : <button
-                  type="button"
-                  className="dsm-btn dsm-btn-primary"
-                  disabled={!canEditPool || effective.length === 0 || batchBusy || rowTestBusy}
-                  onClick={() => { void runCheckinBatch() }}
-                >
-                  {batchAction === 'checkin' ? t('row.poolCheckingIn') : t('row.poolCheckinAll')}
-                </button>}
-            <button
-              type="button"
-              className="dsm-btn dsm-btn-outline"
-              disabled={!canEditPool || effective.length === 0 || batchBusy || rowTestBusy || targetMisses}
-              title={pool?.targetModelSource === 'none'
-                ? t('row.poolTargetNone')
-                : pool?.targetModelSource === 'stale' ? t('row.poolTargetStale', { model: pool.staleTargetModelId ?? '' }) : undefined}
-              onClick={() => { void runTestBatch() }}
-            >
-              {batchAction === 'test' ? t('row.poolTesting') : t('row.poolTestAll')}
-            </button>
-            {/* 批量测试期间说明「正在逐个处理」并逐行落位进度：宿主每测完一个
-                账号就把那条测量写进快照，卡片在飞期间每 2.5 秒重读一次（见上方
-                那个 effect），所以这句话是真的——并不是「一次性等到最后」。
-                行内测试**不挂这句**：它只测一个账号，「正在逐个账号执行」在只跑
-                一行时是一句假话；行内自己的「测试中…」按钮就是那句轻提示。 */}
-            {batchAction === undefined
-              ? null
-              : <span className="dsm-qoder-pool-hint">{t('row.poolBusyHint')}</span>}
-            {/* 两颗按钮为什么都不能点，就写在它们旁边。这句话原来是一块琥珀色
-                横幅挂在成员表下方——离它解释的按钮整整一屏，而且让页面上唯一
-                有颜色的东西成了一句话脚注，而不是一个错误。 */}
-            {batchAction === undefined && effective.length === 0
-              ? <span className="dsm-qoder-pool-hint">{t('row.poolNoneSelectedHint')}</span>
-              : null}
-              </div>
-            </div>
-            <div className="dsm-qoder-pool-members-actions">
-              <span className="dsm-qoder-pool-hint">
-                {t('row.poolSelectedCount', { count: effective.length, total: pool?.accounts.length ?? 0 })}
-              </span>
-              <button type="button" className="dsm-btn dsm-btn-outline dsm-qoder-pool-small-btn" disabled={pool?.accounts.length === 0 || !canEditPool} onClick={() => selectAll(true)}>{t('row.poolSelectAll')}</button>
-              <button type="button" className="dsm-btn dsm-btn-outline dsm-qoder-pool-small-btn" disabled={effective.length === 0 || !canEditPool} onClick={() => selectAll(false)}>{t('row.poolSelectNone')}</button>
-            </div>
-          </div>
         {/* 签到列只在区域真的支持签到时出现——空列会暗示「这个状态存在，只是
             未知」（workbuddy 同规）。
 
@@ -1320,6 +1267,60 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
             )
           })}
         </div>}
+          <div className="dsm-qoder-pool-members-head">
+            {/* 两个旧行合并成一行：标题「本池包含的账号」删掉（用户实拍占地方），
+                左侧是签到/测试，右侧是已选 N / M 与全选/全不选。两组按钮都只
+                作用于这张表里的勾选，紧贴被它们计数的复选框，不再隔一行。 */}
+            <div className="dsm-qoder-pool-actions">
+              <div className="dsm-qoder-pool-actions-group">
+            {/* 签到是这一行里唯一会**带来收益**的动作，所以用 primary 并且在最左
+                （workbuddy 同规：签到按钮在前、测试在后）。区域不支持签到时整个
+                按钮不渲染——空按钮会暗示「这里能签到，只是现在不行」。 */}
+            {pool?.checkinSupported !== true
+              ? null
+              : <button
+                  type="button"
+                  className="dsm-btn dsm-btn-primary"
+                  disabled={!canEditPool || effective.length === 0 || batchBusy || rowTestBusy}
+                  onClick={() => { void runCheckinBatch() }}
+                >
+                  {batchAction === 'checkin' ? t('row.poolCheckingIn') : t('row.poolCheckinAll')}
+                </button>}
+            <button
+              type="button"
+              className="dsm-btn dsm-btn-outline"
+              disabled={!canEditPool || effective.length === 0 || batchBusy || rowTestBusy || targetMisses}
+              title={pool?.targetModelSource === 'none'
+                ? t('row.poolTargetNone')
+                : pool?.targetModelSource === 'stale' ? t('row.poolTargetStale', { model: pool.staleTargetModelId ?? '' }) : undefined}
+              onClick={() => { void runTestBatch() }}
+            >
+              {batchAction === 'test' ? t('row.poolTesting') : t('row.poolTestAll')}
+            </button>
+            {/* 批量测试期间说明「正在逐个处理」并逐行落位进度：宿主每测完一个
+                账号就把那条测量写进快照，卡片在飞期间每 2.5 秒重读一次（见上方
+                那个 effect），所以这句话是真的——并不是「一次性等到最后」。
+                行内测试**不挂这句**：它只测一个账号，「正在逐个账号执行」在只跑
+                一行时是一句假话；行内自己的「测试中…」按钮就是那句轻提示。 */}
+            {batchAction === undefined
+              ? null
+              : <span className="dsm-qoder-pool-hint">{t('row.poolBusyHint')}</span>}
+            {/* 两颗按钮为什么都不能点，就写在它们旁边。这句话原来是一块琥珀色
+                横幅挂在成员表下方——离它解释的按钮整整一屏，而且让页面上唯一
+                有颜色的东西成了一句话脚注，而不是一个错误。 */}
+            {batchAction === undefined && effective.length === 0
+              ? <span className="dsm-qoder-pool-hint">{t('row.poolNoneSelectedHint')}</span>
+              : null}
+              </div>
+            </div>
+            <div className="dsm-qoder-pool-members-actions">
+              <span className="dsm-qoder-pool-hint">
+                {t('row.poolSelectedCount', { count: effective.length, total: pool?.accounts.length ?? 0 })}
+              </span>
+              <button type="button" className="dsm-btn dsm-btn-outline dsm-qoder-pool-small-btn" disabled={pool?.accounts.length === 0 || !canEditPool} onClick={() => selectAll(true)}>{t('row.poolSelectAll')}</button>
+              <button type="button" className="dsm-btn dsm-btn-outline dsm-qoder-pool-small-btn" disabled={effective.length === 0 || !canEditPool} onClick={() => selectAll(false)}>{t('row.poolSelectNone')}</button>
+            </div>
+          </div>
       </div>
 
       {/* 空池的琥珀横幅**已删**：同一个事实就写在两颗被禁用的按钮旁边，

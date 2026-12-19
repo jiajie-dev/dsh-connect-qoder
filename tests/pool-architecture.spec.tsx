@@ -258,19 +258,22 @@ describe('AccountPool 信息架构：模式条与就近原则', () => {
     }
   })
 
-  it('批量按钮与「已选 N / M」同一行，且在账号表之前、属于成员块', async () => {
-    // 用户实拍把标题行与按钮行合成一行：标题「本池包含的账号」删掉，签到/测试
-    // 与已选/全选/全不选并排，紧贴被它们计数的复选框。
+  it('批量按钮与「已选 N / M」同一行，且在账号行之后、属于成员块', async () => {
+    // 用户实拍：表头作为第一行，签到/测试与已选/全选/全不选移到账号行下方。
     const { container, unmount } = await mountPool()
     try {
       const actions = container.querySelector('.dsm-qoder-pool-actions')
       const membersHead = container.querySelector('.dsm-qoder-pool-members-head')
       const selectActions = container.querySelector('.dsm-qoder-pool-members-actions')
       const table = container.querySelector('.dsm-qoder-pool-table')
+      const firstRow = container.querySelector('.dsm-qoder-pool-row')
       expect(actions).not.toBeNull()
       expect(actions!.closest('.dsm-qoder-pool-members-head')).toBe(membersHead)
       expect(selectActions!.closest('.dsm-qoder-pool-members-head')).toBe(membersHead)
-      expect(actions!.compareDocumentPosition(table!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(table!.compareDocumentPosition(actions!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      // 表头是表格里的第一行，按钮行在它之后。
+      expect(firstRow!.classList.contains('dsm-qoder-pool-row-head')).toBe(true)
+      expect(firstRow!.compareDocumentPosition(actions!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       // 是成员块的子节点，不是它的兄弟。
       expect(actions!.closest('.dsm-qoder-pool-members')).not.toBeNull()
     } finally {
