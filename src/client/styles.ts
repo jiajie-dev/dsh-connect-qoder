@@ -348,14 +348,11 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-usage-cheer:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#5686fe);outline-offset:2px}
 
 /* ---- Account pool ---- */
-/* 「账号池」标题行夹在**两条线**中间：上面是本块的 border-top，下面是
-   .dsm-qoder-pool-actions 的 border-top。要让文字垂直居中，上内边距就必须
-   等于它下方那截间距 —— 下方是容器的 gap:12px，所以这里也取 12px。
-   原来是 8px，文字因此偏上 4px（用户实拍：「让文字在两条线中间垂直居中」）。
-   上一版把上边距压到 8px 是为了回应「红色的部分向上靠拢一些」，那个诉求指的
-   是**标题与上方说明行**之间的空档；几何上正解是让标题居中，而不是继续压小
-   ——压到 8px 会让它离上线近、离下线远，反而更明显。 */
-.dsm-qoder-pool{display:flex;flex-direction:column;gap:12px;margin:0;padding:12px 0 4px;border-top:1px solid var(--dsw-alias-border-l2,#36373b)}
+/* 账号池永远在分栏里当第一块：上面那根线由 .dsm-qoder-panels 的 border-bottom
+   画。这里不再自带 border-top——两条线只隔一个分栏间距，用户实拍「两条横线
+   有点多余」。下面 .dsm-qoder-pool-actions 的 border-top 保留，标题行下方仍有
+   一条分隔线；上内边距沿用已验收的取值，不借删线的机会重调间距。 */
+.dsm-qoder-pool{display:flex;flex-direction:column;gap:12px;margin:0;padding:12px 0 4px}
 .dsm-qoder-pool-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 /* 「谁在服务」这一槽——池关着是选号下拉，池开着是「当前使用」芯片。
    两者由同一条 margin-left:auto 推到右端，标题行不会在两种状态之间跳。
@@ -984,7 +981,7 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-panel-tab-active{color:var(--dsw-alias-label-primary,#e6e6e6);font-weight:600;border-bottom-color:var(--dsm-qoder-accent);background:transparent;box-shadow:none}
 .dsm-qoder-panel{margin-top:12px}
 /* 账号池：标题行不再单独套卡片；模式条与成员表各是一块薄边框中性卡。 */
-.dsm-qoder-pool{gap:10px;padding:10px 0 2px;border-top:1px solid var(--dq-line)}
+.dsm-qoder-pool{gap:10px;padding:10px 0 2px}
 .dsm-qoder-pool-head{gap:8px;padding:0 2px;border:0;border-radius:0;background:transparent;box-shadow:none}
 .dsm-qoder-pool-title{font-size:13px;font-weight:600;letter-spacing:.01em;color:var(--dsw-alias-label-primary,#e6e6e6)}
 .dsm-qoder-pool-current-badge{margin-left:auto;padding:2px 10px;border-radius:999px;background:var(--dsm-qoder-accent-soft);color:var(--dsm-qoder-accent);font-size:12px;font-weight:600;line-height:18px;white-space:nowrap}
@@ -1257,9 +1254,45 @@ export const QODER_CARD_CSS = `
 /* 第一行（区域切换 + 启用）与第二行（活动摘要）是两个独立层级：
    活动条原先 margin-top:0 紧贴第一行，补到 14px，与卡片内其他组间距同拍。 */
 .dsm-qoder-campaigns{margin-top:14px}
-/* 主窗口「插件」页的 Qoder 详情内嵌配置：撑满宿主给配置区的宽度，不重复页头。 */
+/* 主窗口「插件」页的 Qoder 详情内嵌配置：撑满宿主给配置区的宽度，不重复页头。
+   「设置」标题与宿主自己的 h4 分区标题（组成部件 / 来源信息）同级：
+   14px / 20px / 500，标题到正文沿用宿主 detailSection 的 12px 间距。 */
 .dsm-qoder-embedded{width:100%;min-width:0;align-self:stretch}
+.dsm-qoder-embedded{gap:12px}
+.dsm-qoder-embedded-heading{margin:0;font-size:14px;line-height:20px;font-weight:500;color:var(--dsw-alias-label-primary,#e6e6e6)}
 .dsm-qoder-embedded > .dsm-qoder-section-body{min-width:0;padding-top:0}
+/* ── Embedded detail surface ──
+   宿主详情页的页面底是 --dsw-alias-bg-base（暗色 #151517），旧内容面则从
+   --dsw-alias-bg-layer-2（#2c2c2e）起色：最外层卡片比背景亮了一大截，用户实拍
+   「与背景颜色差别较大，感觉奇怪」。只在这枚内嵌形态里把起点换到页面底，混少量
+   正文色与已认可的冷蓝：内容面 #1b1b1d → 模式条 #212125 → 成员表 #29292e，
+   表体是比成员表更靠近页面底的凹槽（#1e1e21）。不改字号、间距、边框强调色；
+   侧边栏整页与旧分区沿用上面已验收的配色，不跟着下沉。 */
+.dsm-qoder-embedded{
+  --dq-base:var(--dsw-alias-bg-base,#151517);
+  --dq-surface-0:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 2.6%,var(--dq-base));
+  --dq-surface-1:color-mix(in srgb,var(--dsm-qoder-accent) 2%,color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 4.4%,var(--dq-base)));
+  --dq-surface-2:color-mix(in srgb,var(--dsm-qoder-accent) 2.4%,color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 7.8%,var(--dq-base)));
+  --dq-surface-well:color-mix(in srgb,var(--dq-base) 55%,var(--dq-surface-2));
+}
+/* 内层仍有几块拿宿主的 bg-layer-2/3 直接起色——那几档是为宿主自己的页面写的，
+   在压回页面底的外层卡片上会重新变成亮斑。把它们接到内嵌形态的四档面上，
+   让「内容面 → 模式条 → 成员表 → 表体」的先后关系在整张卡里不断掉。 */
+.dsm-qoder-embedded .dsm-qoder-model,
+.dsm-qoder-embedded .dsm-qoder-diag{background:var(--dq-surface-1)}
+.dsm-qoder-embedded .dsm-qoder-campaign-row{background:var(--dq-surface-2)}
+.dsm-qoder-embedded .dsm-qoder-pool-row-head{background:var(--dq-surface-1)}
+.dsm-qoder-embedded .dsm-qoder-pool-num,
+.dsm-qoder-embedded .dsm-qoder-pool-select,
+.dsm-qoder-embedded .dsm-qoder-addpat-input,
+.dsm-qoder-embedded .dsm-qoder-addpat-name,
+.dsm-qoder-embedded .dsm-qoder-credit-position{background:var(--dq-surface-2)}
+.dsm-qoder-embedded .dsm-qoder-pool-save-bar,
+.dsm-qoder-embedded .dsm-qoder-account-confirm,
+.dsm-qoder-embedded .dsm-qoder-tab-off-notice,
+.dsm-qoder-embedded .dsm-qoder-campaign-row-status-claimed,
+.dsm-qoder-embedded .dsm-qoder-pool-prov-tag,
+.dsm-qoder-embedded .dsm-qoder-pool-prov-unknown{background:var(--dq-surface-1)}
 `
 
 /**

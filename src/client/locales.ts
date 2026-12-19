@@ -52,6 +52,9 @@ export const en = {
   'row.panelCapabilities': 'Capabilities',
   'row.panelDiag': 'Diagnostics',
   'row.panelAria': 'Card sections',
+  // The section heading above the settings card on the bundle page. The Host
+  // already uses h4 section titles for its own Components / Source sections.
+  'row.settingsTitle': 'Settings',
   'row.diagHint': 'What this page read. Read-only.',
   'row.diagRegion': 'Region',
   'row.diagDomain': 'Upstream domain',
@@ -533,6 +536,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.panelCapabilities': '能力',
   'row.panelDiag': '诊断',
   'row.panelAria': '卡片分区',
+  'row.settingsTitle': '设置',
   'row.diagHint': '本页实际读到的数据，只读。',
   'row.diagRegion': '区域',
   'row.diagDomain': '上游域名',

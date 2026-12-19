@@ -905,6 +905,10 @@ export function QoderCard(props: QoderCardProps): ReactElement {
   if (embeddedSurface) {
     return (
       <section className="dsm-qoder-section dsm-qoder-embedded" aria-label={t('row.title')}>
+        {/* 宿主详情页在插件简介之后用 h4 分区标题（「组成部件」「来源信息」）；
+            设置块也必须有同样的标题，否则正文直接接在说明 Markdown 之后，很难读出
+            哪里开始进入配置。只在嵌入形态画一次，整页与旧分区已有自己的页头。 */}
+        <h4 className="dsm-qoder-embedded-heading">{t('row.settingsTitle')}</h4>
         <div className="dsm-qoder-section-body">{cardBody}</div>
       </section>
     )

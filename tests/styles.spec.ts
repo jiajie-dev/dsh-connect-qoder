@@ -166,17 +166,44 @@ describe('QODER_CARD_CSS', () => {
     expect(value).toContain('overflow-wrap:anywhere')
   })
 
-  it('分栏里当第一块的模型区不画自己的上分隔线（否则与 tab 条两道线只隔 12px）', () => {
+  it('分栏里的第一块不自己再画上分隔线，tab 条下方只剩一根线', () => {
     // 模型区带 border-top——那是一列长页里的段落分隔线。进了分栏之后，tab 条自己
     // 已经有 border-bottom，两道线挨在一起像渲染出错。
     expect(QODER_CARD_CSS).toContain('.dsm-qoder-panel > .dsm-qoder-models:first-child{border-top:0')
-    // **账号池不动**：账号栏的第一块永远是积分偏好那两行，账号池总是第二块，它要
-    // 靠那条线把「谁在服务」与上方的偏好分开（用户实拍要求过那段间距）。给它写一条
-    // `:first-child` 覆盖是空转——它永远不是第一块，却会让下一个人以为那里已被处理。
-    expect(QODER_CARD_CSS).not.toContain('.dsm-qoder-panel > .dsm-qoder-pool:first-child')
-    // 而账号池自己的规则（分隔线 + 内边距）必须还在。
+    // 账号池同样在 tab 条正下方，它自己的 border-top 曾是第二根线。用户确认
+    // 「按你建议删掉『账号池』这条」，所以所有 `.dsm-qoder-pool{…}` 规则都不许
+    // 再把 border-top 加回来；tab 条的 border-bottom 保留（见上面 tab 断言）。
+    const poolRules = [...QODER_CARD_CSS.matchAll(/\.dsm-qoder-pool\{([^}]*)\}/g)].map(m => m[1] ?? '')
+    expect(poolRules.length).toBeGreaterThan(0)
+    for (const rule of poolRules) expect(rule).not.toContain('border-top')
+    expect(ruleOf(QODER_CARD_CSS, 'dsm-qoder-panels')).toContain('border-bottom:1px solid')
+    // 账号池自己的间距仍按已验收的数值走，不借删线的机会重调。
     expect(ruleOf(QODER_CARD_CSS, 'dsm-qoder-pool')).toContain('padding:12px 0 4px')
-    expect(ruleOf(QODER_CARD_CSS, 'dsm-qoder-pool')).toContain('border-top:1px solid')
+    expect(ruleOf(QODER_CARD_CSS, 'dsm-qoder-pool')).toContain('gap:12px')
+  })
+
+  it('内嵌详情卡片以页面底为锚，不再用比背景亮一截的 bg-layer-2 起色', () => {
+    // 用户实拍：详情页内嵌设置卡片的层级颜色与背景差别太大。
+    // 暗色宿主里量到 bg-base #151517 与 bg-layer-2 #2c2c2e 的差；这里钉住
+    // 「从页面底混出几档近邻面，而不是拿整块更亮的层做底」。
+    const embedded = QODER_CARD_CSS.lastIndexOf('.dsm-qoder-embedded{')
+    expect(embedded, '缺少内嵌形态自己的面级作用域').toBeGreaterThan(-1)
+    const palette = QODER_CARD_CSS.slice(embedded, QODER_CARD_CSS.indexOf('}', embedded) + 1)
+    expect(palette).toContain('--dq-base:var(--dsw-alias-bg-base,#151517)')
+    expect(palette).toContain('--dq-surface-0:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 2.6%,var(--dq-base))')
+    expect(palette).toContain('--dq-surface-1:color-mix(in srgb,var(--dsm-qoder-accent) 2%,color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 4.4%,var(--dq-base)))')
+    expect(palette).toContain('--dq-surface-2:color-mix(in srgb,var(--dsm-qoder-accent) 2.4%,color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 7.8%,var(--dq-base)))')
+    // 表体仍是凹槽（比成员表更靠近页面底），而不是比成员表更亮。
+    expect(palette).toContain('--dq-surface-well:color-mix(in srgb,var(--dq-base) 55%,var(--dq-surface-2))')
+    // 只给内嵌形态：侧边栏整页与旧分区保留已经验收过的全局色阶。
+    expect(QODER_CARD_CSS).toContain('--dq-base:var(--dsw-alias-bg-layer-2,#1f2024)')
+    // 已验收的冷蓝强调色不动。
+    expect(QODER_CARD_CSS).toContain('--dsm-qoder-accent:#6f8df7')
+    // 内层还在直接用宿主亮一档的 bg-layer-2/3 起色会在新卡片上变成亮斑，必须接回四档面。
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-model,\n.dsm-qoder-embedded .dsm-qoder-diag{background:var(--dq-surface-1)}')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-campaign-row{background:var(--dq-surface-2)}')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-pool-save-bar,')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-pool-select,')
   })
 
   it('模型列表不给自己加高度上限，也不自己滚动 —— 全部模型都要露出来', () => {
