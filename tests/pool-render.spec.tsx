@@ -116,6 +116,38 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
     document.body.innerHTML = ''
   })
 
+  it('勾选列的表头复选框全选/全不选，不再需要那两个按钮', async () => {
+    // 用户要求：全选/全不选按钮去掉，勾选框独占一列，表头放一个三态复选框。
+    const { container, unmount } = await mountPool()
+    try {
+      const head = container.querySelector<HTMLInputElement>('.dsm-qoder-pool-head-check input[type="checkbox"]')!
+      const boxes = Array.from(container.querySelectorAll<HTMLInputElement>('.dsm-qoder-pool-check input[type="checkbox"]'))
+      expect(head).not.toBeNull()
+      expect(boxes).toHaveLength(2)
+      expect(container.querySelector('.dsm-qoder-pool-members-actions button')).toBeNull()
+      expect(container.textContent).not.toContain('row.poolSelectAll')
+      expect(container.textContent).not.toContain('row.poolSelectNone')
+
+      // 夹具默认全选 → 复选框勾上、无半选。
+      expect(head.checked).toBe(true)
+      expect(head.indeterminate).toBe(false)
+      // 点一下变成全不选：两行都取消。
+      await act(async () => { head.click() })
+      expect(Array.from(container.querySelectorAll<HTMLInputElement>('.dsm-qoder-pool-check input[type="checkbox"]')).some(b => b.checked)).toBe(false)
+      // 手动勾回一个 → 表头进入半选态，由 effect 同步 indeterminate。
+      await act(async () => {
+        const first = container.querySelector<HTMLInputElement>('.dsm-qoder-pool-check input[type="checkbox"]')!
+        first.click()
+      })
+      expect(head.indeterminate).toBe(true)
+      // 再点表头 → 全选。
+      await act(async () => { head.click() })
+      expect(Array.from(container.querySelectorAll<HTMLInputElement>('.dsm-qoder-pool-check input[type="checkbox"]')).every(b => b.checked)).toBe(true)
+    } finally {
+      await unmount()
+    }
+  })
+
   it('只有一张成员表：复选框、状态点、标签与积分同处一行', async () => {
     const { container, unmount } = await mountPool()
     try {
@@ -191,23 +223,17 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
     }
   })
 
-  it('一行只排两行：积分在第一行右端，操作按钮在第二行右端', async () => {
-    // 布局契约写在 CSS 里，jsdom 量不出像素，所以这里断言的是**容器归属**：
-    //  · 积分与名字同在第一个「视觉行」（账号格）里 → 由 CSS 推到该行右端；
-    //  · 操作按钮在行的第二行 → 也是行级子项，由 CSS 推到右端。
-    //
-    // 归属对了，「两行」与「右对齐」才是 CSS 能兑现的；归属错了，无论 CSS
-    // 怎么写都排不出来。
+  it('五格都是行级子项：积分独立成格，操作格独立成格', async () => {
+    // 归属对了 CSS 才能把五格排成两行/五列。此前积分嵌在账号格里，表头五列
+    // 对数据四格，展开后整行错位；现在两者都是行的直接子项。
     const { container, unmount } = await mountPool()
     try {
       const first = container.querySelectorAll('.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head)')[0]!
-      // 积分住在**账号格内**（第一行的容器里），靠 margin-left:auto 推到该格右端；
-      // 放行级的话它的序号在状态之后，只会落在第二行。
-      const credits = first.querySelector('.dsm-qoder-pool-account > .dsm-qoder-pool-credits')
+      const credits = first.querySelector(':scope > .dsm-qoder-pool-credits')
       const actions = first.querySelector(':scope > .dsm-qoder-pool-row-actions')
-      expect(credits, '积分不在账号格（第一行）里').not.toBeNull()
+      expect(credits, '积分不是行级独立格').not.toBeNull()
       expect(actions, '操作按钮不是行的直接子项').not.toBeNull()
-      // 按钮不能再嵌在账号格的名字行里 —— 那样它会跟名字抢同一行。
+      expect(first.querySelector('.dsm-qoder-pool-account > .dsm-qoder-pool-credits')).toBeNull()
       expect(first.querySelector('.dsm-qoder-pool-account-line .dsm-qoder-pool-row-actions')).toBeNull()
     } finally {
       await unmount()
@@ -311,10 +337,10 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
       try {
         expect(container.querySelector('.dsm-qoder-pool-table')?.className)
           .toContain('dsm-qoder-pool-table-checkin')
-        // 5 格：账号 / 积分 / 状态 / 签到 / 操作（最后一格是空表头，只有按钮）。
+        // 6 格：勾选 / 账号 / 积分 / 状态 / 签到 / 操作（末格是空表头，只有按钮）。
         // 中间一版曾把操作列删掉（按钮那时住在名字行里），现在按钮回到行级、
         // 宽屏仍是独立一格，所以空表头也要回来。
-        expect(container.querySelectorAll('.dsm-qoder-pool-row-head > span')).toHaveLength(5)
+        expect(container.querySelectorAll('.dsm-qoder-pool-row-head > span')).toHaveLength(6)
         expect(container.textContent).toContain('row.poolColumnCheckin')
         // 「一键签到」按钮（primary）在批量动作里排最前。
         expect(container.textContent).toContain('row.poolCheckinAll')
@@ -330,7 +356,7 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
       try {
         expect(container.querySelector('.dsm-qoder-pool-table')?.className)
           .not.toContain('dsm-qoder-pool-table-checkin')
-        expect(container.querySelectorAll('.dsm-qoder-pool-row-head > span')).toHaveLength(4)
+        expect(container.querySelectorAll('.dsm-qoder-pool-row-head > span')).toHaveLength(5)
         expect(container.textContent).not.toContain('row.poolCheckinAll')
       } finally {
         await unmount()
@@ -736,7 +762,7 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
           .find(node => (node.textContent ?? '') === 'row.poolBusyHint') as HTMLSpanElement | undefined
       const rows = Array.from(container.querySelectorAll('.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head)'))
       const testOf = (index: number): HTMLButtonElement =>
-        rows[index]!.querySelectorAll('.dsm-qoder-pool-row-actions button')[0] as HTMLButtonElement
+        rows[index]!.querySelector('.dsm-qoder-pool-row-test') as HTMLButtonElement
       const batchTest = Array.from(container.querySelectorAll('.dsm-qoder-pool-actions-group button'))
         .find(b => b.textContent === 'row.poolTestAll') as HTMLButtonElement
       const batchCheckin = Array.from(container.querySelectorAll('.dsm-qoder-pool-actions-group button'))
@@ -807,7 +833,7 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
       // 才不依赖前面哪条跑过。
       await act(async () => { (container.querySelector('.dsm-qoder-pool-log-clear') as HTMLButtonElement).click() })
       const first = container.querySelector('.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head)')!
-      await act(async () => { (first.querySelectorAll('.dsm-qoder-pool-row-actions button')[0] as HTMLButtonElement).click() })
+      await act(async () => { (first.querySelector('.dsm-qoder-pool-row-test') as HTMLButtonElement).click() })
 
       // 请求确实只指向这一行。
       const url = String((fetchMock.mock.calls[fetchMock.mock.calls.length - 1] as unknown[])[0])
@@ -836,12 +862,12 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
     try {
       await act(async () => { (container.querySelector('.dsm-qoder-pool-log-clear') as HTMLButtonElement).click() })
       const first = container.querySelector('.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head)')!
-      await act(async () => { (first.querySelectorAll('.dsm-qoder-pool-row-actions button')[0] as HTMLButtonElement).click() })
+      await act(async () => { (first.querySelector('.dsm-qoder-pool-row-test') as HTMLButtonElement).click() })
       const texts = Array.from(container.querySelectorAll('.dsm-qoder-pool-log-text')).map(node => node.textContent ?? '')
       expect(texts).toHaveLength(1)
       expect(texts[0]).toContain('row.poolLogTestRowMalformed')
       // 锁已释放：不能因为一次没有结果的测试把按钮永久禁用。
-      const btn = first.querySelectorAll('.dsm-qoder-pool-row-actions button')[0] as HTMLButtonElement
+      const btn = first.querySelector('.dsm-qoder-pool-row-test') as HTMLButtonElement
       expect(btn.textContent).toBe('row.poolRowTest')
       expect(btn.disabled).toBe(false)
       expect(container.querySelector('.dsm-qoder-veil')).toBeNull()
@@ -860,9 +886,9 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
     try {
       await act(async () => { (container.querySelector('.dsm-qoder-pool-log-clear') as HTMLButtonElement).click() })
       const first = container.querySelector('.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head)')!
-      await act(async () => { (first.querySelectorAll('.dsm-qoder-pool-row-actions button')[0] as HTMLButtonElement).click() })
+      await act(async () => { (first.querySelector('.dsm-qoder-pool-row-test') as HTMLButtonElement).click() })
       expect(container.querySelector('.dsm-qoder-pool-error')?.textContent).toContain('qoder upstream unavailable')
-      const btn = first.querySelectorAll('.dsm-qoder-pool-row-actions button')[0] as HTMLButtonElement
+      const btn = first.querySelector('.dsm-qoder-pool-row-test') as HTMLButtonElement
       expect(btn.disabled).toBe(false)
       // 行内测试没有遮罩，横幅又会被下一次动作清掉，所以这一行必须落进活动日志。
       const logRows = Array.from(container.querySelectorAll('.dsm-qoder-pool-log-row'))

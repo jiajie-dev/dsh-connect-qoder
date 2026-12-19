@@ -381,30 +381,38 @@ describe('AccountPool 信息架构：模式条与就近原则', () => {
     expect(QODER_CARD_CSS).toMatch(/\.dsm-qoder-pool-save-bar\{[^}]*bottom:0/)
   })
 
-  it('上下移住在行尾操作区：积分 → ↑↓ → 展开，点击区 28px', async () => {
-    // UI 审查后的布局：姓名行只留身份与名次；整表排序是行尾动作，
-    // 和积分、展开箭头排在一起，不再夹在姓名与徽章之间。
+  it('五格与表头对齐：积分独立成格，排序与展开在操作格末尾', async () => {
+    // 此前积分嵌在账号格里，表头五列 / 数据四格 → 列错位。现在把积分提成
+    // 行级第二格，排序与展开并入操作格，顺序 = 账号 → 积分 → 排序 → 展开。
     const { container, unmount } = await mountPool()
     try {
       const row = container.querySelector<HTMLElement>('.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head)')!
       expect(row).not.toBeNull()
       const account = row.querySelector<HTMLElement>(':scope > .dsm-qoder-pool-account')!
-      const credits = account.querySelector<HTMLElement>(':scope > .dsm-qoder-pool-credits')!
-      const move = account.querySelector<HTMLElement>(':scope > .dsm-qoder-pool-move')!
-      const toggle = account.querySelector<HTMLElement>(':scope > .dsm-qoder-pool-row-toggle')!
+      const credits = row.querySelector<HTMLElement>(':scope > .dsm-qoder-pool-credits')!
+      const actions = row.querySelector<HTMLElement>(':scope > .dsm-qoder-pool-row-actions')!
+      const move = actions.querySelector<HTMLElement>(':scope > .dsm-qoder-pool-move')!
+      const toggle = actions.querySelector<HTMLElement>(':scope > .dsm-qoder-pool-row-toggle')!
       expect(account).not.toBeNull()
       expect(credits).not.toBeNull()
       expect(move).not.toBeNull()
       expect(toggle).not.toBeNull()
       // 上下移不再住在姓名与名次那一行里。
       expect(row.querySelector('.dsm-qoder-pool-account-name .dsm-qoder-pool-move')).toBeNull()
-      const children = Array.from(account.children)
-      const creditsAt = children.indexOf(credits)
-      const moveAt = children.indexOf(move)
-      const toggleAt = children.indexOf(toggle)
-      expect(creditsAt).toBeGreaterThanOrEqual(0)
-      expect(moveAt).toBe(creditsAt + 1)
-      expect(toggleAt).toBe(moveAt + 1)
+    // 六格顺序：勾选 / 账号 / 积分 / 状态 / 签到 / 操作；排序与展开在最后一格。
+    const cells = Array.from(row.children)
+    expect(cells).toEqual([
+      row.querySelector(':scope > .dsm-qoder-pool-check-cell'),
+      account, credits,
+      row.querySelector(':scope > .dsm-qoder-pool-probe'),
+      row.querySelector(':scope > .dsm-qoder-pool-checkin'),
+      actions,
+    ])
+      expect(account.querySelector(':scope > .dsm-qoder-pool-credits')).toBeNull()
+      expect(account.querySelector(':scope > .dsm-qoder-pool-row-toggle')).toBeNull()
+      const actionChildren = Array.from(actions.children)
+      expect(actionChildren.indexOf(move)).toBeGreaterThanOrEqual(0)
+      expect(actionChildren.indexOf(toggle)).toBeGreaterThanOrEqual(0)
       expect(move.querySelectorAll('button')).toHaveLength(2)
     } finally {
       await unmount()
@@ -417,7 +425,7 @@ describe('AccountPool 信息架构：模式条与就近原则', () => {
     expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-move + .dsm-qoder-pool-row-toggle::before')
   })
 
-  it('窄形态两行：积分在第一行右端，操作按钮在第二行右端', () => {
+  it('窄形态两行 grid：积分在第一行右端，操作按钮在第二行右端', () => {
     // 用户第三次实拍确定的形态（三行 → 两行）：
     //
     //   第一行：账号 … 积分（推到最右）
@@ -426,11 +434,13 @@ describe('AccountPool 信息架构：模式条与就近原则', () => {
     // 走过的三条路都失败过一次，所以断言同时钉住「现在是什么」和「不该回到什么」。
     const credits = QODER_CARD_CSS.match(/\n\.dsm-qoder-pool-credits\{([^}]*)\}/)?.[1] ?? ''
     expect(credits, '没有 .dsm-qoder-pool-credits 规则').not.toBe('')
-    // 积分靠 auto 外边距贴第一行右端。
-    expect(credits, '积分没有贴到第一行右端').toContain('margin-left:auto')
+    // 积分靠 grid-area 落在第一行右端（justify-self:end）。
+    expect(credits, '积分没有落到第一行右端').toContain('grid-area:credits')
+    expect(credits, '积分没有贴右').toContain('justify-self:end')
     // 且不许折行：数字是这一行的右边界，一折行两行形态就塌了。
     expect(credits, '积分可折行，第一行会被撑成两行').toContain('white-space:nowrap')
-    expect(credits, '积分会被压缩').toContain('flex:none')
+    // grid 项不靠 flex:none 防压缩；justify-self:end 已经把它钉在列右端。
+    expect(credits, '积分没钉在列右端').toContain('justify-self:end')
 
     const checkin = QODER_CARD_CSS.match(/\n\.dsm-qoder-pool-checkin\{([^}]*)\}/)?.[1] ?? ''
     // 右端只有一个主人：签到不再靠 auto 抢（那时按钮在第三行）。
@@ -438,16 +448,17 @@ describe('AccountPool 信息架构：模式条与就近原则', () => {
 
     const actions = QODER_CARD_CSS.match(/\n\.dsm-qoder-pool-row-actions\{([^}]*)\}/)?.[1] ?? ''
     expect(actions, '没有 .dsm-qoder-pool-row-actions 规则').not.toBe('')
-    expect(actions, '按钮没有贴到第二行右端').toContain('margin-left:auto')
-    expect(actions, '按钮不该被压缩').toContain('flex:none')
+    expect(actions, '按钮没有落到第二行右端').toContain('grid-area:actions')
+    expect(actions, '按钮没有贴右').toContain('justify-self:end')
+    expect(actions, '按钮没钉在列右端').toContain('justify-self:end')
     // 独占整行（三行时代）必须不再出现。
     expect(QODER_CARD_CSS, '还留着 flex:1 1 100% 的整行覆盖')
       .not.toMatch(/\.dsm-qoder-pool-row-actions\{[^}]*flex:1 1 100%/)
 
-    // 宽屏是单行网格，按钮在**自己的最后一格**（justify-self:end），窄形态那条
-    // auto 外边距必须在容器查询里让位，否则按钮会被顶出格子。
+    // 宽屏是六列单行网格，按钮仍在最后一格；容器查询里只需撤掉 grid-area。
     const wide = QODER_CARD_CSS.slice(QODER_CARD_CSS.indexOf('@container (min-width:700px)'))
-    expect(wide).toMatch(/\.dsm-qoder-pool-row-actions\{justify-self:end;margin-left:0\}/)
+    expect(wide).toMatch(/\.dsm-qoder-pool-row-actions\{grid-area:auto;justify-self:stretch\}/)
+    expect(wide).toMatch(/\.dsm-qoder-pool-row-actions\{justify-self:end\}/)
   })
 
   it('账号行的断点测**表格**宽度，不测视口——视口断点在设置页里恒成立', () => {
@@ -477,13 +488,15 @@ describe('AccountPool 信息架构：模式条与就近原则', () => {
       QODER_CARD_CSS.indexOf('.dsm-qoder-pool-row{'),
       firstAt,
     )
-    expect(defaults).toMatch(/display:flex;flex-wrap:wrap/)
+    // 窄形态是两行 grid（勾选│账号│积分 / 勾选│状态│签到│操作），不靠 flex 折行。
+    expect(defaults).toMatch(/display:grid;[\s\S]*?grid-template-areas:"select account credits credits" "select probe checkin actions"/)
     // 宽屏那套在容器查询里，读的是那个变量——不是又写一遍列定义。
     const wide = QODER_CARD_CSS.slice(firstAt)
-    expect(wide).toMatch(/@container \(min-width:700px\)\{[\s\S]*?\.dsm-qoder-pool-row\{display:grid;grid-template-columns:var\(--dsm-qoder-pool-cols\)/)
-    // 列轨道只在变量里声明一次；行与表头都消费它，不可能再分叉。
-    expect(QODER_CARD_CSS).toMatch(/--dsm-qoder-pool-cols:minmax/)
-    expect(QODER_CARD_CSS).not.toMatch(/\.dsm-qoder-pool-row\{[^}]*grid-template-columns:minmax/)
+    expect(wide).toMatch(/@container \(min-width:700px\)\{[\s\S]*?\.dsm-qoder-pool-row\{grid-template-areas:none;grid-template-columns:var\(--dsm-qoder-pool-cols\)/)
+    // 宽屏列轨道只在变量里声明一次；行与表头都消费它，不可能再分叉。
+    // 窄形态那套 minmax 是固定的两行三列，只在默认规则里，不在 @container 里。
+    expect(QODER_CARD_CSS).toMatch(/--dsm-qoder-pool-cols:24px minmax/)
+    expect(wide).not.toMatch(/grid-template-columns:minmax/)
   })
 
   it('表头与数据行读同一个列变量——末尾那条轨道是固定 px', () => {
@@ -511,7 +524,7 @@ describe('AccountPool 信息架构：模式条与就近原则', () => {
     expect(actionsTrack).toBeGreaterThanOrEqual(90)
     // 不支持签到的区域少一条签到轨道，但**操作列仍在**（末尾固定 96px）。
     expect(QODER_CARD_CSS).toMatch(
-      /\.dsm-qoder-pool-table:not\(\.dsm-qoder-pool-table-checkin\)\{--dsm-qoder-pool-cols:minmax\(0,1\.9fr\) minmax\(0,\.9fr\) minmax\(0,1\.4fr\) 96px\}/,
+      /\.dsm-qoder-pool-table:not\(\.dsm-qoder-pool-table-checkin\)\{--dsm-qoder-pool-cols:24px minmax\(0,1\.9fr\) minmax\(0,\.9fr\) minmax\(0,1\.4fr\) 96px\}/,
     )
   })
 

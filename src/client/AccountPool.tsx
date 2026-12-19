@@ -415,6 +415,16 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
   const selectAll = (on: boolean) => {
     editDraft(prev => ({ ...prev, memberAccountIds: on ? pool?.accounts.map(a => a.accountId) ?? [] : [] }))
   }
+  // 三态必须看当前勾选（draft），不能看 effective——后者是宿主快照，点勾选框
+  // 不会立刻变，用它会让表头复选框永远停在旧状态。
+  const selectedCount = (pool?.accounts ?? []).filter(a => active.memberAccountIds.includes(a.accountId)).length
+  const allSelected = (pool?.accounts.length ?? 0) > 0 && selectedCount === pool?.accounts.length
+  const someSelected = selectedCount > 0 && !allSelected
+  const headCheckRef = useRef<HTMLInputElement | null>(null)
+  // indeterminate 不能写成 JSX 属性，挂载后同步一次。
+  useEffect(() => {
+    if (headCheckRef.current !== null) headCheckRef.current.indeterminate = someSelected
+  }, [someSelected])
 
   const savePool = async (): Promise<void> => {
     if (settingsScope === undefined) return
@@ -1012,6 +1022,19 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
           ? null
           : <div className={`dsm-qoder-pool-table${checkinOn ? ' dsm-qoder-pool-table-checkin' : ''}${expandedRows.size > 0 ? ' dsm-qoder-pool-table-open' : ''}`}>
           <div className="dsm-qoder-pool-row dsm-qoder-pool-row-head">
+            {/* 勾选列的表头复选框：全勾=勾上、部分勾=半选、没勾=空。点一下
+                全选、再点全不选，替代原来下面那行的两个按钮。 */}
+            <span className="dsm-qoder-pool-head-check">
+              <input
+                ref={headCheckRef}
+                type="checkbox"
+                checked={allSelected}
+                disabled={!canEditPool || (pool?.accounts.length ?? 0) === 0}
+                aria-label={t('row.poolSelectAll')}
+                title={t('row.poolSelectAll')}
+                onChange={(e) => selectAll(e.target.checked)}
+              />
+            </span>
             <span>{t('row.poolColumnAccount')}</span>
             <span>{t('row.poolColumnCredits')}</span>
             <span>{t('row.poolColumnProbe')}</span>
@@ -1033,7 +1056,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                 key={account.accountId}
                 className={`dsm-qoder-pool-row${account.current ? ' dsm-qoder-pool-row-current' : ''}${rowOpen ? ' dsm-qoder-pool-row-open' : ''}`}
               >
-                <span className="dsm-qoder-pool-account">
+                <span className="dsm-qoder-pool-check-cell">
                   <label className="dsm-qoder-pool-check">
                     <input
                       type="checkbox"
@@ -1043,6 +1066,8 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                       onChange={(e) => toggleMember(account.accountId, e.target.checked)}
                     />
                   </label>
+                </span>
+                <span className="dsm-qoder-pool-account">
                   {/* 状态点：排除=红/琥珀、未测=灰、测过=绿/琥珀（workbuddy 同规）。 */}
                   <span className="dsm-qoder-usage-dot" style={{ background: stateColor(account) }} />
                   <span className="dsm-qoder-pool-account-name">
@@ -1093,50 +1118,16 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                       ? null
                       : <span className="dsm-qoder-pool-excluded">{excluded}</span>}
                   </span>
-                  <span className="dsm-qoder-pool-credits">
-                    {/* **一行只留数字**。到期那两句（「最早一批签到积分约…到期」/
-                        「套餐…到期」）曾经并排在这里，占掉整整一个视觉行 —— 用户
-                        实拍三行布局时的第二行就是它们，明确要求「第二行的信息不要了」。
-                        按同一次决定，它们**彻底不渲染**，也不进 title 悬停提示：
-                        界面上不再提供到期时刻。 */}
-                    {account.credits === undefined
-                      ? <span className="dsm-qoder-pool-unknown">{'—'}</span>
-                      : <b>{String(account.credits)}</b>}
-                  </span>
-                  {/* 上移/下移与积分、展开箭头同属行尾操作区，不再夹在姓名、
-                      名次之后。它改的是整张表的顺序；和积分一起靠右、在展开
-                      箭头之前，身份信息区只留名字与名次。首尾仍禁用不隐藏，
-                      按钮保持固定位置。 */}
-                  {canEditPool ? (
-                    <span className="dsm-qoder-pool-move" role="group" aria-label={t('row.poolMoveAria', { accountName: name })}>
-                      <button
-                        type="button"
-                        className="dsm-qoder-pool-move-btn"
-                        title={t('row.poolMoveUp')}
-                        aria-label={t('row.poolMoveUp')}
-                        disabled={orderIds.indexOf(account.accountId) <= 0}
-                        onClick={() => { moveAccount(account.accountId, -1) }}
-                      >↑</button>
-                      <button
-                        type="button"
-                        className="dsm-qoder-pool-move-btn"
-                        title={t('row.poolMoveDown')}
-                        aria-label={t('row.poolMoveDown')}
-                        disabled={orderIds.indexOf(account.accountId) >= orderIds.length - 1}
-                        onClick={() => { moveAccount(account.accountId, 1) }}
-                      >↓</button>
-                    </span>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="dsm-qoder-pool-row-toggle"
-                    aria-expanded={rowOpen}
-                    aria-label={`${t(rowOpen ? 'row.collapse' : 'row.expand')}: ${name}`}
-                    title={t(rowOpen ? 'row.collapse' : 'row.expand')}
-                    onClick={() => { toggleRow(account.accountId) }}
-                  >
-                    <span className="dsm-qoder-chevron" aria-hidden="true" />
-                  </button>
+                </span>
+                <span className="dsm-qoder-pool-credits">
+                  {/* **一行只留数字**。到期那两句（「最早一批签到积分约…到期」/
+                      「套餐…到期」）曾经并排在这里，占掉整整一个视觉行 —— 用户
+                      实拍三行布局时的第二行就是它们，明确要求「第二行的信息不要了」。
+                      按同一次决定，它们**彻底不渲染**，也不进 title 悬停提示：
+                      界面上不再提供到期时刻。 */}
+                  {account.credits === undefined
+                    ? <span className="dsm-qoder-pool-unknown">{'—'}</span>
+                    : <b>{String(account.credits)}</b>}
                 </span>
                 <span className="dsm-qoder-pool-probe" {...(account.probe?.message === undefined ? {} : { title: account.probe.message })}>
                   {/* 主行 = 结果 · 原因（workbuddy 的 probeLine 同规）：原因写进主行
@@ -1205,6 +1196,38 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                     </span>
                   : null}
                 <span className="dsm-qoder-pool-row-actions">
+                  {/* 整表排序与展开都收在最后一格的操作组里：账号格只留身份
+                      信息，操作格 = 排序 ↑↓ → 展开 → 测试 → 删除。 */}
+                  {canEditPool ? (
+                    <span className="dsm-qoder-pool-move" role="group" aria-label={t('row.poolMoveAria', { accountName: name })}>
+                      <button
+                        type="button"
+                        className="dsm-qoder-pool-move-btn"
+                        title={t('row.poolMoveUp')}
+                        aria-label={t('row.poolMoveUp')}
+                        disabled={orderIds.indexOf(account.accountId) <= 0}
+                        onClick={() => { moveAccount(account.accountId, -1) }}
+                      >↑</button>
+                      <button
+                        type="button"
+                        className="dsm-qoder-pool-move-btn"
+                        title={t('row.poolMoveDown')}
+                        aria-label={t('row.poolMoveDown')}
+                        disabled={orderIds.indexOf(account.accountId) >= orderIds.length - 1}
+                        onClick={() => { moveAccount(account.accountId, 1) }}
+                      >↓</button>
+                    </span>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="dsm-qoder-pool-row-toggle"
+                    aria-expanded={rowOpen}
+                    aria-label={`${t(rowOpen ? 'row.collapse' : 'row.expand')}: ${name}`}
+                    title={t(rowOpen ? 'row.collapse' : 'row.expand')}
+                    onClick={() => { toggleRow(account.accountId) }}
+                  >
+                    <span className="dsm-qoder-chevron" aria-hidden="true" />
+                  </button>
                   {/* 行内测试：在飞时**只**改这一行的按钮文字并锁住同类按钮，
                       不抬遮罩（workbuddy 同规：测试「keeps no veil」）。按钮自变
                       「测试中…」+ 禁用，就是这一行的轻提示——与删除按钮在飞的
@@ -1213,7 +1236,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                       不受影响。 */}
                   <button
                     type="button"
-                    className="dsm-btn dsm-btn-outline dsm-qoder-pool-small-btn"
+                    className="dsm-btn dsm-btn-outline dsm-qoder-pool-small-btn dsm-qoder-pool-row-test"
                     title={rowTestingId === account.accountId ? t('row.poolTesting') : t('row.poolRowTest')}
                     aria-label={rowTestingId === account.accountId ? t('row.poolTesting') : t('row.poolRowTest')}
                     disabled={!canEditPool || batchBusy || rowTestBusy || targetMisses}
@@ -1317,8 +1340,6 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
               <span className="dsm-qoder-pool-hint">
                 {t('row.poolSelectedCount', { count: effective.length, total: pool?.accounts.length ?? 0 })}
               </span>
-              <button type="button" className="dsm-btn dsm-btn-outline dsm-qoder-pool-small-btn" disabled={pool?.accounts.length === 0 || !canEditPool} onClick={() => selectAll(true)}>{t('row.poolSelectAll')}</button>
-              <button type="button" className="dsm-btn dsm-btn-outline dsm-qoder-pool-small-btn" disabled={effective.length === 0 || !canEditPool} onClick={() => selectAll(false)}>{t('row.poolSelectNone')}</button>
             </div>
           </div>
       </div>

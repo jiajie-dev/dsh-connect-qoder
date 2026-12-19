@@ -53,18 +53,29 @@ describe('QODER_CARD_CSS', () => {
     expect(ruleOf(QODER_CARD_CSS, 'dsm-qoder-inline-select option')).toContain('background')
   })
 
-  it('账号表头常显，且与两行数据同构（窄形态不再整行隐藏）', () => {
+  it('账号表头常显且只占一行（窄形态不再整行隐藏）', () => {
     const head = ruleOf(QODER_CARD_CSS, 'dsm-qoder-pool-row-head') ?? ''
     expect(head).toContain('display:grid')
+    expect(head).toContain('grid-template-columns:var(--dsm-qoder-pool-cols)')
     expect(head).not.toContain('display:none')
     // 曾有一条「未展开任何行时隐藏表头」的覆盖规则，让常显在默认态失效。
     expect(QODER_CARD_CSS).not.toContain('.dsm-qoder-pool-table:not(.dsm-qoder-pool-table-open) .dsm-qoder-pool-row-head{display:none}')
-    // 窄形态两行：账号/积分在上，状态/签到/操作在下。
-    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-row-head > span:nth-child(1){grid-area:1/1}')
-    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-row-head > span:nth-child(2){grid-area:1/3;text-align:right}')
-    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-row-head > span:nth-child(3){grid-area:2/1}')
-    // 宽屏回到 5 轨道时撤掉窄形态的 grid-area。
-    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-row-head > span{grid-area:auto}')
+    // 六列（勾选/账号/积分/状态/签到/操作）单行，表头复选框占位。
+    expect(QODER_CARD_CSS).toContain('--dsm-qoder-pool-cols:24px minmax(0,1.75fr)')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-head-check')
+  })
+
+  it('账号行是六格网格，展开态与表头一一对应', () => {
+    // 根因：表头五列，数据行此前把积分嵌在账号格里，实际只有四格 → 列错位。
+    // 现在勾选独立成格、积分提成格，六格各占 grid-area：窄两行、宽单行六列。
+    const row = ruleOf(QODER_CARD_CSS, 'dsm-qoder-pool-row') ?? ''
+    expect(row).toContain('grid-template-areas:"select account credits credits" "select probe checkin actions"')
+    expect(row).not.toContain('display:flex')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-check-cell{grid-area:select')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-credits{grid-area:credits;justify-self:end')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-row-actions{grid-area:actions;justify-self:end')
+    // 宽屏撤掉两行命名区，回到单行六列。
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-row{grid-template-areas:none;grid-template-columns:var(--dsm-qoder-pool-cols)')
   })
 
   it('两个模型下拉是浅灰实心小胶囊：靠底色分层，不靠描边', () => {
