@@ -390,7 +390,22 @@ describe('Qoder shim chat translation', () => {
     })
     const resp = await chat(shim, { reasoning_effort: 'off' })
     expect(resp.status).toBe(200)
-    expect(calls[0]!.reasoningEffort).toBeUndefined()
+    // 关闭必须**显式**下发 none。此前这里把 off 变成「不发档位字段」，上游便
+    // 用模型默认档（dfmodel = high）继续思考 —— 用户实拍：选了关闭思考，50 条
+    // 回复里仍有 35 条带 reasoning 块、10 万+ 字符。
+    expect(calls[0]!.reasoningEffort).toBe('none')
+    expect(calls[0]!.isReasoning).toBe(false)
+  })
+
+  it('关闭思考但没保存过档位时，也要下发 none（不能静默回落上游默认档）', async () => {
+    const calls: ChatCall[] = []
+    const shim = await startShim({
+      upstream: stubUpstream({}, calls),
+      reasoningEffortOf: () => undefined,
+    })
+    const resp = await chat(shim, { reasoning_effort: 'off' })
+    expect(resp.status).toBe(200)
+    expect(calls[0]!.reasoningEffort).toBe('none')
     expect(calls[0]!.isReasoning).toBe(false)
   })
 

@@ -2,6 +2,21 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## 1.28.4 (2026-12-22)
+
+> **修复「关闭思考」没有真正关闭：`off` 必须显式下发 `none`。**
+
+### 修复
+
+- **关闭思考没有生效**：shim 此前把 `reasoningEffort: "off"` 转成「不发档位字段」，
+  以为上游会据此关闭；实测相反——不发字段等于让上游用模型默认档（`dfmodel` 是
+  `high`），用户实拍「选了关闭思考，回复里仍有 reasoning 块」。现在按 Qoder 官方
+  客户端形态显式下发 `reasoningEffort: "none"` + `parameters.reasoning_effort: "none"`。
+  实测：修复后重新切到 `qoder/dfmodel` + off，6 条回复 reasoning 字符全为 0（此前
+  50 条里 35 条带 reasoning、共 10 万+ 字符）。
+- **两条新测试**：`off` 要下发 `none`（不管有没有保存过档位），一条对应「保存过
+  档位仍让位给 off」，一条对应「没保存过档位也不能静默回落上游默认档」。
+
 ## 1.28.3 (2026-12-19)
 
 > **账号池表格列宽与切换交互收尾。** 只改界面布局和交互，不动上游协议与请求路径。

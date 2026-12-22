@@ -697,13 +697,19 @@ export function createQoderShim(options: QoderShimOptions): QoderShim {
     // 「medium（上游默认）」、请求体里却没有档位字段 —— 上游拿到的还是它自己
     // 的默认（碰巧一致），而用户换一个模型、宿主换一个档位，界面与实际行为就
     // 对不上了。请求里的档位是宿主**此刻**的决定，比一张可能过期的保存表更近。
+    //
+    // **关闭思考必须显式下发 none。** `off` 此前被转成「不发档位字段」，以为
+    // 上游会据此关闭——实测相反：不发字段 = 上游用模型默认档（dfmodel 是 high），
+    // 用户实拍「选了关闭思考，每条回复仍有 reasoning 块」。Qoder 官方客户端的
+    // 关闭形态正是 `reasoningEffort: "none"` + `parameters.reasoning_effort:
+    // "none"`（见 upstream.ts chatStream 的注释），这里照它发送。
     const requestedOff = body.reasoning_effort === 'off'
     const requestedEffort = typeof body.reasoning_effort === 'string' && body.reasoning_effort !== ''
       ? body.reasoning_effort
       : undefined
     const effort = savedEffort ?? requestedEffort
     const isReasoning = effort !== undefined && !requestedOff ? true : isReasoningRequested(body)
-    const reasoningEffort = requestedOff ? undefined : effort
+    const reasoningEffort = requestedOff ? 'none' : effort
 
     // 客户端断开要中止上游（否则上游继续烧额度），且断开前的失败不该记成账号
     // 的测量。监听**响应**的 close 而非请求的：请求流被读完后 Node 会自行
