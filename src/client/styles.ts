@@ -258,7 +258,8 @@ export const QODER_CARD_CSS = `
  * 颜色、圆角、虚线灰显全部复用上面的 .dsm-qoder-model-promo* 一族，两个表面
  * 不各写一套。
  */
-.dsm-qoder-model-label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;vertical-align:baseline;min-width:0}
+.dsm-qoder-model-label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;vertical-align:baseline;min-width:0;max-width:100%}
+.dsm-qoder-model-label>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .dsm-qoder-model-label-promo{max-width:6em;overflow:hidden;text-overflow:ellipsis}
 /*
  * 别家 provider 行上那枚胶囊：**逐条复现宿主 Tag 的几何**（0.2.2-rc.1 的
@@ -281,6 +282,9 @@ export const QODER_CARD_CSS = `
 /* 最大输出从第二行挪上来：只读信息，弱一档、不抢可点控件。 */
 .dsm-qoder-model-output{flex:none;color:var(--dsw-alias-label-tertiary,#999);font-size:11px;line-height:16px;white-space:nowrap}
 .dsm-qoder-model-meta-tag{padding:1px 7px;border-radius:999px;font-size:11px;line-height:15px;background:rgba(174,179,187,.11);color:var(--dsw-alias-label-secondary,#c6c9d0)}
+/* 上游当前负载图标（照 WorkBuddy 的 busy 小人）：模型名之后、同行。 */
+.dsm-qoder-load{flex:none;display:inline-flex;align-items:center;block-size:12px;color:var(--dsm-qoder-load-color,currentColor);vertical-align:-2px}
+.dsm-qoder-load svg{display:block;block-size:12px;inline-size:auto}
 .dsm-qoder-context-budget{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex:none;margin:0;padding:0;border:0;color:var(--dsw-alias-label-secondary,#c6c9d0);font-size:11px;line-height:16px}
 .dsm-qoder-context-budget label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
 .dsm-qoder-context-budget input{margin:0;accent-color:var(--dsw-alias-brand-primary,#5686fe)}

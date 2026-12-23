@@ -16,10 +16,14 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QoderCard } from '../src/client/QoderCard.tsx'
 import { ComposerCredits } from '../src/client/ComposerCredits.tsx'
+import { __resetLoadSnapshotForTests } from '../src/client/load-snapshot.ts'
 import {
   QODER_POLL_MINUTES_DEFAULT,
   QODER_POLL_MINUTES_OPTIONS,
   pollMinutesOf,
+  QODER_LOAD_REFRESH_SECONDS_DEFAULT,
+  QODER_LOAD_REFRESH_SECONDS_OPTIONS,
+  loadRefreshSecondsOf,
 } from '../src/status-paths.ts'
 import type { QoderPollMinutes } from '../src/status-paths.ts'
 
@@ -57,7 +61,9 @@ function stubUsageFetch(): { hits: number[] } {
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input)
     if (url.includes('/plugins/dsh-connect-qoder/usage')) {
-      hits.push(Date.now())
+      // `pollMinutes` 管的是打上游的 full 文档；`detail=fast` 是本地内存读，
+      // 由独立的 `loadRefreshSeconds` 节奏驱动，不计入这里的轮询次数。
+      if (!url.includes('detail=fast')) hits.push(Date.now())
       const region = new URL(url, 'http://localhost').searchParams.get('region') ?? 'cn'
       return { ok: true, status: 200, json: async () => usageDoc(region) } as Response
     }
@@ -118,6 +124,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  __resetLoadSnapshotForTests()
   document.body.innerHTML = ''
 })
 
@@ -314,6 +321,72 @@ describe('输入框积分读数：同一条节奏', () => {
       expect(hits.length).toBe(afterMount)
       await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
       expect(hits.length).toBe(afterMount + 1)
+    } finally {
+      await unmount()
+    }
+  })
+})
+
+describe('loadRefreshSecondsOf：负载刷新间隔独立白名单', () => {
+  it('默认 60 秒，五档都认，坏值退回默认', () => {
+    expect(loadRefreshSecondsOf(undefined)).toBe(QODER_LOAD_REFRESH_SECONDS_DEFAULT)
+    expect(QODER_LOAD_REFRESH_SECONDS_OPTIONS).toEqual([0, 30, 60, 120, 300])
+    for (const seconds of QODER_LOAD_REFRESH_SECONDS_OPTIONS) {
+      expect(loadRefreshSecondsOf({ loadRefreshSeconds: seconds })).toBe(seconds)
+    }
+    for (const bad of [-1, 1, 15, '60', null, [], 999]) {
+      expect(loadRefreshSecondsOf({ loadRefreshSeconds: bad })).toBe(60)
+    }
+  })
+})
+
+describe('卡片负载只读刷新：按独立间隔读 detail=fast，不动积分数字', () => {
+  it('配置 0 时完全不发后台负载读', async () => {
+    stubUsageFetch()
+    const { unmount } = await mountCardWith(scopeOf({ loadRefreshSeconds: 0 }))
+    const fastHits = (): string[] => (vi.mocked(globalThis.fetch) as ReturnType<typeof vi.fn>).mock.calls
+      .map(call => String(call[0]))
+      .filter(url => url.includes('/plugins/dsh-connect-qoder/usage') && url.includes('detail=fast'))
+    try {
+      await act(async () => { await vi.advanceTimersByTimeAsync(1_000) })
+      const afterMount = fastHits().length
+      await act(async () => { await vi.advanceTimersByTimeAsync(600_000) })
+      expect(fastHits().length).toBe(afterMount) // 挂载后没有任何后台负载读
+    } finally {
+      await unmount()
+    }
+  })
+
+  it('配置 30 秒时按 30 秒节奏读 fast 文档，且只更新 loadStatus', async () => {
+    const initial = {
+      ...usageDoc('cn'),
+      credits: { total: 888, expiringSoon: 0, packages: [] },
+      models: [{ key: 'dfmodel', name: 'DeepSeek-Flash', loadStatus: 'idle', contextWindow: 200_000, nativeContextWindow: 200_000, maxTokens: 32_768 }],
+    }
+    const fastDoc = {
+      ...initial,
+      credits: { total: 111, expiringSoon: 0, packages: [] },
+      models: [{ ...initial.models[0], loadStatus: 'congested' }],
+    }
+    const urls: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      urls.push(url)
+      if (!url.includes('/plugins/dsh-connect-qoder/usage')) {
+        return { ok: false, status: 404, json: async () => ({}) } as Response
+      }
+      return { ok: true, status: 200, json: async () => url.includes('detail=fast') ? fastDoc : initial } as Response
+    }))
+    const { container, unmount } = await mountCardWith(scopeOf({ loadRefreshSeconds: 30 }))
+    try {
+      await act(async () => { await vi.advanceTimersByTimeAsync(30_000) })
+      const icon = container.querySelector('.dsm-qoder-load')
+      expect(icon).not.toBeNull()
+      expect(icon?.getAttribute('title')).toBe('row.loadCongested')
+      // fast 文档的积分数字绝不能盖到完整文档上。
+      expect(container.textContent).not.toContain('111')
+      // 后续只读 detail=fast，不打 full 文档。
+      expect(urls.filter(u => u.includes('detail=fast')).length).toBeGreaterThan(2)
     } finally {
       await unmount()
     }

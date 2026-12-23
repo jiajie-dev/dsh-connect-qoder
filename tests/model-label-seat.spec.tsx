@@ -5,7 +5,7 @@
  * 背景：`conversation.input.model.label` 由宿主
  * `@deepseek-ai/dsh-client-ui-model-selection` 声明。改口之前它是 `single`：
  * 只有一格，所有注册共用 `undefined` 那格，`entriesOfSlot` 去重后只剩优先级最小
- * 的第一条，其余**永远轮不到**且没有任何日志。这就是三家连接器被迫按 -101 /
+ * 的第一条，其余**永远轮不到**且没有任何日志。这就是三家连接器被迫按 -106 /
  * -102 / -105 互相压价的原因——不是谁写错了，是槽的基数。
  *
  * `keyed` 是这次要对齐的契约：每个 `options.key` 自成一格，owner 逐行派发
@@ -70,6 +70,14 @@ function claim(slotCore: ClaimableSlot): void {
 }
 
 describe('declaredSlotKind', () => {
+  it('single 槽的优先级必须压过 workbuddy 实测的 -105', () => {
+    // 2026-12-23 实拍：workbuddy 把 MODEL_LABEL_PRIORITY 从 -100 降到 -105 后，
+    // 我们的 -101 在 single 槽里输给了它；而 workbuddy 是终点型组件、不委托，
+    // 于是 Qoder 行的负载图标与促销胶囊全部消失（用户截图确认）。
+    // 宿主仍是 single 槽时，这里必须比 -105 更小。
+    expect(QODER_MODEL_LABEL_PRIORITY).toBeLessThan(-105)
+  })
+
   it('读出宿主实际声明的 kind', () => {
     expect(declaredSlotKind(core('single'), SLOT)).toBe('single')
     expect(declaredSlotKind(core('keyed'), SLOT)).toBe('keyed')

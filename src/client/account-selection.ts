@@ -23,12 +23,14 @@ import {
   nextRegionPool,
   QODER_SAVE_PATH,
   QODER_POLL_MINUTES_FIELD,
+  QODER_LOAD_REFRESH_SECONDS_FIELD,
   QODER_SIDEBAR_PANEL_FIELD,
   pollMinutesOf,
+  loadRefreshSecondsOf,
   sidebarPanelEnabledOf,
   unwrapVolatileDeep,
 } from '../status-paths.ts'
-import type { QoderCreditPosition, QoderPollMinutes, QoderWebRegion } from '../status-paths.ts'
+import type { QoderCreditPosition, QoderPollMinutes, QoderLoadRefreshSeconds, QoderWebRegion } from '../status-paths.ts'
 
 /**
  * The slice of the bound settings scope this module writes through.
@@ -165,6 +167,38 @@ export async function writePollMinutes(
     delivered = false
   }
   if (delivered && pollMinutesOf(scope.getSnapshot().value) === minutes) return
+  throw hostError instanceof Error
+    ? hostError
+    : new QoderSettingsWriteError(field, 'neither the Host save endpoint nor the settings scope persisted the value')
+}
+
+/**
+ * 写侧：模型负载图标的刷新间隔（秒），与 {@link writePollMinutes} 同形的顶层标量写入。
+ *
+ * 0 = 关闭后台刷新；档位白名单校验，写错视为未落地。
+ */
+export async function writeLoadRefreshSeconds(
+  scope: QoderAccountScope,
+  seconds: QoderLoadRefreshSeconds,
+): Promise<void> {
+  const field = QODER_LOAD_REFRESH_SECONDS_FIELD
+  let hostError: unknown
+  try {
+    const authoritative = await saveTopLevelViaHostEndpoint(field, seconds)
+    if (authoritative !== undefined) {
+      try { await scope.set(field, authoritative[field]) } catch { /* 可选 */ }
+    }
+    return
+  } catch (error) {
+    hostError = error
+  }
+  let delivered = false
+  try {
+    delivered = (await scope.set(field, seconds)) !== false
+  } catch {
+    delivered = false
+  }
+  if (delivered && loadRefreshSecondsOf(scope.getSnapshot().value) === seconds) return
   throw hostError instanceof Error
     ? hostError
     : new QoderSettingsWriteError(field, 'neither the Host save endpoint nor the settings scope persisted the value')

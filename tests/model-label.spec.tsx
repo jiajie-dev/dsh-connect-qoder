@@ -173,6 +173,32 @@ describe('选择器标签：徽标三态与卡片同源', () => {
     await unmount()
   })
 
+  it('选择器行也显示上游负载图标（与卡片模型行同源）', async () => {
+    stubFetch([row({ loadStatus: 'idle' })])
+    const { container, unmount } = await mount({})
+    const icon = container.querySelector('.dsm-qoder-load')
+    expect(icon).not.toBeNull()
+    expect(icon?.getAttribute('title')).toContain('row.loadIdle')
+    await unmount()
+  })
+
+  it('上游没给负载档位时选择器行不画图标', async () => {
+    stubFetch([row({})])
+    const { container, unmount } = await mount({})
+    expect(container.querySelector('.dsm-qoder-load')).toBeNull()
+    expect(container.textContent).toContain('Qwen3.8-Max')
+    await unmount()
+  })
+
+  it('输入框下方当前模型（trigger）同样显示负载图标', async () => {
+    stubFetch([row({ loadStatus: 'idle' })])
+    const { container, unmount } = await mount({ placement: 'trigger' })
+    const icon = container.querySelector('.dsm-qoder-load')
+    expect(icon).not.toBeNull()
+    expect(icon?.getAttribute('title')).toContain('row.loadIdle')
+    await unmount()
+  })
+
   it('窗口外画灰显虚线，悬停写明几点生效', async () => {
     vi.setSystemTime(OUTSIDE_WINDOW)
     stubFetch([row({ promotion: parsedPromo({ active: true }) })])

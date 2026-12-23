@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   parseUpstreamModel,
+  mergeLoadStatuses,
   fallbackModelInfo,
   modelDisplayName,
   initialEnabledKeys,
@@ -64,6 +65,32 @@ describe('model parsing', () => {
   it('falls back to max_input_tokens and then the default', () => {
     expect(parseUpstreamModel(rawModel({ max_input_tokens: 500_000 })).contextWindow).toBe(500_000)
     expect(parseUpstreamModel(rawModel({ max_input_tokens: undefined })).contextWindow).toBe(200_000)
+  })
+
+  it('reads the upstream load status from raw.status (idle in the measured catalog)', () => {
+    const info = parseUpstreamModel(rawModel({ raw: { status: 'idle' } }))
+    expect(info.loadStatus).toBe('idle')
+  })
+
+  it('does not invent a load status when upstream omits it or returns an unknown value', () => {
+    // 实测 xmodel（MiMo-V2.6-Pro）就没有这个字段；未知字符串也不猜。
+    expect(parseUpstreamModel(rawModel({ raw: {} })).loadStatus).toBeUndefined()
+    expect(parseUpstreamModel(rawModel({ raw: { status: 'busy' } })).loadStatus).toBe('busy')
+    expect(parseUpstreamModel(rawModel({ raw: { status: 'draining' } })).loadStatus).toBeUndefined()
+    expect(parseUpstreamModel(rawModel({ raw: { status: 7 } })).loadStatus).toBeUndefined()
+  })
+
+  it('mergeLoadStatuses 只换负载档位，缺席时真的删掉键', () => {
+    const base = parseUpstreamModel(rawModel({ raw: { status: 'idle' } }))
+    const changed = mergeLoadStatuses([base], [rawModel({ raw: { status: 'congested' } })])[0]!
+    expect(changed.loadStatus).toBe('congested')
+    expect(changed.key).toBe(base.key)
+    expect(changed.thinkingEfforts).toBe(base.thinkingEfforts)
+    // 上游这次没给 status：不能留着上一分钟的 idle 冒充现状，也不留 undefined 键。
+    const dropped = mergeLoadStatuses([changed], [rawModel({ raw: {} })])[0]!
+    expect('loadStatus' in dropped).toBe(false)
+    // 档位没变时返回原对象，避免无谓重渲染。
+    expect(mergeLoadStatuses([base], [rawModel({ raw: { status: 'idle' } })])[0]).toBe(base)
   })
 
   it('canDisableThinking is true when thinking_config.disabled exists', () => {

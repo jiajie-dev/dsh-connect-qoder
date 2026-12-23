@@ -47,10 +47,17 @@ import type { ReactElement, ReactNode } from 'react'
 import { promoDisplayAt } from '../promo.ts'
 import type { QoderPromotion } from '../promo.ts'
 import { hostLanguage, promoBadgeLabel, promoBadgeTooltip } from './promo-badge.ts'
+import { LoadIcon } from './load-icon.tsx'
 import { ForeignModelLabel } from './host-badge.tsx'
 import { QODER_COMPOSER_PROVIDERS } from './ComposerCredits.tsx'
-import { QODER_USAGE_PATH, withQoderRegionFastDetail } from '../status-paths.ts'
-import type { QoderWebModel, QoderWebRegion, QoderWebUsage } from '../status-paths.ts'
+import type { QoderWebModel, QoderWebRegion } from '../status-paths.ts'
+import {
+  fetchLoadSnapshot,
+  freshLoadSnapshot,
+  subscribeLoadTick,
+  __resetLoadSnapshotForTests,
+} from './load-snapshot.ts'
+import type { RegionLoadSnapshot } from './load-snapshot.ts'
 import type { Translate } from './locales.ts'
 
 /** The slot key（宿主 model-selection 声明的槽，ownerProps 见 `QoderModelLabelProps`）. */
@@ -68,28 +75,30 @@ export const QODER_MODEL_LABEL_PROVIDERS: readonly string[] = Object.keys(QODER_
 /**
  * 本插件在这个 single 槽上的注册优先级。
  *
- * **必须小于 -100**，那是 workbuddy 的 `MODEL_LABEL_PRIORITY`。宿主的 single 槽
- * 只渲染一条注册，按 priority **升序取首条**（小者先）。所以「排在哪」就是
- * 「能不能被看见」。
+ * **必须小于 -105**，那是 workbuddy 当前实测的 `MODEL_LABEL_PRIORITY`。宿主的
+ * single 槽只渲染一条注册，按 priority **升序取首条**（小者先）。所以「排在哪」
+ * 就是「能不能被看见」。
  *
  * 为什么非要排在它前面：workbuddy 是**终点型**组件 —— 它的文件头明确写着
  * `does not read the slot ledger, does not look for another plugin's
  * registration, and does not render another plugin's component`，它不会把座位
- * 交还给别人。此前这里是 -1（注释误以为对方用的是默认的 0），于是 workbuddy
- * 稳稳抢在前面，**qoder 的促销胶囊在模型选择器里一次都没显示过**（用户实拍：
- * 卡片里有「错峰 4 折」，选择器里没有）。
+ * 交还给别人。此前这里是 -1（注释误以为对方用的是默认的 0），后来对方降到
+ * -100 时我们跟到 -101，2026-12-23 对方又降到 -105：用户实拍右下角模型列表
+ * 里 workbuddy 行有负载图标、Qoder 行什么都没有（连促销胶囊一起消失），正是
+ * single 槽被 workbuddy 赢走、我们的组件一次都没被调用所致。
  *
- * 取 **-101** 而不是一个大得多的负数：只争一格，把身后的位置留给将来任何正常
- * 的插件。这条优先级只影响「这一行由谁画」，不会动到别人的 provider 行 ——
- * 本组件会把非 qoder 的行委托回去（见 `createQoderModelLabel`）。
+ * 取 **-106**（只比 -105 小一步）：只争一格，把身后的位置留给将来任何正常插件。
+ * 这条优先级只影响「这一行由谁画」，不会动到别人的 provider 行 —— 本组件会把
+ * 非 qoder 的行委托回它自己的标签组件（见 `createQoderModelLabel`），所以
+ * workbuddy 的负载图标仍然在。
  *
  * keyed 宿主上这条数值的含义变了、数值不必变。宿主把槽声明成 `keyed` 后，每条
  * 注册按 provider id 各占一格，priority 不再决定「谁可见」，只剩「同一格内谁先」
  * （两个插件抢同一个 provider id：同值抛错、低者渲染）。于是与 workbuddy 的
  * `-105`、trae 的 `-102` 之间不再有压制关系——**停战不是靠再往下压，是靠换
- * 槽的基数**。`-101` 因此保留为「本插件自己那两格的排序」，既不下探也不改回。
+ * 槽的基数**。`-106` 因此保留为「本插件自己那两格的排序」，既不下探也不改回。
  */
-export const QODER_MODEL_LABEL_PRIORITY = -101
+export const QODER_MODEL_LABEL_PRIORITY = -106
 
 /**
  * 账本里一条注册的最小形状。
@@ -142,95 +151,15 @@ export interface QoderModelLabelProps {
   t?: Translate | undefined
 }
 
-/** 一分钟：窗口边界的翻面与快照的保鲜共用它（workbuddy 同规）。 */
-const TICK_MS = 60_000
-
-/**
- * 共享分钟时器：挂在选择器上的每一行都是一个组件实例，每行一个 timer 会在打开
- * 的菜单里堆出几十条。这里一个时器广播给所有实例，最后一个退订时关掉。
- * `unref` 防测试进程被它吊着（浏览器里没有这个方法，可选链）。
- */
-const tickListeners = new Set<() => void>()
-let tickTimer: ReturnType<typeof setInterval> | undefined
-
-function subscribeMinute(fn: () => void): () => void {
-  tickListeners.add(fn)
-  if (tickTimer === undefined) {
-    tickTimer = setInterval(() => {
-      for (const listener of [...tickListeners]) listener()
-    }, TICK_MS)
-    ;(tickTimer as { unref?(): void }).unref?.()
-  }
-  return () => {
-    tickListeners.delete(fn)
-    if (tickListeners.size === 0 && tickTimer !== undefined) {
-      clearInterval(tickTimer)
-      tickTimer = undefined
-    }
-  }
-}
-
 // ---------------------------------------------------------------------------
-// usage 快照（区域级共享缓存 + 单飞）
+// usage 快照（区域级共享缓存 + 单飞 + 共享 ticker）
 // ---------------------------------------------------------------------------
-
-/**
- * 行数据读卡片自己的路由，但带 `detail=fast`。
- *
- * 为什么不是 `full`：full 文档在路由侧会触发一次**上游重读**
- * （`freshUsageEntryOf`）—— 选择器每开一次都把「读别人的模型列表」变成一次
- * 真实的积分/配额请求，而这份数据的权威刷新者是卡片自己的自动刷新轮询（`pollMinutes`）。fast
- * 文档回答的是**本地已有状态**，`models[]` 连同每行的 `promotion` / `isFree`
- * 都在里面（issue #12 实机核对）。这个组件只是那份缓存的第二个读者。
- *
- * 缓存按区域共享 + 单飞：菜单里几十行同区只发一次请求；TTL 与分钟时器同长，
- * 打开选择器期间每分钟至多一次轻量读。
- */
-type RegionSnapshot = { models?: readonly QoderWebModel[] | undefined, atMs: number }
-const snapshots = new Map<QoderWebRegion, RegionSnapshot>()
-const inFlight = new Map<QoderWebRegion, Promise<RegionSnapshot | undefined>>()
-
-const SNAPSHOT_TTL_MS = 60_000
-
-function freshEnough(region: QoderWebRegion): RegionSnapshot | undefined {
-  const hit = snapshots.get(region)
-  return hit !== undefined && Date.now() - hit.atMs < SNAPSHOT_TTL_MS ? hit : undefined
-}
-
-function fetchSnapshot(region: QoderWebRegion): Promise<RegionSnapshot | undefined> {
-  const running = inFlight.get(region)
-  if (running !== undefined) return running
-  const task = fetch(withQoderRegionFastDetail(QODER_USAGE_PATH, region), {
-    headers: { accept: 'application/json' },
-    credentials: 'same-origin',
-  })
-    .then(async response => {
-      if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      const value = await response.json() as QoderWebUsage
-      // 只有 signed-in 那一支带 models；其余状态保留上一份快照（宁缺勿错地旧，
-      // 也不把徽标在「暂时读不到」时抹掉 —— 消失比晚到更像坏掉了）。
-      const snapshot: RegionSnapshot | undefined = value.status === 'signed-in'
-        ? { models: value.models, atMs: Date.now() }
-        : undefined
-      if (snapshot !== undefined) snapshots.set(region, snapshot)
-      return snapshot
-    })
-    // 失败保留旧快照（宁可旧一点也不要空白），不缓存 rejected promise。
-    .catch((): RegionSnapshot | undefined => undefined)
-    .finally(() => { inFlight.delete(region) })
-  inFlight.set(region, task)
-  return task
-}
+// 缓存与 ticker 已抽到 `./load-snapshot.ts`，由设置页模型行与选择器共用一份
+// `/usage?detail=fast` 内存读，间隔由 `loadRefreshSeconds` 统一配置。
 
 /** 测试缝：清掉跨用例的模块级缓存（vitest 同文件共享 import 图）。 */
 export function __resetModelLabelCacheForTests(): void {
-  snapshots.clear()
-  inFlight.clear()
-  tickListeners.clear()
-  if (tickTimer !== undefined) {
-    clearInterval(tickTimer)
-    tickTimer = undefined
-  }
+  __resetLoadSnapshotForTests()
 }
 
 /**
@@ -298,7 +227,7 @@ function QoderModelLabelPromoChip(props: {
  *
  * - 宿主只渲染座位上的第一条注册。workbuddy 的标签（倍率后缀/忙图标）与 1017
  *   参考实现都注册在同一槽的默认优先级；qoder 想给自己的模型加徽标就必须抢在前
- *   面（priority 升序、小者渲染 ⇒ 取 -101，必须小于 workbuddy 的 -100，见
+ *   面（priority 升序、小者渲染 ⇒ 取 -106，必须小于 workbuddy 当前的 -105，见
  *   {@link QODER_MODEL_LABEL_PRIORITY}），同时**把外来 provider 原样交还**，
  *   否则别人的标签在我们到场的那一刻集体消失（#12 报告本地实测踩过）。
  * - 交还靠原始账本 `entries()`：`entriesOfSlot()` 对 single 槽去重后只剩第一条
@@ -339,21 +268,21 @@ export function createQoderModelLabel(
     // hooks 必须无条件跑在最前：同一槽位实例的 provider 可以外来↔本插件切换
     // （列表重排、模型增删），分支提前 return 会让 hook 数量变化 —— 直接崩。
     // 非本插件的行多跑两个无害的 hook（不 fetch、不订时器），是稳定换来的代价。
-    const [snapshot, setSnapshot] = useState<RegionSnapshot | undefined>(
-      () => (region === undefined ? undefined : freshEnough(region) ?? snapshots.get(region)),
+    const [snapshot, setSnapshot] = useState<RegionLoadSnapshot | undefined>(
+      () => (region === undefined ? undefined : freshLoadSnapshot(region)),
     )
     const [, setTick] = useState(0)
     useEffect(() => {
       if (region === undefined) return undefined
       let alive = true
-      const apply = (next: RegionSnapshot | undefined): void => {
+      const apply = (next: RegionLoadSnapshot | undefined): void => {
         if (alive && next !== undefined) setSnapshot(next)
       }
-      if (freshEnough(region) === undefined) void fetchSnapshot(region).then(apply)
-      const unsubscribe = subscribeMinute(() => {
-        // 分钟翻面：先重读时钟让徽标三态现算，再顺带保鲜快照（同长，一次不多问）。
+      if (freshLoadSnapshot(region) === undefined) void fetchLoadSnapshot(region).then(apply)
+      const unsubscribe = subscribeLoadTick(() => {
+        // 翻面：先重读时钟让徽标三态现算，再顺带保鲜快照（同长，一次不多问）。
         setTick(count => count + 1)
-        void fetchSnapshot(region).then(apply)
+        void fetchLoadSnapshot(region).then(apply)
       })
       return () => { alive = false; unsubscribe() }
     }, [region])
@@ -428,12 +357,18 @@ export function createQoderModelLabel(
     const freeTag = row?.isFree !== true
       ? null
       : <span className="dsm-qoder-model-meta-tag" title={translate('row.modelFreeHint')}>{translate('row.modelFree')}</span>
+    // 负载图标与卡片模型行同源（同一份 snapshot.models 的 loadStatus），照 WorkBuddy
+    // 摆在名字+徽标之后；上游没给档位就不画。
+    const loadIcon = row?.loadStatus === undefined
+      ? null
+      : <LoadIcon level={row.loadStatus} t={translate} />
     return (
       <span className={compact ? 'dsm-qoder-model-label dsm-qoder-model-label-compact' : 'dsm-qoder-model-label'}>
         {/* 名字原样在位：宿主契约是「addition 渲染在旁边，名字归宿主」，永不替换。 */}
         <span>{model.name}</span>
         {promo}
         {freeTag}
+        {loadIcon}
       </span>
     )
   }

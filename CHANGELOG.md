@@ -2,6 +2,32 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## 1.28.5 (2026-12-23)
+
+> **模型负载图标：上游 `model/list` 的 `status` 五档小人/火箭，设置页、右下角选择器与输入框当前模型都显示；刷新间隔独立可配。**
+
+### 新增
+
+- **模型负载图标**（照 WorkBuddy 的 busy 图标）：读上游 `model/list` 每行的 `status`，
+  `idle` 绿色小火箭、`normal / busy / congested` 1/2/3 个彩色小人、`unavailable` 灰斜杠小人；
+  悬停显示「空闲 / 正常 / 轻微拥堵 / 极度拥堵 / 不可用」。实测 cn 区 14 个为 `idle`、
+  `xmodel` 缺该字段，global 18 个全为 `idle`。上游没给/未知值就不画，绝不猜。
+- **三处表面同源**：设置页模型行、右下角模型选择器、输入框下方当前模型都显示；
+  负载档位只活在实时目录，**不落盘**（`toPersistedCatalogEntry` 明确剔除 `loadStatus`）。
+- **独立可配的刷新间隔** `loadRefreshSeconds`：仅手动 / 30 / 60 / 120 / 300 秒，默认 60 秒
+  （顶层标量，`asVolatile` 包裹以便宿主保存端点接受）；与积分刷新 `pollMinutes` 彻底分开。
+  宿主按该间隔只拉 `model/list` 贴 `loadStatus`（在飞去重、失败静默、不动勾选/积分/运行时目录，
+  配置变更立即重臂并重贴一次），前端设置页与右下角共用一份 `/usage?detail=fast` 快照与一条
+  共享 ticker（`load-snapshot.ts`），`detail=fast` 只更新 `models[].loadStatus`、不覆盖积分数字。
+
+### 修复
+
+- **选择器模型行图标不显示**：宿主 `conversation.input.model.label` 为 single 槽，WorkBuddy 的
+  `MODEL_LABEL_PRIORITY` 已降到 `-105`，我们的 `-101` 被它抢走且它不委托，导致 Qoder 行负载图标与
+  促销胶囊全部消失。优先级改为 `-106`（只比 -105 小一步），仍通过原委托机制把别家行交还。
+- **输入框当前模型图标被裁切**：`.dsm-qoder-model-label` 补 `max-width:100%`，并让首个名字
+  span 可省略号收缩（与 WorkBuddy 同规），图标不再被 flex 挤出。
+
 ## 1.28.4 (2026-12-22)
 
 > **修复「关闭思考」没有真正关闭：`off` 必须显式下发 `none`。**

@@ -40,6 +40,8 @@ import {
   QODER_UPSTREAM_DOMAIN,
   pollMinutesOf,
   QODER_POLL_MINUTES_OPTIONS,
+  loadRefreshSecondsOf,
+  QODER_LOAD_REFRESH_SECONDS_OPTIONS,
   sidebarPanelEnabledOf,
   QODER_USAGE_PATH,
   toPersistedCatalogEntry,
@@ -50,6 +52,7 @@ import type {
   QoderPersistedModel,
   QoderCreditPosition,
   QoderPollMinutes,
+  QoderLoadRefreshSeconds,
   QoderWebModel,
   QoderWebProbeOutcome,
   QoderWebProbeResult,
@@ -66,6 +69,7 @@ import {
   writeRegionEnabled,
   writeRegionModels,
   writePollMinutes,
+  writeLoadRefreshSeconds,
   writeSidebarPanelEnabled,
 } from './account-selection.ts'
 import { setSidebarPanelWanted } from './panel-switch.ts'
@@ -83,6 +87,8 @@ import { installPluginStyle } from './style-injector.ts'
 import { imageDefaultFor, modalityKeyOf, nativeModalityOf } from '../native-modality.ts'
 import { promoDisplayAt, displayMultiplierOf } from '../promo.ts'
 import { promoBadgeLabel, promoBadgeTooltip, hostLanguage, rateHint } from './promo-badge.ts'
+import { LoadIcon } from './load-icon.tsx'
+import { configureLoadRefresh, fetchLoadSnapshot, subscribeLoadTick } from './load-snapshot.ts'
 import type { QoderSettingsKey, Translate } from './locales.ts'
 
 /** Localized copy injected by the browser-plugin registration. */
@@ -253,6 +259,8 @@ export function QoderCard(props: QoderCardProps): ReactElement {
   const [sidebarPanelBusy, setSidebarPanelBusy] = useState(false)
   const [pollMinutesBusy, setPollMinutesBusy] = useState(false)
   const [pollMinutesError, setPollMinutesError] = useState<string | undefined>(undefined)
+  const [loadRefreshBusy, setLoadRefreshBusy] = useState(false)
+  const [loadRefreshError, setLoadRefreshError] = useState<string | undefined>(undefined)
   /** 该开关自己的失败提示：它住在「账号」栏，而通用那条长在「模型」栏的保存行上。 */
   const [sidebarPanelError, setSidebarPanelError] = useState<string | undefined>(undefined)
   /**
@@ -304,6 +312,15 @@ export function QoderCard(props: QoderCardProps): ReactElement {
     if (scope !== undefined) return fromScope
     const fromHost = (usages[activeRegion] as { pollMinutes?: unknown } | undefined)?.pollMinutes
     return typeof fromHost === 'number' ? pollMinutesOf({ pollMinutes: fromHost }) : fromScope
+  }
+
+  /** 负载刷新的间隔（秒），与 `pollMinutes` 同样活读镜像 → 宿主文档 → 默认。 */
+  const loadRefreshSeconds = loadRefreshSecondsLive()
+  function loadRefreshSecondsLive(): QoderLoadRefreshSeconds {
+    const fromScope = loadRefreshSecondsOf(scope?.getSnapshot().value)
+    if (scope !== undefined) return fromScope
+    const fromHost = (usages[activeRegion] as { loadRefreshSeconds?: unknown } | undefined)?.loadRefreshSeconds
+    return typeof fromHost === 'number' ? loadRefreshSecondsOf({ loadRefreshSeconds: fromHost }) : fromScope
   }
 
   // Re-render when the mirror changes so a concurrent write (composer panel,
@@ -394,6 +411,47 @@ export function QoderCard(props: QoderCardProps): ReactElement {
       if (fastControllers.current[region] === controller) delete fastControllers.current[region]
     }
   }, [])
+
+  /**
+   * 只更新 `models[].loadStatus` 的轻量读：走 `detail=fast`（同源内存，不打上游），
+   * 按独立负载间隔运行，让设置页模型行的图标与右下角选择器同步刷新，而不动积分数字、
+   * 账号行和用户未保存的草稿。
+   */
+  const refreshLoadOnly = useCallback(async (region: QoderWebRegion): Promise<void> => {
+    try {
+      const snapshot = await fetchLoadSnapshot(region)
+      if (!mounted.current || snapshot?.models === undefined) return
+      setUsages(prev => {
+        const current = prev[region]
+        if (current === undefined || current.status !== 'signed-in') return prev
+        const byKey = new Map(snapshot.models!.map(m => [m.key, m]))
+        let changed = false
+        const models = current.models.map(m => {
+          const next = byKey.get(m.key)?.loadStatus
+          if (next === m.loadStatus) return m
+          changed = true
+          if (next === undefined) {
+            const { loadStatus: _dropped, ...rest } = m
+            return rest
+          }
+          return { ...m, loadStatus: next }
+        })
+        return changed ? { ...prev, [region]: { ...current, models } } : prev
+      })
+    } catch {
+      // 只读装饰失败：保留上一次负载档位，不动数字。
+    }
+  }, [])
+
+  useEffect(() => {
+    // 设置页与右下角选择器共用一份快照和一条 ticker（与 WorkBuddy 同规），
+    // 0 = 不建定时器；间隔变化立即重臂，不必重开卡片。
+    configureLoadRefresh(loadRefreshSeconds)
+    if (loadRefreshSeconds === 0) return
+    return subscribeLoadTick(() => {
+      for (const region of QODER_REGIONS) void refreshLoadOnly(region)
+    })
+  }, [loadRefreshSeconds, refreshLoadOnly])
 
   useEffect(() => {
     mounted.current = true
@@ -1024,6 +1082,22 @@ export function QoderCard(props: QoderCardProps): ReactElement {
     })
   }
 
+  /** 改负载图标的刷新间隔（顶层标量，与积分轮询分开）。 */
+  function changeLoadRefreshSeconds(seconds: QoderLoadRefreshSeconds): void {
+    if (scope === undefined) return
+    setLoadRefreshBusy(true)
+    setLoadRefreshError(undefined)
+    void writeLoadRefreshSeconds(scope, seconds).catch((error: unknown) => {
+      if (mounted.current) {
+        setLoadRefreshError(t('row.loadRefreshFailed', {
+          message: error instanceof Error ? error.message : String(error),
+        }))
+      }
+    }).finally(() => {
+      if (mounted.current) setLoadRefreshBusy(false)
+    })
+  }
+
   function renderQuotaNotice(): ReactElement | null {
     const record = lastQuotaExhaustionOf(usage)
     if (record === undefined) return null
@@ -1223,6 +1297,9 @@ export function QoderCard(props: QoderCardProps): ReactElement {
                       {model.isFree === true
                         ? <span className="dsm-qoder-model-meta-tag" title={t('row.modelFreeHint')}>{t('row.modelFree')}</span>
                         : null}
+                      {/* 上游当前负载（model/list 的 status），照 WorkBuddy 的小人图标。
+                          缺席/未知就不画——图标只陈述上游说过的事实。 */}
+                      <LoadIcon level={model.loadStatus} t={t} />
                     </span>
                   </label>
                   {/* image/off 两个复选框与 workbuddy 同规：恒渲染、是否可用只看
@@ -1572,6 +1649,34 @@ export function QoderCard(props: QoderCardProps): ReactElement {
           {pollMinutesError === undefined
             ? null
             : <p className="dsm-qoder-hint dsm-qoder-poll-minutes-error" role="alert">{pollMinutesError}</p>}
+          {/* 模型负载图标的独立刷新间隔：与积分轮询分开（一次只读 `model/list`，
+              不必为了看拥堵变化把积分查询也提到 1 分钟）。0 = 仅启动/手动刷新。 */}
+          <label className="dsm-qoder-pref dsm-qoder-load-refresh-pref" title={t('row.loadRefreshHint')}>
+            <span className="dsm-qoder-pref-copy">
+              <span className="dsm-qoder-pref-lead">
+                <span className="dsm-qoder-pref-label">{t('row.loadRefreshLabel')}</span>
+                <select
+                  className="dsm-qoder-load-refresh"
+                  value={String(loadRefreshSeconds)}
+                  disabled={!canWrite(scope) || siblingBusy || poolBusy || loadRefreshBusy}
+                  aria-label={t('row.loadRefreshAria')}
+                  onChange={(event) => {
+                    const seconds = Number(event.target.value) as QoderLoadRefreshSeconds
+                    if (QODER_LOAD_REFRESH_SECONDS_OPTIONS.includes(seconds)) changeLoadRefreshSeconds(seconds)
+                  }}
+                >
+                  {QODER_LOAD_REFRESH_SECONDS_OPTIONS.map(seconds => (
+                    <option key={seconds} value={String(seconds)}>
+                      {seconds === 0 ? t('row.loadRefreshOff') : t('row.loadRefreshOption', { seconds: String(seconds) })}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            </span>
+          </label>
+          {loadRefreshError === undefined
+            ? null
+            : <p className="dsm-qoder-hint dsm-qoder-load-refresh-error" role="alert">{loadRefreshError}</p>}
           {/* 可选侧边栏面板（对齐 workbuddy PR #188）。
               为什么单独一行、且**不受区域开关约束**：这一行占的是整个插件共用的
               `sidebar.panellist` 座位，与「国内版 / 国际版」无关——某个区域签出

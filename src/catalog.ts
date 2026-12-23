@@ -211,6 +211,56 @@ export interface QoderModelInfo {
    * 说的折扣。
    */
   promotion?: QoderPromotion
+  /**
+   * 上游报给这个模型的**当前负载档位**（`model/list` 每行的 `status`）。
+   *
+   * 实测 cn 区（2026-12-23）返回 `"idle"`；1 个模型（`xmodel`）没有这个字段。
+   * 它和 WorkBuddy 的 `busyLevel` 是同一类事实：**这一分钟的**负载，不是模型的
+   * 静态能力——所以它**不进 `lastCatalog`**（见 `status-paths.ts` 的
+   * `toPersistedCatalogEntry` 把它剔除），只活在实时目录里。
+   *
+   * 缺席 = 上游没给（或这一行没有该字段）；卡片据此不画图标，绝不猜。
+   */
+  loadStatus?: QoderLoadStatus
+}
+
+/** 上游 `status` 字段的取值；其他字符串不当作已知档位（保留原样？不——见函数）。 */
+export type QoderLoadStatus = 'idle' | 'normal' | 'busy' | 'congested' | 'unavailable'
+
+/** 把上游 `model/list` 的 `status` 字符串收敛成已知档位（未知返回 undefined）。 */
+export function loadStatusOf(rawStatus: unknown): QoderLoadStatus | undefined {
+  if (typeof rawStatus !== 'string') return undefined
+  const value = rawStatus.trim().toLowerCase()
+  if (value === 'idle' || value === 'normal' || value === 'busy' || value === 'congested' || value === 'unavailable') {
+    return value
+  }
+  return undefined
+}
+
+/**
+ * 把一次轻量 `model/list` 拉取的负载档位贴到现有目录上。
+ *
+ * 只换 `loadStatus`，其余字段（思考档位、上下文、活动、勾选）一律保留原样；
+ * 上游这次缺席 `status` 时**真的删掉这个键**而不是留 `undefined`，这样不把上一分钟
+ * 的负载当成这一分钟的事实（WorkBuddy 的 `restampBusyLevels` 同规）。
+ *
+ * 档位没变就返回同一对象，让调用方可以廉价地判断「这次有没有变化」。
+ */
+export function mergeLoadStatuses(
+  models: readonly QoderModelInfo[],
+  upstream: readonly QoderUpstreamModel[],
+): QoderModelInfo[] {
+  const fresh = new Map<string, QoderLoadStatus | undefined>()
+  for (const raw of upstream) fresh.set(raw.key, loadStatusOf(raw.raw['status']))
+  return models.map(model => {
+    const status = fresh.get(model.key)
+    if (status === model.loadStatus) return model
+    if (status === undefined) {
+      const { loadStatus: _dropped, ...rest } = model
+      return rest
+    }
+    return { ...model, loadStatus: status }
+  })
 }
 
 /** 默认上下文预算（模型未声明任何档位时）。 */
@@ -374,6 +424,7 @@ export function parseUpstreamModel(raw: QoderUpstreamModel): QoderModelInfo {
   const reasoning = thinkingOf(raw.thinking_config)
   const supportsThinking = supportsThinkingOf(raw)
   const promotion = parseQoderPromotion(raw.raw['promotion'])
+  const loadStatus = loadStatusOf(raw.raw['status'])
   return {
     key: raw.key,
     displayName: raw.display_name,
@@ -392,6 +443,7 @@ export function parseUpstreamModel(raw: QoderUpstreamModel): QoderModelInfo {
     isNew: false,
     ...tiersField(tiers === undefined ? undefined : mapContextTiers(tiers)),
     ...promotion === undefined ? {} : { promotion },
+    ...loadStatus === undefined ? {} : { loadStatus },
   }
 }
 

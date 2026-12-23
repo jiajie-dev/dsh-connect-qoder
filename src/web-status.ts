@@ -47,6 +47,7 @@ import {
   type QoderWebRegion,
   type QoderCreditPosition,
   type QoderPollMinutes,
+  type QoderLoadRefreshSeconds,
   type QoderWebQuotaExhaustion,
   type QoderWebUsage,
   type QoderWebAccount,
@@ -273,6 +274,8 @@ export interface QoderWebRouteDeps {
   sidebarPanelEnabled?(): boolean
   /** Global upstream-refresh interval in minutes; absent means the default 5. */
   pollMinutes?(): QoderPollMinutes
+  /** Global model-load refresh interval in seconds; absent means the default 60. */
+  loadRefreshSeconds?(): QoderLoadRefreshSeconds
   /**
    * The last upstream-asserted quota exhaustion on this region's chat path,
    * or undefined when upstream never said so (see `QoderWebQuotaExhaustion`).
@@ -470,6 +473,8 @@ export function webModelOf(m: QoderModelInfo): QoderWebModel {
     // 活动规则原样交给卡片：判「此刻成不成立」是渲染时刻的事（窗口按上游时区
     // 算），这里一旦挑定就会在窗口结束后继续挂着。
     ...(m.promotion === undefined ? {} : { promotion: m.promotion }),
+    // 当前负载档位（上游 `model/list` 的 `status`）。只在实时目录里带；不落盘。
+    ...(m.loadStatus === undefined ? {} : { loadStatus: m.loadStatus }),
   }
 }
 
@@ -1000,6 +1005,7 @@ export async function buildWebUsage(
       // `QoderWebRouteDeps.sidebarPanelEnabled` —— 缺席不是同意。
       ...deps.sidebarPanelEnabled?.() === true ? { sidebarPanelEnabled: true } : {},
       ...deps.pollMinutes?.() !== undefined ? { pollMinutes: deps.pollMinutes() } : {},
+      ...deps.loadRefreshSeconds?.() !== undefined ? { loadRefreshSeconds: deps.loadRefreshSeconds() } : {},
       message: selectionLost
         ? '所选账号已不存在，请重新选择或填写 PAT'
         : '请填写 Qoder PAT（或设置环境变量）',
@@ -1080,6 +1086,7 @@ export async function buildWebUsage(
     ...lastQuotaExhaustion === undefined ? {} : { lastQuotaExhaustion },
     ...deps.sidebarPanelEnabled?.() === true ? { sidebarPanelEnabled: true } : {},
     ...deps.pollMinutes?.() !== undefined ? { pollMinutes: deps.pollMinutes() } : {},
+    ...deps.loadRefreshSeconds?.() !== undefined ? { loadRefreshSeconds: deps.loadRefreshSeconds() } : {},
     source: serving.source,
     selectionExplicit: selectedId !== undefined && selectedId !== '',
     accounts: accounts.map(webAccountOf(deps, region)),

@@ -21,6 +21,7 @@
 // 纯类型导入（构建时擦除）：本模块是 node-free 桥梁，不能把 Host 侧的实现模块
 // 拖进来——但 `promo.ts` 本身就无依赖，只借它的形状，不借它的代码。
 import type { QoderPromotion } from './promo.ts'
+import type { QoderLoadStatus } from './catalog.ts'
 
 // ---------------------------------------------------------------------------
 // 路由常量
@@ -609,6 +610,13 @@ export interface QoderWebModel {
    * `promoLiveAt` against the clock on every render.
    */
   promotion?: QoderPromotion
+  /**
+   * Upstream's *current* load level for this model (`model/list` → `status`).
+   *
+   * Same category as WorkBuddy's `busyLevel`: a fact about this minute, not a
+   * capability of the model. Present only on the live catalog, never persisted.
+   */
+  loadStatus?: QoderLoadStatus
 }
 
 /**
@@ -687,6 +695,7 @@ export function toPersistedCatalogEntry(
     defaultThinkingEffort,
     contextTiers,
     supportsImages,
+    loadStatus,
     ...rest
   } = model
   return {
@@ -1301,6 +1310,8 @@ export type QoderWebUsage =
     creditPosition?: QoderCreditPosition
     /** See the signed-in variant: the global upstream-refresh interval, in minutes. */
     pollMinutes?: QoderPollMinutes
+    /** See the signed-in variant: the global model-load refresh interval, in seconds. */
+    loadRefreshSeconds?: QoderLoadRefreshSeconds
     /**
      * Whether the OPTIONAL DSH sidebar panel is switched on.
      *
@@ -1353,6 +1364,8 @@ export type QoderWebUsage =
      * setting existed, so nobody's screen changes character on upgrade.
      */
     pollMinutes?: QoderPollMinutes
+    /** See the signed-in variant: the global model-load refresh interval, in seconds. */
+    loadRefreshSeconds?: QoderLoadRefreshSeconds
     /**
      * Whether the OPTIONAL DSH sidebar panel is switched on.
      *
@@ -1606,6 +1619,24 @@ export const QODER_POLL_MINUTES_OPTIONS: readonly QoderPollMinutes[] = [1, 5, 10
 /** 没写过 / 读不懂时的间隔：5 分钟。 */
 export const QODER_POLL_MINUTES_DEFAULT: QoderPollMinutes = 5
 
+/** 负载图标的刷新间隔（秒）；0 = 关闭后台刷新，只在启动 / 手动刷新时取。 */
+export type QoderLoadRefreshSeconds = 0 | 30 | 60 | 120 | 300
+/** 界面上给的全部档位，升序。 */
+export const QODER_LOAD_REFRESH_SECONDS_OPTIONS: readonly QoderLoadRefreshSeconds[] = [0, 30, 60, 120, 300]
+/** 默认 60 秒：与右下角标签 60 秒读内存快照的节奏对齐。 */
+export const QODER_LOAD_REFRESH_SECONDS_DEFAULT: QoderLoadRefreshSeconds = 60
+
+/** 白名单校验；写错的配置退回默认 60 秒，绝不变成高频轮询。 */
+export function loadRefreshSecondsOf(value: unknown): QoderLoadRefreshSeconds {
+  const unwrapped = unwrapVolatileDeep(value)
+  const raw = typeof unwrapped === 'object' && unwrapped !== null && !Array.isArray(unwrapped)
+    ? unwrapVolatileDeep((unwrapped as Record<string, unknown>)['loadRefreshSeconds'])
+    : undefined
+  return QODER_LOAD_REFRESH_SECONDS_OPTIONS.includes(raw as QoderLoadRefreshSeconds)
+    ? raw as QoderLoadRefreshSeconds
+    : QODER_LOAD_REFRESH_SECONDS_DEFAULT
+}
+
 /**
  * 读全局的刷新间隔。
  *
@@ -1687,6 +1718,9 @@ export const QODER_SIDEBAR_PANEL_FIELD = 'sidebarPanel' as const
 
 /** The top-level settings field carrying the global upstream-refresh interval. */
 export const QODER_POLL_MINUTES_FIELD = 'pollMinutes' as const
+
+/** Top-level settings field for the model load badge refresh interval (seconds). */
+export const QODER_LOAD_REFRESH_SECONDS_FIELD = 'loadRefreshSeconds' as const
 
 /**
  * 侧边栏那一行与它打开的整页共用的 id。

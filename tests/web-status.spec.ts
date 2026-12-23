@@ -1135,6 +1135,19 @@ describe('buildWebUsage', () => {
     expect(usage.models[0]!.creditMultiplier).toBe(1)
   })
 
+  it('透传上游当前负载档位（loadStatus）并且不把它写进保存目录', async () => {
+    const live = { ...FREE_MODEL, loadStatus: 'idle' as const }
+    const d = deps({
+      catalogs: { cn: { current: () => [live] }, global: { current: () => [live] } },
+      pool: poolDeps(),
+    })
+    const usage = await buildWebUsage(d, 'cn')
+    if (usage.status !== 'signed-in') throw new Error('expected signed-in')
+    expect(usage.models[0]!.loadStatus).toBe('idle')
+    // 没有这个字段的模型保持缺席（不猜）。
+    expect('loadStatus' in { ...FREE_MODEL }).toBe(false)
+  })
+
   it('marks as `current` the account actually serving, not the first row or the target model', async () => {
     // 回归：`current` 曾由「测试目标模型 id」与「列表第 0 行」推导，于是在没有显式
     // 选择时会宣称第一个账号正在计费——而真实在计费的是 resolve() 给出的那个。

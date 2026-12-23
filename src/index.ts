@@ -30,7 +30,7 @@ import { failoverNoticeText, queuedFailoverNoticeText, upstreamDownFailoverNotic
 import type { QoderUsage, QoderChatDelta, QoderRegion, QoderUpstreamError, UpstreamErrorKind, QoderCampaignFeed } from './upstream.ts'
 import { isQoderUpstreamError } from './upstream.ts'
 import type { QoderModelInfo } from './catalog.ts'
-import { QoderCatalog, fallbackModelInfo, deriveCatalog, initialEnabledKeys, parseUpstreamModel, applyContextBudgets, modelDisplayName, withoutRouters, withoutAbstractModels, withoutForeignRegionModels, mapContextTier, mapContextTiers, migrateContextBudgets } from './catalog.ts'
+import { QoderCatalog, fallbackModelInfo, deriveCatalog, initialEnabledKeys, parseUpstreamModel, mergeLoadStatuses, applyContextBudgets, modelDisplayName, withoutRouters, withoutAbstractModels, withoutForeignRegionModels, mapContextTier, mapContextTiers, migrateContextBudgets } from './catalog.ts'
 import { QODER_FALLBACK_MODELS } from './catalog.ts'
 import { readPromotion, type QoderPromotion } from './promo.ts'
 import { offCapabilityOf, offSelectionForRuntime, withEffectiveOff } from './off-thinking.ts'
@@ -54,8 +54,10 @@ import {
   QODER_GITHUB_URL,
   QODER_REGIONS,
   QODER_POLL_MINUTES_FIELD,
+  QODER_LOAD_REFRESH_SECONDS_FIELD,
   QODER_SIDEBAR_PANEL_FIELD,
   pollMinutesOf,
+  loadRefreshSecondsOf,
   sidebarPanelEnabledOf,
   unwrapVolatileDeep,
   type QoderWebProbeResult,
@@ -69,6 +71,7 @@ import {
   type QoderWebRecovery,
   type QoderWebQuotaExhaustion,
   type QoderCreditPosition,
+  type QoderLoadRefreshSeconds,
 } from './status-paths.ts'
 import { qoderAccountId, maskPat, patFromEnv } from './credentials.ts'
 import { QoderAccountStore, type QoderStoredAccount } from './accounts.ts'
@@ -433,6 +436,19 @@ export const Config: z<Config> = z.object({
   pollMinutes: z.union([
     z.const(1), z.const(5), z.const(10), z.const(30), z.const(60),
   ]).default(5).description('How often the card and the composer credit readout re-read upstream usage, in minutes. One global rhythm: both surfaces ask the same route and the Host coalesces near-simultaneous reads into one upstream call.'),
+  /**
+   * 模型负载图标的独立刷新间隔（秒），与积分轮询彻底分开。
+   *
+   * 为什么不能复用 `pollMinutes`：积分轮询一次要读每个池成员的积分与签到，默认
+   * 5 分钟；负载只需要一次只读 `model/list`（约 190ms 量级），想 1 分钟看一次
+   * 拥堵变化不该连带把积分查询也提到 1 分钟。0 = 关闭后台刷新，只在启动和
+   * 用户点「从 Qoder 刷新」时取。白名单校验防手改配置变成高频轮询。
+   */
+  loadRefreshSeconds: asVolatile(
+    z.union([
+      z.const(0), z.const(30), z.const(60), z.const(120), z.const(300),
+    ]).default(60).description('How often the model load badge re-reads the upstream catalog status, in seconds. 0 disables background load refresh (startup and manual refresh only). Separate from pollMinutes: load is one cheap read, credits poll reads every pooled account.'),
+  ) as unknown as z<QoderLoadRefreshSeconds>,
   // Volatile 的理由与 workbuddy 同名项相同：卡片上的开关写它，而一次完整插件
   // 重载会 dispose 两个 provider 栈、掉光在飞的请求 —— 为「多一行导航」付这个
   // 价格完全不成比例。volatile 之后写入只走 `loader/volatile-update`，
@@ -1900,6 +1916,59 @@ function displayModels(region: QoderRegion): readonly QoderModelInfo[] {
     })()
   }
 
+  /**
+   * 轻量负载刷新：只拉 `model/list` 的 `status`，**不重装目录**。
+   *
+   * 参照 WorkBuddy 的独立负载探针（`client.fetchModelBusy`）：负载是「这一分钟的
+   * 事实」，不落盘，也不该与用户勾选、思考档位、积分读数绑在一起。Qoder 的 `status`
+   * 随目录一起返回，没有单独的 busy 端点，所以这里复用 `fetchModels` 但只把新
+   * `loadStatus` 贴到内存里的 `fullCatalog[region]`：
+   * - 不动 `cardCatalog` / `stacks[region].catalog`，不触发 `invalidateCatalog`；
+   * - 不调 `refreshUsageCoalesced`，不多打一次积分/签到请求；
+   * - 在飞去重 + 失败静默，探针挂了只少一次刷新，绝不影响名录。
+   *
+   * 前端选择器标签 60 秒读一次 `/usage?detail=fast`（读这份内存目录），宿主按
+   * `loadRefreshSeconds`（默认 60 秒，可配/可关）刷新一次，与标签的分钟节奏对齐。
+   */
+  const loadStatusRefreshInFlight: Partial<Record<QoderRegion, boolean>> = {}
+  const refreshLoadStatus = (region: QoderRegion): void => {
+    if (loadStatusRefreshInFlight[region] === true) return
+    const current = fullCatalog[region]
+    // 目录还没拉到手时什么都不做，交给启动的 refreshModels 安装完整目录。
+    if (current.length === 0) return
+    loadStatusRefreshInFlight[region] = true
+    void (async () => {
+      const serving = await resolveServing(region)
+      if (!serving) return
+      const upstream = await stacks[region].upstream.fetchModels(serving.pat)
+      const next = mergeLoadStatuses(current, upstream)
+      if (next !== current) fullCatalog[region] = next
+    })().catch(() => {
+      // 只读探针失败：保留上一份负载档位，名录与设置完全不受影响。
+    }).finally(() => { loadStatusRefreshInFlight[region] = false })
+  }
+
+  /**
+   * 按当前配置重臂负载刷新定时器（0 = 不建定时器）。
+   *
+   * 配置写入后宿主会发 `loader/volatile-update`，这里重建定时器，下一周期立即按新
+   * 节奏跑，不必重启插件；同时立刻重贴一次负载（WorkBuddy `restampBusyLevels`
+   * 同规），避免改设置时图标凭空消失。
+   */
+  let loadRefreshTimer: ReturnType<typeof setInterval> | undefined
+  const armLoadRefresh = (): void => {
+    if (loadRefreshTimer !== undefined) {
+      clearInterval(loadRefreshTimer)
+      loadRefreshTimer = undefined
+    }
+    const seconds = loadRefreshSecondsOf(config)
+    if (seconds === 0) return
+    loadRefreshTimer = setInterval(() => {
+      for (const region of QODER_REGIONS) refreshLoadStatus(region)
+    }, seconds * 1000)
+    loadRefreshTimer.unref?.()
+  }
+
   const syncRegionRegistration = (value: Config): void => {
     for (const region of QODER_REGIONS) {
       const enabled = regionEnabled(value, region)
@@ -2316,7 +2385,7 @@ function displayModels(region: QoderRegion): readonly QoderModelInfo[] {
       // 没有兄弟槽，所以直接 set 到它自己那条路径上 —— 这正是 workbuddy
       // `__save` 对 `UPSTREAM_SWITCH_FIELDS` 的处理（每个都是完整独立的值，
       // `set` 在它自己的 path 上不可能覆盖旁边任何东西）。
-      if (field === QODER_SIDEBAR_PANEL_FIELD || field === QODER_POLL_MINUTES_FIELD) {
+      if (field === QODER_SIDEBAR_PANEL_FIELD || field === QODER_POLL_MINUTES_FIELD || field === QODER_LOAD_REFRESH_SECONDS_FIELD) {
         // 顶层标量：没有兄弟槽，直接 set 到它自己那条路径上 —— 这正是 workbuddy
         // `__save` 对 `UPSTREAM_SWITCH_FIELDS` 的处理（每个都是完整独立的值，
         // `set` 在它自己的 path 上不可能覆盖旁边任何东西）。
@@ -2471,6 +2540,7 @@ function displayModels(region: QoderRegion): readonly QoderModelInfo[] {
       sidebarPanelEnabled: () => sidebarPanelEnabledOf(config),
       // GLOBAL：与 sidebarPanel 同层，两个区域共用一条节奏（见 schema 注释）。
       pollMinutes: () => pollMinutesOf(config),
+      loadRefreshSeconds: () => loadRefreshSecondsOf(config),
       lastQuotaExhaustion: region => quotaExhaustionByRegion[region],
       regionUsable: (region, usable) => {
         if (!usable) log(`region ${region} is signed out`)
@@ -2519,6 +2589,9 @@ function displayModels(region: QoderRegion): readonly QoderModelInfo[] {
       // 自动签到的开关也住在同一个 volatile 槽里，所以拨动它（以及改动成员名单）
       // 在这里就生效，不必重启。
       syncAutoCheckin()
+      // 负载刷新间隔改动立即重臂；并立刻重贴一次，避免改设置时图标消失。
+      armLoadRefresh()
+      for (const region of QODER_REGIONS) refreshLoadStatus(region)
     })
 
   // 析构：关闭 shims + 清心跳（副作用一次执行）。
@@ -2527,6 +2600,7 @@ function displayModels(region: QoderRegion): readonly QoderModelInfo[] {
     if (disposed) return
     disposed = true
     stopped = true
+    if (loadRefreshTimer !== undefined) clearInterval(loadRefreshTimer)
     for (const region of QODER_REGIONS) void stacks[region].shim.close()
     void clearHostHeartbeat()
   })
@@ -2623,6 +2697,8 @@ function displayModels(region: QoderRegion): readonly QoderModelInfo[] {
 
       // 每区域异步刷新目录（失败静默，fallback 目录继续服务）。
       for (const region of QODER_REGIONS) refreshModels(region)
+      // 负载档位按可配间隔刷新（默认 60 秒，0 = 关闭），作用域释放时清理。
+      armLoadRefresh()
     })
     .catch((error: unknown) => {
       ctx.logger.error('dsh-connect-qoder: loopback endpoint failed to start; providers not registered', error)

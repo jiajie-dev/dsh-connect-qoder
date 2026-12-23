@@ -152,6 +152,13 @@ describe('保存的目录条目：客户端输出与读取端判据必须对齐'
     }
   })
 
+  it('当前负载档位（loadStatus）不落盘：它是这一分钟的事实，不是模型能力', () => {
+    // WorkBuddy 的 busyLevel 同规：load 不进 lastCatalog。旧快照里残留的
+    // 负载会让下次打开设置页时，图标说着上一次刷新的故事。
+    const persisted = toPersistedCatalogEntry(cardRow({ loadStatus: 'congested' })) as unknown as Record<string, unknown>
+    expect('loadStatus' in persisted).toBe(false)
+  })
+
   it('把「客户端保存」的真实 payload 喂给真实 Config，并按读取端判据断言档位活着', () => {
     const payload = buildModelsPayload(draftOf(), [cardRow()])
     const entry = payload.lastCatalog[0] as unknown as Record<string, unknown>
