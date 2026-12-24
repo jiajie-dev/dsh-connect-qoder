@@ -365,10 +365,18 @@ describe('declared pi-ai line', () => {
  * bundle is skipped silently with `incompatible-version`.
  */
 describe('engines.dsh host gate', () => {
-  it('admits the running 0.3.0 prerelease line', () => {
+  it('admits the 0.2/0.3 lines and the whole 0.4 line including prereleases', () => {
+    // DSH 的兼容检查使用 includePrerelease（0.3.0-rc.5 能加载现有范围就是证据）。
+    // 0.x 每个次版本都可能带破坏性变更，所以上界卡在下一个次版本：0.4 的
+    // alpha/rc/正式版与补丁自动放行，无需为每次预发布改版本；到 0.5 再按指南核对，
+    // 保留宿主的 incompatible-version 门禁而不是静默运行时失效。
     const range = manifest().engines?.dsh
     expect(range).toBeDefined()
-    expect(semver.satisfies('0.3.0-rc.3', range!, { includePrerelease: true })).toBe(true)
-    expect(semver.satisfies('0.3.0', range!, { includePrerelease: true })).toBe(true)
+    for (const v of ['0.2.0-rc.2', '0.3.0-rc.3', '0.3.0', '0.4.0-alpha.1', '0.4.0', '0.4.9']) {
+      expect(semver.satisfies(v, range!, { includePrerelease: true }), `${v} must be admitted`).toBe(true)
+    }
+    for (const v of ['0.5.0-alpha.1', '0.5.0', '1.0.0']) {
+      expect(semver.satisfies(v, range!, { includePrerelease: true }), `${v} must be rejected`).toBe(false)
+    }
   })
 })

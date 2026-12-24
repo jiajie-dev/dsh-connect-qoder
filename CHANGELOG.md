@@ -2,6 +2,21 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## 1.28.6 (2026-12-24)
+
+> **放宽 `engines.dsh` 到 0.4 整条线，免得每次预发布升版都被静默拒载。**
+
+### 变更
+
+- **`engines.dsh`：`>=0.2.0-rc.2 <0.4.0` → `>=0.2.0-rc.2 <0.5.0-0`。**
+  v0.4.0-alpha.1 的 11 条升级指南中，插件未命中任何破坏性表面（无 `ctx.on/once`、
+  无点号关联服务键、`cordis.patch.yml` 无旧字段）；`engines.dsh` 存在时宿主忽略
+  peer 范围，所以它是唯一门禁。上界写成 `<0.5.0-0` 而非 `<0.5.0`：DSH 的兼容检查
+  启用 `includePrerelease`，`<0.5.0` 仍会放行 `0.5.0-alpha.1`，而 0.x 每个次版本都
+  允许破坏性变更，到 0.5 必须重新按指南核对，保留宿主的 `incompatible-version`
+  门禁而不是加载后静默失效。
+- `tests/dsh-line.spec.ts` 的门禁用例同步钉住 0.4 全线与 0.5 预发布边界。
+
 ## 1.28.5 (2026-12-23)
 
 > **模型负载图标：上游 `model/list` 的 `status` 五档小人/火箭，设置页、右下角选择器与输入框当前模型都显示；刷新间隔独立可配。**
