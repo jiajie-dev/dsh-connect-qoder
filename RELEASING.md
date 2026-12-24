@@ -10,7 +10,7 @@
 
 ## 前置条件
 
-- npm 已登录：`npm whoami` 应显示 `jiajie-dev`（若报 `need auth`，先 `npm login`）。**发布前务必重新敲一次**：token 会在后台被作废，1.3.0 发布前它就已是 401，而 1.2.1 七小时前还用同一枚发成功（见 [`docs/RELEASE_EXPERIENCE.md`](docs/RELEASE_EXPERIENCE.md) §9.1）。
+- npm 已登录：`npm whoami` 应显示 `jiajie-dev`（若报 `401 Unauthorized` 或 `need auth`，先按第 6 步的固定顺序重新登录）。**发布前务必重新敲一次**：token 会在后台被作废，1.3.0 发布前它就已是 401，而 1.2.1 七小时前还用同一枚发成功（见 [`docs/RELEASE_EXPERIENCE.md`](docs/RELEASE_EXPERIENCE.md) §9.1）；1.28.4 与 1.28.6 两次发布都因登录过期，直接 `npm publish` 撞上 `E404 ... PUT ... - Not found`，白试一轮。
 - 账号若开启 2FA（两步验证）：`npm publish` 时需**在浏览器确认一步**（见第 7 步）。**这一步请在
   自己的交互式终端里做**，理由见 [`docs/RELEASE_EXPERIENCE.md`](docs/RELEASE_EXPERIENCE.md) §1。
 - GitHub 仓库：`https://github.com/jiajie-dev/dsh-connect-qoder`（默认分支 `main`）。
@@ -142,6 +142,8 @@ git push origin vX.Y.Z
 
 > ⚠️ **tag 必须指向包含本次代码的提交**。若目标 tag 已存在且指向旧提交，需先删除并强制移动，修正后用 `git rev-list -n1 vX.Y.Z` 确认指向当前 HEAD。
 
+> ⚠️ **本机到 GitHub 的 HTTPS 常中断，别反复重试同一条 `git push`。** 若 `git push origin main` 报 `Operation too slow` / `Connection was aborted`，改用 GitHub API 上传 blob→tree→commit→更新 `refs/heads/main`（凭据取自 `git credential fill`）。**注意 API 重建的 commit 与本地 SHA 不同但 tree 相同**，下次推送前必须先 `git fetch origin main` + `git rebase origin/main`（git 会自动跳过内容重复的 cherry-pick），再 push；直接 push 会被 `fetch first` 拒绝。
+
 ### 5.5 CI 双平台必须转绿（**不得跳过**）
 
 第 1 步的 `pnpm run check` 只在**本机平台**跑过。CI 是 `ubuntu-latest` + `windows-latest` 两个 job，**本地绿不等于 Windows 绿**。
@@ -162,9 +164,23 @@ gh run view <run-id> --json conclusion,jobs -q '.conclusion as $c | "OVERALL: \(
 
 ### 6. 发布到 npm
 
-```bash
-npm publish
+**固定顺序，不要每次试错**（1.28.4 / 1.28.6 两次都因跳过前两步白跑一轮）：
+
+```powershell
+cd <插件仓库目录>                                           # 必须在仓库目录，否则报 ENOENT package.json
+npm whoami                                                  # 401 = 登录已过期，继续下一行；显示 jiajie-dev 可跳过
+npm login --auth-type=web                                   # 浏览器授权；若刚登录过会回到主目录，再 cd 一次
+cd <插件仓库目录>
+npm publish                                                 # 由维护者在自己的交互式终端执行（2FA）
 ```
+
+**三条常见报错的确定含义**：
+
+| 报错 | 真正原因 | 动作 |
+| --- | --- | --- |
+| `E404 ... PUT https://registry.npmjs.org/@jiajie-dev%2fdsh-connect-qoder - Not found` + `npm whoami` 401 | **npm 登录会话过期**，不是包名错、不是包被删 | `npm login --auth-type=web` 后重跑 `npm publish`，**无需改版本号** |
+| `ENOENT ... C:\Users\<用户>\package.json` | 新开终端或 `npm login` 后 cwd 在主目录 | `cd` 到仓库目录再 `npm publish` |
+| `EOTP` / 浏览器链接 404 | 2FA 会话超时（≈4.6 分钟） | 重跑 `npm publish` 生成新链接，**无需改版本号** |
 
 > ⚠️ **`npm publish` 成功退出（exit 0）不等于版本已上线。** 本账号/包可能走 npm 的**暂存发布（staged publishing）**：此时 registry 返回 **`202 Accepted`**，npm 把它当成功（打印 `info ok`、退出码 0），但版本只是进了**暂存区**，**公开的 packument 里看不到**，用户也装不到。
 >
@@ -232,6 +248,8 @@ curl -s --noproxy '*' -H "Cache-Control: no-cache" https://registry.npmjs.org/@j
 > ⚠️ **先看 packument，别用 tarball 直链下结论（1.2.1 实测）。** packument 与 tarball 是**两个**传播时刻：`time['X.Y.Z']` 出现（约 2 分钟）后，tarball 直链仍可能 **404 约 3 分钟**——返回的是 21 字节的 `{"error":"Not found"}`（`file` 会告诉你那是 JSON 不是 gzip）。**registry 的 `dist.shasum` 与本地 dry-run 一致即已足够**，不需要下载就能核；真要逐字节比对产物，把下载重试放宽到几分钟。把「packument 有版本 + tarball 404」读成失败，会把一次**成功**的发布误判掉。这个滞后**不是固定值**：1.4.0 那次 `latest` 翻转后 tarball 立刻就是 HTTP 200（见 [`docs/RELEASE_EXPERIENCE.md`](docs/RELEASE_EXPERIENCE.md) §10.1），所以「轮询第 N 次仍 404」不能当健康度读——判据始终是 packument 的 `time` 与 `dist.shasum`。
 
 > ⚠️ **本机 `~/.npmrc` 可能配置了本地代理**，`npm view` 与普通 `curl` 会走代理并可能读到**缓存的旧版本**，从而把一次**成功**的发布误判成失败。验证发布**只认上面那条 `--noproxy '*'` 的直连命令**，不要用裸 `npm view` 下结论。
+
+> ⚠️ **packument 本身也可能滞后几分钟**（1.28.4、1.28.6 实测：终端打印了 `+ @jiajie-dev/dsh-connect-qoder@X.Y.Z`、`prepack` 构建正常，但直连 packument 仍显示旧 `latest`）。此时**以终端的 `+` 行为准，不必反复轮询等待**；只在上一条对照表里命中真失败（401/404 PUT、EOTP、暂存未批准）时才重跑。需要确证时隔几分钟再查一次即可。
 
 ### 9. 创建 GitHub Release（**最容易漏的一步**）
 
