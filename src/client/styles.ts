@@ -424,8 +424,6 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-pool-empty{margin:0;padding:9px 11px;border-radius:9px;font-size:12px;line-height:17px;color:var(--dsw-alias-label-secondary,#666);background:var(--dsw-alias-fill-tertiary,rgba(127,127,127,.08));border:1px dashed var(--dsw-alias-border-secondary,rgba(127,127,127,.3))}
 .dsm-qoder-pool-error{margin:0;font-size:12px;line-height:17px;color:var(--dsw-alias-state-error-primary,#ef4444);white-space:pre-line}
 .dsm-qoder-pool-table{
-  /* CONTAINMENT ROOT */
-  container-type:inline-size;
   /* 真表格：列宽由 <colgroup> 定，表头与数据格共用同一列，不再各算各的。 */
   table-layout:fixed;width:100%;border-collapse:collapse;border-spacing:0;
   /* 表格不再自己描边：它现在是成员卡片里的一段，卡片已经有那圈边框了。
@@ -481,6 +479,9 @@ export const QODER_CARD_CSS = `
 /* 操作列整格撑满并靠右：cell-flex 占满列宽、row-actions 贴右端。 */
 .dsm-qoder-pool-row-actions{width:100%;justify-content:flex-end;display:flex;gap:6px;align-items:center;flex:none}
 .dsm-qoder-pool-table th,.dsm-qoder-pool-table td{padding:10px 10px;vertical-align:middle;text-align:left}
+/* 操作格是真 table-cell，写在 td 上的 justify-content:flex-end 不生效；
+   内层 cell-flex 必须撑满并贴右，按钮才能靠近右边而不是停在列中间。 */
+.dsm-qoder-pool-table td.dsm-qoder-pool-row-actions .dsm-qoder-pool-cell-flex{width:100%;justify-content:flex-end}
 /* 关键：th/td 必须保持 table-cell。此前把 display:flex 直接放在 td/th 上，
    浏览器会把它们当成 flex 容器、脱离表格列，内容就竖着堆成一列（用户实拍
    「排版乱七八糟」）。flex 布局移到单元格内层的 .dsm-qoder-pool-cell-flex。 */
@@ -1230,33 +1231,26 @@ export const QODER_CARD_CSS = `
    活动条原先 margin-top:0 紧贴第一行，补到 14px，与卡片内其他组间距同拍。 */
 .dsm-qoder-campaigns{margin-top:14px}
 /* 主窗口「插件」页的 Qoder 详情内嵌配置：撑满宿主给配置区的宽度，不重复页头。
-   「设置」标题与宿主自己的 h4 分区标题（组成部件 / 来源信息）同级：
-   14px / 20px / 500，标题到正文沿用宿主 detailSection 的 12px 间距。 */
+   宿主 0.4 已有「设置」分区标题与卡片，本形态不再画第二枚「设置」标题。 */
 .dsm-qoder-embedded{width:100%;min-width:0;align-self:stretch}
 .dsm-qoder-embedded{gap:12px}
-.dsm-qoder-embedded-heading{margin:0;font-size:14px;line-height:20px;font-weight:500;color:var(--dsw-alias-label-primary,#e6e6e6)}
 .dsm-qoder-embedded > .dsm-qoder-section-body{min-width:0;padding-top:0}
 /* ── Embedded detail surface ──
-   宿主详情页的页面底是 --dsw-alias-bg-base（暗色 #151517），旧内容面则从
-   --dsw-alias-bg-layer-2（#2c2c2e）起色：最外层卡片比背景亮了一大截，用户实拍
-   「与背景颜色差别较大，感觉奇怪」。只在这枚内嵌形态里把起点换到页面底，混少量
-   正文色与已认可的冷蓝：内容面 #1b1b1d → 模式条 #212125 → 成员表 #29292e，
-   表体是比成员表更靠近页面底的凹槽（#1e1e21）。不改字号、间距、边框强调色；
-   侧边栏整页与旧分区沿用上面已验收的配色，不跟着下沉。 */
+   宿主详情页的页面底是 --dsw-alias-bg-base（暗色 #151517）。内嵌形态只留三档
+   纯色：底 #151517 → 分组 #212227 → 可点控件 #313237，表体与表头都不再另起
+   一档灰，靠 1px 分隔线与字重区分；侧边栏整页与旧分区不变。 */
 .dsm-qoder-embedded{
   --dq-base:var(--dsw-alias-bg-base,#151517);
   --dq-surface-0:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 2.6%,var(--dq-base));
-  --dq-surface-1:color-mix(in srgb,var(--dsm-qoder-accent) 2%,color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 4.4%,var(--dq-base)));
-  --dq-surface-2:color-mix(in srgb,var(--dsm-qoder-accent) 2.4%,color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 7.8%,var(--dq-base)));
-  --dq-surface-well:color-mix(in srgb,var(--dq-base) 55%,var(--dq-surface-2));
+  --dq-surface-1:color-mix(in srgb,var(--dsm-qoder-accent) 2%,color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 5.5%,var(--dq-base)));
+  --dq-surface-2:color-mix(in srgb,var(--dsm-qoder-accent) 3%,color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 12.5%,var(--dq-base)));
+  --dq-surface-well:var(--dq-surface-1);
 }
 /* 内层仍有几块拿宿主的 bg-layer-2/3 直接起色——那几档是为宿主自己的页面写的，
-   在压回页面底的外层卡片上会重新变成亮斑。把它们接到内嵌形态的四档面上，
-   让「内容面 → 模式条 → 成员表 → 表体」的先后关系在整张卡里不断掉。 */
+   在压回页面底的外层卡片上会重新变成亮斑。分组内容统一接回 --dq-surface-1，
+   只有下拉/输入框等可点控件用 --dq-surface-2。 */
 .dsm-qoder-embedded .dsm-qoder-model,
 .dsm-qoder-embedded .dsm-qoder-diag{background:var(--dq-surface-1)}
-.dsm-qoder-embedded .dsm-qoder-campaign-row{background:var(--dq-surface-2)}
-.dsm-qoder-embedded .dsm-qoder-pool-row-head{background:var(--dq-surface-1)}
 .dsm-qoder-embedded .dsm-qoder-pool-num,
 .dsm-qoder-embedded .dsm-qoder-pool-select,
 .dsm-qoder-embedded .dsm-qoder-addpat-input,
@@ -1268,6 +1262,172 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-embedded .dsm-qoder-campaign-row-status-claimed,
 .dsm-qoder-embedded .dsm-qoder-pool-prov-tag,
 .dsm-qoder-embedded .dsm-qoder-pool-prov-unknown{background:var(--dq-surface-1)}
+
+/* ── DSH 0.4 内嵌详情页窄列 ──
+   列宽由 AccountPool.tsx 按成员卡实测宽度切换（<=720px 走窄列），这里只管
+   单元格的内边距与单行省略：宽容器仍沿用用户验收过的那套列宽与留白。 */
+.dsm-qoder-pool-table-narrow th,.dsm-qoder-pool-table-narrow td{padding:7px 6px;white-space:nowrap}
+.dsm-qoder-pool-table-narrow td.dsm-qoder-pool-checkin,
+.dsm-qoder-pool-table-narrow td.dsm-qoder-pool-probe{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsm-qoder-pool-table-narrow .dsm-qoder-pool-row-actions{gap:4px}
+.dsm-qoder-pool-table-narrow .dsm-qoder-pool-row-actions .dsm-qoder-pool-small-btn{padding:2px 6px}
+.dsm-qoder-pool-table-narrow .dsm-qoder-pool-move-btn{width:20px;height:20px}
+/* 操作格放「↑↓ + 测试 + 删」：窄列下再收一档，保证最右的「删」不被裁。 */
+.dsm-qoder-pool-table-narrow td.dsm-qoder-pool-row-actions{padding-left:4px;padding-right:4px}
+.dsm-qoder-pool-table-narrow .dsm-qoder-pool-row-actions .dsm-qoder-pool-cell-flex{gap:3px}
+.dsm-qoder-pool-table-narrow .dsm-qoder-pool-row-actions .dsm-qoder-pool-small-btn{padding:2px 5px;font-size:11px}
+.dsm-qoder-pool-table-narrow .dsm-qoder-pool-move-btn{width:18px;height:18px}
+
+/* ── DSH 0.4 内嵌设置卡：三档纯色 + 两处语义色，控件无描边 ──
+   底 #151517 → 分组 / 表体 / 表头 #222327 → 可点控件 #313237。
+   只把控件边框归零；--dq-line 保留给 tab 栏 / 表头 / 能力栏行间三处结构分隔。
+   蓝（主按钮、开关、模式标签、当前账号行、选中下划线）与红（删除）是仅有的语义强调；
+   侧边栏整页与旧分区沿用已验收配色，不跟着下沉。 */
+.dsm-qoder-embedded .dsm-qoder-section-body .dsm-plugin-card-body{
+  border:0;border-radius:0;background:transparent;box-shadow:none;padding:0
+}
+.dsm-qoder-embedded .dsm-qoder-tabs,
+.dsm-qoder-embedded .dsm-qoder-campaigns,
+.dsm-qoder-embedded .dsm-qoder-pool-modebar,
+.dsm-qoder-embedded .dsm-qoder-pool-members,
+.dsm-qoder-embedded .dsm-qoder-pool-advanced-toggle,
+.dsm-qoder-embedded .dsm-qoder-pool-settings-wrap > .dsm-qoder-pool-settings-open,
+.dsm-qoder-embedded .dsm-qoder-pool-log,
+.dsm-qoder-embedded .dsm-qoder-pool-select,
+.dsm-qoder-embedded .dsm-qoder-addpat-input,
+.dsm-qoder-embedded .dsm-qoder-addpat-name,
+.dsm-qoder-embedded .dsm-qoder-credit-position,
+.dsm-qoder-embedded .dsm-qoder-pool-move-btn{border:0}
+/* ── 视觉分组：顶部两行 + 三张封闭卡片，两档间距，不用新标题 ──
+   卡片 1 = 标题 + 模式条 + 成员表（同一连续 #222327 面，内部仅表头 1px 线，其余靠间距）；
+   卡片 2 = 三颗账号按钮（独立封闭条，与卡片 1 距 8px，同属账号组）；
+   卡片 3 = 测试选项 + 活动记录（连续面，与卡片 2 距 20px，低频选项组）。 */
+.dsm-qoder-embedded .dsm-qoder-pool{gap:0;padding:0}
+.dsm-qoder-embedded .dsm-qoder-pool-head{
+  padding:10px 12px 8px;border-radius:12px 12px 0 0;background:var(--dq-surface-1)
+}
+.dsm-qoder-embedded .dsm-qoder-pool-modebar{border-radius:0;border-top:0;box-shadow:none;overflow:visible}
+/* 「账号操作」下拉：按钮占标题行右端（原「当前使用」芯片的位置），点击展开三项。 */
+.dsm-qoder-embedded .dsm-qoder-pool-head .dsm-qoder-pool-tools-menu{margin-left:auto;position:relative}
+.dsm-qoder-embedded .dsm-qoder-pool-current-tag{
+  padding:0 6px;border-radius:999px;background:var(--dsm-qoder-accent-soft);
+  color:var(--dsm-qoder-accent);font-size:10px;font-weight:600;line-height:16px;white-space:nowrap
+}
+.dsm-qoder-embedded .dsm-qoder-pool-tools-trigger{
+  display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;
+  border:0;border-radius:7px;padding:0;background:var(--dq-surface-2);
+  color:var(--dsw-alias-label-primary,#e6e6e6);font:inherit;font-size:16px;line-height:1;cursor:pointer
+}
+.dsm-qoder-embedded .dsm-qoder-pool-tools-trigger:hover:not(:disabled){
+  background:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 16%,var(--dq-surface-2))
+}
+.dsm-qoder-embedded .dsm-qoder-pool-tools-pop{
+  position:absolute;top:calc(100% + 6px);right:0;left:auto;z-index:30;display:flex;flex-direction:column;align-items:stretch;gap:6px;
+  width:max-content;padding:6px;border-radius:10px;background:var(--dq-surface-1);box-shadow:0 10px 28px rgba(0,0,0,.5)
+}
+.dsm-qoder-embedded .dsm-qoder-pool-tools-pop .dsm-btn{width:100%;justify-content:flex-start;text-align:left;padding:4px 10px;font-size:11px}
+/* 三项按钮各自包在 .dsm-qoder-bar > .dsm-qoder-bar-actions 里；沿用原账号工具条
+   的 display:contents 塌陷法，让三颗按钮成为下拉的直接子项、等宽竖排。 */
+.dsm-qoder-embedded .dsm-qoder-pool-tools-pop > .dsm-qoder-bar,
+.dsm-qoder-embedded .dsm-qoder-pool-tools-pop .dsm-qoder-bar-actions{display:contents}
+.dsm-qoder-embedded .dsm-qoder-pool-tools-pop .dsm-qoder-bar-actions{margin-left:0}
+.dsm-qoder-embedded .dsm-qoder-pool-tools-pop .dsm-qoder-transfer-dialog{order:2;flex:1 1 100%;margin:0}
+/* 内嵌窄卡的操作格：收紧按钮与排序键，保证 ↑↓ 测试 删除 整组落在列内不被裁。 */
+.dsm-qoder-embedded .dsm-qoder-pool-table td.dsm-qoder-pool-row-actions{padding-left:4px;padding-right:6px}
+/* 内嵌表按表头与内容自然宽度自动分列，不要固定 px/百分比：
+   表头与操作/签到格不折行，其余列吃掉剩余宽度，分辨率变化时自动重排。 */
+.dsm-qoder-embedded .dsm-qoder-pool-table{table-layout:auto;width:100%}
+.dsm-qoder-embedded .dsm-qoder-pool-row-head th,
+.dsm-qoder-embedded .dsm-qoder-pool-table td.dsm-qoder-pool-row-actions,
+.dsm-qoder-embedded .dsm-qoder-pool-table td.dsm-qoder-pool-checkin{white-space:nowrap}
+.dsm-qoder-embedded .dsm-qoder-pool-table td.dsm-qoder-pool-row-actions .dsm-qoder-pool-cell-flex{
+  width:100%;justify-content:flex-end;gap:3px;overflow:hidden
+}
+.dsm-qoder-embedded .dsm-qoder-pool-move{gap:1px;margin-left:0}
+.dsm-qoder-embedded .dsm-qoder-pool-move-btn{width:18px;height:18px;font-size:11px}
+/* ↑↓ 已表达排序，名次文字（第 1 位 / 自动排序）多余且把账号名挤成两行。 */
+.dsm-qoder-embedded .dsm-qoder-pool-rank,
+.dsm-qoder-embedded .dsm-qoder-pool-rank-auto{display:none}
+.dsm-qoder-embedded .dsm-qoder-pool-row-actions .dsm-qoder-pool-small-btn{padding:2px 5px;font-size:11px}
+.dsm-qoder-embedded .dsm-qoder-pool-auto-checkin{border-top:0;padding-top:0}
+/* 开关移到各行右侧并右对齐：文字/状态芯片留左，开关统一贴右缘。 */
+.dsm-qoder-embedded .dsm-qoder-pool-modebar-row{flex-wrap:nowrap}
+.dsm-qoder-embedded .dsm-qoder-pool-modebar-row > .sw{order:2;margin-left:auto;flex:none}
+.dsm-qoder-embedded .dsm-qoder-pool-modebar-row > .dsm-qoder-pool-modebar-label{order:0}
+.dsm-qoder-embedded .dsm-qoder-pool-modebar-row > .dsm-qoder-pool-modebar-state,
+.dsm-qoder-embedded .dsm-qoder-pool-modebar-row > .dsm-qoder-pool-dirty,
+.dsm-qoder-embedded .dsm-qoder-pool-modebar-row > .dsm-qoder-pool-auto-checkin-status{order:1;min-width:0}
+.dsm-qoder-embedded .dsm-qoder-pool-modebar .dsm-qoder-pool-dirty{margin-left:0}
+.dsm-qoder-embedded .dsm-qoder-pool-members{
+  border-radius:0 0 12px 12px;border-top:0;
+  background:var(--dq-surface-1);box-shadow:none
+}
+.dsm-qoder-embedded .dsm-qoder-pool-members-head{background:transparent}
+.dsm-qoder-embedded .dsm-qoder-pool-table{border-top:0;box-shadow:none}
+.dsm-qoder-embedded .dsm-qoder-pool-row td{border-top:0}
+.dsm-qoder-embedded .dsm-qoder-pool > .dsm-qoder-pool-note,
+.dsm-qoder-embedded .dsm-qoder-pool > .dsm-qoder-pool-warn,
+.dsm-qoder-embedded .dsm-qoder-pool > .dsm-qoder-pool-empty{
+  margin:0;padding:8px 12px;border-radius:0;background:var(--dq-surface-1)
+}
+.dsm-qoder-embedded .dsm-qoder-pool-settings-wrap{border-top:0;padding-top:8px;gap:0}
+/* 顶部第一行（区域切换 + 启用）也收进同档封闭条，与「活动」距 8px */
+.dsm-qoder-embedded .dsm-qoder-usage{
+  padding:8px 10px;border-radius:10px;background:var(--dq-surface-1);gap:8px 12px
+}
+.dsm-qoder-embedded .dsm-qoder-campaigns{margin-top:8px}
+/* 减法：轨道、表头、表体、活动行、展开设置行都不再各自起一档灰；
+   选中态用蓝色下划线 + 主文字（与宿主「设置 / 概述」一致），不再靠多层底色 */
+.dsm-qoder-embedded .dsm-qoder-tabs{background:transparent;border-color:transparent}
+.dsm-qoder-embedded .dsm-qoder-tab-cell{background:transparent}
+.dsm-qoder-embedded .dsm-qoder-tab-cell:not(.dsm-qoder-tab-cell-active):hover{
+  background:transparent;color:var(--dsw-alias-label-primary,#e6e6e6)
+}
+.dsm-qoder-embedded .dsm-qoder-tab-cell-active,
+.dsm-qoder-embedded .dsm-qoder-tab-cell-active:hover{
+  background:var(--dq-surface-2);box-shadow:inset 0 -2px 0 var(--dsm-qoder-accent)
+}
+.dsm-qoder-embedded .dsm-qoder-pool-row-head,
+.dsm-qoder-embedded .dsm-qoder-campaign-row{background:var(--dq-surface-1)}
+/* 表格内只留一种底色：th 的宿主 bg-layer-3 与当前行的蓝底都收掉，
+   表头靠 1px 线 + 字重，当前行靠 3px 蓝色左线（box-shadow）标识。 */
+.dsm-qoder-embedded .dsm-qoder-pool-row-head th{
+  background:var(--dq-surface-1);border-bottom:1px solid var(--dq-line)
+}
+.dsm-qoder-embedded .dsm-qoder-pool-row-current,
+.dsm-qoder-embedded .dsm-qoder-pool-row-current:hover{background:transparent}
+/* 次要 outline 按钮统一实心；排除「删除」与主色「添加 PAT」（后者由更高特异性规则保住） */
+.dsm-qoder-embedded .dsm-btn-outline:not(.dsm-btn-danger):not(.dsm-qoder-pool-delete-btn){
+  border:0;background:var(--dq-surface-2);color:var(--dsw-alias-label-primary,#e6e6e6)
+}
+.dsm-qoder-embedded .dsm-btn-outline:not(.dsm-btn-danger):not(.dsm-qoder-pool-delete-btn):hover:not(:disabled){
+  background:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 16%,var(--dq-surface-2));color:var(--dsw-alias-label-primary,#e6e6e6)
+}
+/* 二次确认「彻底删除」常驻 #dc2626 红底白字（4.83:1，达 WCAG AA）；
+   行内「删除」静息态与「测试」同档灰底，悬停或键盘焦点时才高亮红底，
+   减少常驻红块干扰，同时保留危险提示与可发现性。 */
+.dsm-qoder-embedded .dsm-qoder-pool .dsm-btn-danger{border:0;background:#dc2626;color:#fff}
+.dsm-qoder-embedded .dsm-qoder-pool .dsm-btn-danger:hover:not(:disabled){background:#b91c1c;color:#fff}
+.dsm-qoder-embedded .dsm-qoder-pool-delete-btn{border:0;background:var(--dq-surface-2);color:var(--dsw-alias-label-primary,#e6e6e6)}
+.dsm-qoder-embedded .dsm-qoder-pool-delete-btn:hover:not(:disabled),
+.dsm-qoder-embedded .dsm-qoder-pool-delete-btn:focus-visible{background:#dc2626;color:#fff}
+/* 卡片 3 与卡片 2 拉开 20px；折叠条与展开面板、活动记录合成一张连续卡 */
+.dsm-qoder-embedded .dsm-qoder-pool-advanced-toggle{
+  margin-top:20px;border-radius:10px 10px 0 0;background:var(--dq-surface-1)
+}
+.dsm-qoder-embedded .dsm-qoder-pool-advanced-toggle[aria-expanded="true"],
+.dsm-qoder-embedded .dsm-qoder-pool-settings-wrap > .dsm-qoder-pool-settings-open{border-radius:0}
+.dsm-qoder-embedded .dsm-qoder-pool-log{
+  margin-top:0;border-radius:0 0 10px 10px;border-top:1px solid var(--dq-line);background:var(--dq-surface-1)
+}
+/* 能力栏 6 行同类开关：整组一块，行间 1px 分隔，不做 6 张碎卡。 */
+.dsm-qoder-embedded .dsm-qoder-prefs{gap:0;padding:4px 12px;border-radius:10px;background:var(--dq-surface-1)}
+.dsm-qoder-embedded .dsm-qoder-pref{padding:10px 0}
+.dsm-qoder-embedded .dsm-qoder-pref + .dsm-qoder-pref{border-top:1px solid var(--dq-line)}
+/* 测试选项展开行：行本身与折叠卡同色、行间 1px 分隔，内部下拉/输入框才是控件档。 */
+.dsm-qoder-embedded .dsm-qoder-pool-settings-wrap > .dsm-qoder-pool-settings-open{padding:0 8px 8px}
+.dsm-qoder-embedded .dsm-qoder-pool-set{padding:8px 0;margin-top:0;border-radius:0;background:transparent}
+.dsm-qoder-embedded .dsm-qoder-pool-set + .dsm-qoder-pool-set{border-top:1px solid var(--dq-line)}
 `
 
 /**

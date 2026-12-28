@@ -28,6 +28,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect } from 'react'
 import { createElement as h } from 'react'
 import type { ReactNode } from 'react'
 import {
@@ -53,7 +54,7 @@ import { displayMultiplierOf } from '../promo.ts'
 import { BusyOverlay } from './BusyOverlay.tsx'
 import type { Translate } from './locales.ts'
 import { probeLabelOf } from './probe-label.ts'
-import { probeAgeText } from './probe-age.ts'
+import { probeAgeText, probeSourceText } from './probe-age.ts'
 import { PROBE_INPUT_TOKEN_CHOICES } from '../probe.ts'
 import { remainingText, countdownText } from './remaining.ts'
 
@@ -144,6 +145,8 @@ export interface AccountPoolProps {
    * owns these (they need its refresh + region), so they arrive as a node.
    */
   accountTools?: ReactNode | undefined
+  /** DSH 0.4 内嵌详情页：模式状态并入「当前使用」，账号动作收进下拉菜单。 */
+  embedded?: boolean | undefined
   /** Whether this region may be edited (not while the provider is off). */
   canWrite: boolean
   /** Force the card to re-read its usage snapshot after a Host-side action. */
@@ -167,7 +170,49 @@ export interface AccountPoolProps {
 }
 
 export function AccountPool(props: AccountPoolProps): ReactNode {
-  const { t, region, pool, settingsScope, siblingBusy, canWrite, onChanged, onBusyChange, accountTools, onSelectAccount } = props
+  const { t, region, pool, settingsScope, siblingBusy, canWrite, onChanged, onBusyChange, accountTools, embedded, onSelectAccount } = props
+  /** 成员卡实际宽度决定是否切窄列布局。DSH 0.4 详情页把设置卡压到 ~580px，
+   *  宽表 colgroup 定宽合计 606px 会把状态列挤成 0、签到文字竖排。用
+   *  ResizeObserver 量真实容器（不是视口），按实测宽度切换 colgroup 列宽与窄列类。 */
+  const membersRef = useRef<HTMLDivElement | null>(null)
+  const [narrowTable, setNarrowTable] = useState(false)
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false)
+  const toolsMenuRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (!toolsMenuOpen) return
+    const onDocClick = (event: MouseEvent) => {
+      if (toolsMenuRef.current !== null && !toolsMenuRef.current.contains(event.target as Node)) {
+        setToolsMenuOpen(false)
+      }
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setToolsMenuOpen(false)
+    }
+    document.addEventListener('mousedown', onDocClick)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDocClick)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [toolsMenuOpen])
+  useLayoutEffect(() => {
+    const el = membersRef.current
+    if (el === null) return
+    const measure = () => {
+      const w = el.getBoundingClientRect().width
+      setNarrowTable(w <= 720)
+    }
+    measure()
+    const observer = typeof ResizeObserver === 'undefined'
+      ? undefined
+      : new ResizeObserver(measure)
+    observer?.observe(el)
+    window.addEventListener('resize', measure)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -857,7 +902,9 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
             它凭空消失：位置空了会让人以为卡片坏了。 */}
         {manualPicker !== null
           ? manualPicker
-          : currentAccount === undefined
+          : embedded
+            ? null
+            : currentAccount === undefined
             ? pool?.servingUnavailable === true
               ? (
                 <span
@@ -878,6 +925,27 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                 {t(pool?.servingSource === 'failover' ? 'row.poolCurrentHeaderFailover' : 'row.poolCurrentHeader', { account: currentAccount.accountName || currentAccount.accountId })}
               </span>
             )}
+        {/* 内嵌形态：① 位置放账号操作下拉，状态已移到当前账号行。 */}
+        {embedded && accountTools !== undefined
+          ? (
+            <div className="dsm-qoder-pool-tools-menu" ref={toolsMenuRef}>
+              <button
+                type="button"
+                className="dsm-qoder-pool-tools-trigger"
+                aria-label={t('row.poolAccountActions')}
+                title={t('row.poolAccountActions')}
+                aria-expanded={toolsMenuOpen}
+                aria-haspopup="menu"
+                onClick={() => { setToolsMenuOpen(value => !value) }}
+              >
+                ⋯
+              </button>
+              {toolsMenuOpen
+                ? <div className="dsm-qoder-pool-tools-pop" role="menu">{accountTools}</div>
+                : null}
+            </div>
+          )
+          : null}
       </div>
 
       {/* 模式条：整页的总开关，紧跟标题（workbuddy 同构，94c339f）。
@@ -966,7 +1034,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
       {/* 成员选择就在这张表里完成：复选框即成员资格（workbuddy 的单表同构）。
           表头是第一行，签到/测试与全选/全不选那一行移到账号行下方——用户实拍
           「按钮应该在账号下面，让表头作为第一行」，这样标题那一格不再先于数据。 */}
-        <div className="dsm-qoder-pool-members">
+        <div ref={membersRef} className="dsm-qoder-pool-members">
         {/* 签到列只在区域真的支持签到时出现——空列会暗示「这个状态存在，只是
             未知」（workbuddy 同规）。
 
@@ -976,18 +1044,22 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
             只是同一个空白被展示两次。 */}
         {(pool?.accounts.length ?? 0) === 0
           ? null
-          : <table className={`dsm-qoder-pool-table${checkinOn ? ' dsm-qoder-pool-table-checkin' : ''}`}>
+          : <table className={`dsm-qoder-pool-table${checkinOn ? ' dsm-qoder-pool-table-checkin' : ''}${narrowTable ? ' dsm-qoder-pool-table-narrow' : ''}`}>
           {/* 列宽只在这里声明一次：勾选/账号/积分/签到/操作固定，状态列吃掉剩余。
-              账号列内容只有勾选框+名字+名次，240px 足够；此前两列平分剩余让它
-              撑到 400px+，大片空白（用户实拍「账号列需要这么宽吗」）。 */}
-          <colgroup>
-            <col style={{ width: 24 }} />
-            <col style={{ width: 180 }} />
-            <col style={{ width: 72 }} />
-            <col />
-            {checkinOn ? <col style={{ width: 140 }} /> : null}
-            <col style={{ width: 190 }} />
-          </colgroup>
+               账号列内容只有勾选框+名字+名次，240px 足够；此前两列平分剩余让它
+               撑到 400px+，大片空白（用户实拍「账号列需要这么宽吗」）。 */}
+          {/* 内嵌详情页不指定固定列宽：真表格按表头与单元格内容的自然宽度自动
+              分配，随分辨率/侧栏宽度连续缩放；其它形态保留已验收的定点列宽。 */}
+          {embedded ? null : (
+              <colgroup>
+                <col style={{ width: narrowTable ? 22 : 24 }} />
+                <col style={{ width: narrowTable ? 120 : 180 }} />
+                <col style={{ width: narrowTable ? 52 : 72 }} />
+                <col />
+                {checkinOn ? <col style={{ width: narrowTable ? 132 : 140 }} /> : null}
+                <col style={{ width: narrowTable ? 152 : 190 }} />
+              </colgroup>
+            )}
           <thead><tr className="dsm-qoder-pool-row dsm-qoder-pool-row-head">
             {/* 勾选列的表头复选框：全勾=勾上、部分勾=半选、没勾=空。点一下
                 全选、再点全不选，替代原来下面那行的两个按钮。 */}
@@ -1053,6 +1125,11 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                         撑到 90px 以上，横向还留出大片空白。 */}
                     <span className="dsm-qoder-pool-account-line">
                       <b>{name}</b>
+                      {embedded && account.current
+                        ? <span className="dsm-qoder-pool-current-tag">
+                            {t(pool?.servingSource === 'failover' ? 'row.poolCurrentBadgeFailover' : 'row.poolCurrentBadge')}
+                          </span>
+                        : null}
                       {/* 优先级名次。用户拖过就以「第 N 位」呈现真实生效顺序；
                           没拖过则明说「自动排序」，绝不伪造一个名次——否则用户
                           会以为顺序已由自己掌控，而其实每次选中都在变。
@@ -1086,9 +1163,8 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                     {/* 第二行只回答一个问题：**这个号为什么现在不能用**。
                         没有话说时这一行不渲染（不占高度）。
 
-                        「测试于 HH:MM」这一句已删：状态列里本来就写着「测得 · 1 分钟前」，
-                        同一件事在一行里出现两遍，换来的是每个账号多一行 17px。绝对时刻
-                        仍然查得到——每行的测试结果带完整时间戳（悬停可见）。 */}
+                        「测试于 HH:MM」这一句已删：状态格悬停就能看到「几分钟前手动测试」，
+                        同一件事在一行里出现两遍，换来的是每个账号多一行 17px。 */}
                     {excluded === undefined
                       ? null
                       : <span className="dsm-qoder-pool-excluded">{excluded}</span>}
@@ -1107,16 +1183,26 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                     : <b>{String(account.credits)}</b>}
                   </div>
                 </td>
-                <td className="dsm-qoder-pool-probe" {...(account.probe?.message === undefined ? {} : { title: account.probe.message })}>
-                  {/* 一行：结果 · 时间。用户实拍「测得 · 18 小时前」那一行太占
-                      空间，且「测得」与结果同义（结果本身已说明是测出来的）——
-                      来源（测得 / 聊天撞上）与原因全文移到 title 悬停，不占行。 */}
+                <td
+                  className="dsm-qoder-pool-probe"
+                  title={account.probe === undefined
+                    ? ''
+                    : [
+                        t('row.poolProbeTooltip', {
+                          age: probeAgeText(t, account.probe.atMs, nowMs),
+                          source: probeSourceText(t, account.probe.source) ?? t('row.poolProbeSourceUnknown'),
+                        }),
+                        account.probe.message === undefined
+                          ? undefined
+                          : t('row.poolProbeReason', { message: account.probe.message }),
+                      ].filter(part => part !== undefined && part !== '').join('\n')}
+                >
+                  {/* 只显示结论（如「✓ 可用」）。用户实拍「✓ 可用 · 5 天前」，
+                       其中「5 天前」读起来像「结果已过期」，与「可用」自相矛盾；
+                       多久以前与怎么测的移到 title 悬停，用简洁书面语说清。 */}
                   <span className="dsm-qoder-pool-probe-main">
                     {[
                       probeLabelOf(t, account.probe, nowMs),
-                      account.probe === undefined
-                        ? undefined
-                        : probeAgeText(t, account.probe.atMs, nowMs),
                       // 作用域仍要说：测的是别的模型时，「可用」不能读成对当前模型可用。
                       account.probe === undefined || account.probe.modelId === undefined
                         || account.probe.modelId === '' || account.probe.modelId === saved.targetModelId
@@ -1131,7 +1217,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                 {/* 签到单元格（仅在有签到列时渲染）。**一格只说一句话**，四态：
                     · 没读到 → 「未知」（说「未签到」会与用户刚亲眼看到的领取结果矛盾）
                     · 已领取但上游没给开窗时刻 → 「已签到」（绝不编一个本地倒计时）
-                    · 倒计时中 → **只有**「HH:MM:SS 后可再领」
+                    · 倒计时中 → **只有**「HH:MM 后可再领」（只到分钟，与 20 秒的刷新节奏相称）
                     · 到点 → **只有**「现在可以领取」
 
                     后两态**不再并排「已签到」**（用户实拍：「已签到 · 00:39:22 后刷新」）。
@@ -1339,7 +1425,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
         saveError={saveError}
         catalog={pool?.catalog}
         targetProvenance={targetProvenance}
-        accountTools={accountTools}
+        accountTools={embedded ? undefined : accountTools}
         advancedOpen={advancedOpen}
         onToggleAdvanced={() => { setAdvancedOpen(value => !value) }}
         onEdit={editDraft}

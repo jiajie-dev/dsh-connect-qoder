@@ -239,19 +239,35 @@ describe('QODER_CARD_CSS', () => {
     const palette = QODER_CARD_CSS.slice(embedded, QODER_CARD_CSS.indexOf('}', embedded) + 1)
     expect(palette).toContain('--dq-base:var(--dsw-alias-bg-base,#151517)')
     expect(palette).toContain('--dq-surface-0:color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 2.6%,var(--dq-base))')
-    expect(palette).toContain('--dq-surface-1:color-mix(in srgb,var(--dsm-qoder-accent) 2%,color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 4.4%,var(--dq-base)))')
-    expect(palette).toContain('--dq-surface-2:color-mix(in srgb,var(--dsm-qoder-accent) 2.4%,color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 7.8%,var(--dq-base)))')
-    // 表体仍是凹槽（比成员表更靠近页面底），而不是比成员表更亮。
-    expect(palette).toContain('--dq-surface-well:color-mix(in srgb,var(--dq-base) 55%,var(--dq-surface-2))')
+    expect(palette).toContain('--dq-surface-1:color-mix(in srgb,var(--dsm-qoder-accent) 2%,color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 5.5%,var(--dq-base)))')
+    expect(palette).toContain('--dq-surface-2:color-mix(in srgb,var(--dsm-qoder-accent) 3%,color-mix(in srgb,var(--dsw-alias-label-primary,#e6e6e6) 12.5%,var(--dq-base)))')
+    // 减法后表体与成员卡同色，不再另起第四档灰；行间由 1px 线区分。
+    expect(palette).toContain('--dq-surface-well:var(--dq-surface-1)')
     // 只给内嵌形态：侧边栏整页与旧分区保留已经验收过的全局色阶。
     expect(QODER_CARD_CSS).toContain('--dq-base:var(--dsw-alias-bg-layer-2,#1f2024)')
     // 已验收的冷蓝强调色不动。
     expect(QODER_CARD_CSS).toContain('--dsm-qoder-accent:#6f8df7')
-    // 内层还在直接用宿主亮一档的 bg-layer-2/3 起色会在新卡片上变成亮斑，必须接回四档面。
+    // 内层还在直接用宿主亮一档的 bg-layer-2/3 起色会在新卡片上变成亮斑，必须接回三档面。
     expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-model,\n.dsm-qoder-embedded .dsm-qoder-diag{background:var(--dq-surface-1)}')
-    expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-campaign-row{background:var(--dq-surface-2)}')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-campaign-row{background:var(--dq-surface-1)}')
     expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-pool-save-bar,')
     expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-pool-select,')
+  })
+
+  it('内嵌账号池：模式条开关右对齐，账号动作收进下拉，批量按钮行与表体同底色', () => {
+    expect(QODER_CARD_CSS)
+      .toContain('.dsm-qoder-embedded .dsm-qoder-pool-modebar-row > .sw{order:2;margin-left:auto;flex:none}')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-pool-tools-pop{')
+    expect(QODER_CARD_CSS).toContain('position:absolute;top:calc(100% + 6px);right:0;left:auto;')
+    expect(QODER_CARD_CSS).toContain('width:max-content;padding:6px;')
+    expect(QODER_CARD_CSS).toContain('width:28px;height:28px;')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-pool-table td.dsm-qoder-pool-row-actions{padding-left:4px;padding-right:6px}')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-pool-table{table-layout:auto;width:100%}')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-pool-tools-pop .dsm-qoder-bar-actions{display:contents}')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-pool-rank-auto{display:none}')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-pool-head .dsm-qoder-pool-tools-menu{margin-left:auto;position:relative}')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-pool-current-tag{')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-pool-members-head{background:transparent}')
   })
 
   it('模型列表不给自己加高度上限，也不自己滚动 —— 全部模型都要露出来', () => {

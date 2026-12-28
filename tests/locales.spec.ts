@@ -22,8 +22,8 @@ type Lang = 'zh' | 'en'
 const cell = (lang: Lang, key: 'row.poolCheckinNext' | 'row.poolCheckinDue' | 'row.poolCheckedIn'): string =>
   qoderLocales[lang][key]
 
-/** 倒计时那一格渲染出来的实际文字（用户实拍里的那个 `00:39:22`）。 */
-const ticking = (lang: Lang): string => render(cell(lang, 'row.poolCheckinNext'), { countdown: '00:39:22' })
+/** 倒计时那一格渲染出来的实际文字（只到分钟，如 `00:39`）。 */
+const ticking = (lang: Lang): string => render(cell(lang, 'row.poolCheckinNext'), { countdown: '00:39' })
 
 /**
  * 倒计时格的三条要求。按语言各调一次，报告里能直接看出是哪一侧的文案坏了 ——
@@ -31,8 +31,9 @@ const ticking = (lang: Lang): string => render(cell(lang, 'row.poolCheckinNext')
  */
 function checkTickingCopy(lang: Lang): void {
   const text = ticking(lang)
-  // 数字本身要在。
-  expect(text).toContain('00:39:22')
+  // 数字本身要在，且不出现秒位。
+  expect(text).toContain('00:39')
+  expect(text).not.toContain('00:39:')
   // 「已签到」不能出现在这一格里：它说的是**上一窗**，而数字说的是**下一窗**什么
   // 时候开 —— 并排就是用户读出来的那个矛盾。
   expect(text).not.toContain(cell(lang, 'row.poolCheckedIn'))
@@ -43,7 +44,7 @@ function checkTickingCopy(lang: Lang): void {
   expect(text).not.toMatch(lang === 'zh' ? /刷新/ : /refresh/i)
 }
 
-describe('签到单元格的文案（用户实拍「已签到 · 00:39:22 后刷新」）', () => {
+describe('签到单元格的文案（用户实拍「已签到 · 00:39:22 后刷新」，现只到分钟）', () => {
   it('zh：倒计时那一格说「可再签到」，不并排「已签到」、也不说「刷新」', () => {
     checkTickingCopy('zh')
   })
@@ -182,7 +183,7 @@ describe('页头「刷新」控件的文案', () => {
     // 只说「显示活动」而不说关掉的后果，读者会担心关掉是不是把签到也关了。
     expect(zh['row.showCampaigns']).toContain('活动')
     expect(zh['row.showCampaignsHint']).toContain('签到')
-    expect(zh['row.showCampaignsHint']).toContain('tab')
+    expect(zh['row.showCampaignsHint']).toMatch(/tab|标签栏/)
     expect(en['row.showCampaignsHint']).toMatch(/check-in/i)
     expect(en['row.showCampaignsHint']).toMatch(/account pool/i)
   })

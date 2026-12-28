@@ -180,14 +180,17 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
       const credits = first.querySelector('.dsm-qoder-pool-credits')
       expect(credits?.textContent).toBe('1200')
 
-      // 状态列压成一行：结果 · 时间。来源标签（测得/聊天撞上）已移到 title，
-      // 不再单独占一行（用户实拍「测得二字造成两行显示」）。
+      // 状态列只显示结论。用户实拍「✓ 可用 · 5 天前」里的「5 天前」读起来像
+      // 结果已过期，与「可用」自相矛盾；来源与测量时刻移到 title 悬停。
       expect(first.textContent).not.toContain('row.poolTestedAt')
       expect(first.querySelector('.dsm-qoder-pool-probe-prov')).toBeNull()
-      // 主行 = 结果 · 时间（时间来自 row.poolProbeHoursAgo 等），来源标签不在主行。
       const probeMain = first.querySelector('.dsm-qoder-pool-probe-main')?.textContent ?? ''
-      expect(probeMain).not.toContain('row.poolProbeSource')
-      expect(probeMain).toMatch(/row\.poolProbe(JustNow|MinutesAgo|HoursAgo|DaysAgo)/)
+      expect(probeMain).toBe('row.probeOk')
+      expect(probeMain).not.toMatch(/row\.poolProbe(JustNow|MinutesAgo|HoursAgo|DaysAgo)/)
+      const probeTitle = first.querySelector('.dsm-qoder-pool-probe')?.getAttribute('title') ?? ''
+      expect(probeTitle).toContain('row.poolProbeTooltip')
+      expect(probeTitle).toContain('row.poolProbeSourceTest')
+      expect(probeTitle).toContain('row.poolProbeMinutesAgo')
       expect(rows[1]!.querySelector('.dsm-qoder-pool-excluded')).not.toBeNull()
     } finally {
       await unmount()
@@ -329,6 +332,7 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
       const box = container.querySelector('.dsm-qoder-pool-tools')
       expect(box).not.toBeNull()
       expect(box!.querySelector('.test-tool')?.textContent).toBe('TOOL')
+      expect((container.querySelector('colgroup col') as HTMLTableColElement).style.width).toMatch(/px$/)
       // 位置：账号工具虚线框**在设置区之上**（94c339f 的判据只剩位置这一半——
       // 「更多设置」标题与那句说明在 1.20.0 已删除，所以现在没有标题可作参照）。
       // 判据不变：框里是立即生效的动作，框外是要保存的偏好。
@@ -348,6 +352,27 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
     const { container, unmount } = await mountPool()
     try {
       expect(container.querySelector('.dsm-qoder-pool-tools')).toBeNull()
+    } finally {
+      await unmount()
+    }
+  })
+
+  it('内嵌形态：当前使用移到账号行，标题行右侧放账号工具下拉', async () => {
+    const tools = React.createElement('span', { className: 'test-tool' }, 'TOOL')
+    const { container, unmount } = await mountPool({ embedded: true, accountTools: tools })
+    try {
+      expect(container.querySelector('colgroup')).toBeNull()
+      expect(container.querySelector('.dsm-qoder-pool-head .dsm-qoder-pool-current-badge')).toBeNull()
+      expect(container.querySelector('.dsm-qoder-pool-row-current .dsm-qoder-pool-current-tag')?.textContent).toBe('row.poolCurrentBadge')
+      expect(container.querySelector('.dsm-qoder-pool-modebar .dsm-qoder-pool-modebar-state')).not.toBeNull()
+      expect(container.querySelector('.dsm-qoder-pool-tools')).toBeNull()
+      const trigger = container.querySelector('.dsm-qoder-pool-head .dsm-qoder-pool-tools-trigger')
+      expect(trigger).not.toBeNull()
+      expect(trigger!.textContent).toBe('⋯')
+      expect(trigger!.getAttribute('aria-label')).toBe('row.poolAccountActions')
+      expect(container.querySelector('.dsm-qoder-pool-tools-pop')).toBeNull()
+      await act(async () => { (trigger as HTMLButtonElement).click() })
+      expect(container.querySelector('.dsm-qoder-pool-tools-pop .test-tool')?.textContent).toBe('TOOL')
     } finally {
       await unmount()
     }
@@ -572,8 +597,8 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
       try {
         const cell = container.querySelector('.dsm-qoder-pool-checkin')
         expect(cell?.textContent).toContain('row.poolCheckinNext')
-        // 倒计时在，且是上游那个时刻。
-        expect(cell?.querySelector('.dsm-qoder-pool-checkin-next')?.textContent).toContain('countdown=09:22:23')
+        // 倒计时在，且是上游那个时刻（只到分钟，向上取整）。
+        expect(cell?.querySelector('.dsm-qoder-pool-checkin-next')?.textContent).toContain('countdown=09:23')
         // 关键：这一格里没有「已签到」。变异检查：把它加回去，这条立刻红。
         expect(cell?.textContent).not.toContain('row.poolCheckedIn')
       } finally {
@@ -582,29 +607,29 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
       }
     })
 
-    it('倒计时逐秒递减（心跳驱动，不是一次性文本）', async () => {
+    it('倒计时随心跳递减（逐分钟，不是一次性文本）', async () => {
       const refreshAt = Date.now() + (3600 * 1000)
       const { container, unmount } = await mountAt(Date.now(), claimedPool(refreshAt))
       try {
-        expect(container.querySelector('.dsm-qoder-pool-checkin-next')?.textContent).toContain('countdown=01:00:00')
-        // 心跳是 20 秒（`setInterval(…, 20_000)`），所以推进一个心跳周期：
-        // 1:00:00 → 00:59:40。证明它跟着时钟走，而不是把第一次算好的字符串钉死。
-        await act(async () => { vi.advanceTimersByTime(20_000) })
-        expect(container.querySelector('.dsm-qoder-pool-checkin-next')?.textContent).toContain('countdown=00:59:40')
+        expect(container.querySelector('.dsm-qoder-pool-checkin-next')?.textContent).toContain('countdown=01:00')
+        // 心跳是 20 秒（`setInterval(…, 20_000)`），推进 61 秒后剩 58 分 59 秒 →
+        // 向上取整 00:59。证明它跟着时钟走，而不是把第一次算好的字符串钉死。
+        await act(async () => { vi.advanceTimersByTime(61_000) })
+        expect(container.querySelector('.dsm-qoder-pool-checkin-next')?.textContent).toContain('countdown=00:59')
       } finally {
         vi.useRealTimers()
         await unmount()
       }
     })
 
-    it('倒计时走完 → 「现在可以签到」，而不是一个 00:00:00，也不是「已签到 · 现在可以签到」', async () => {
+    it('倒计时走完 → 「现在可以签到」，而不是一个 00:00，也不是「已签到 · 现在可以签到」', async () => {
       const now = Date.now()
       const { container, unmount } = await mountAt(now, claimedPool(now - 1000))
       try {
         const cell = container.querySelector('.dsm-qoder-pool-checkin')
         expect(cell?.querySelector('.dsm-qoder-pool-checkin-due')?.textContent).toBe('row.poolCheckinDue')
-        // 关键：不能显示一个「00:00:00」假装还在倒计时。
-        expect(cell?.textContent).not.toContain('00:00:00')
+        // 关键：不能显示一个「00:00」假装还在倒计时。
+        expect(cell?.textContent).not.toContain('00:00')
         // 同样关键：到点之后「已签到」是**上一窗**的事，与「现在可以签到」并排自相
         // 矛盾（用户实拍指出的就是这个位置）。变异检查：把「已签到」并回来即红。
         expect(cell?.textContent).not.toContain('row.poolCheckedIn')

@@ -3,8 +3,9 @@
  *
  * 关键事实（实测只读拉取 cn 的 campaigns 原文）：每日活动窗是
  * `startAt` 当天 10:00:00 → `endAt` 次日 09:59:00（UTC+8），与官方活动文案
- * 「每日 10:00（UTC+8）刷新」一致。用户实拍里页面上那个 `09:22:23`
- * 就是 `endAt − 当前时间`。
+ * 「每日 10:00（UTC+8）刷新」一致。用户实拍里上游那个 `09:22:23`
+ * 就是 `endAt − 当前时间`；界面只显示到分钟（`09:23`），因为状态时钟每 20 秒
+ * 才走一次，秒位会一次跳 20 秒、没有意义。
  *
  * 两条不能破的规则：
  * 1. 倒计时只来自上游的 `endAt`，**绝不**用本地零点或「上次 +24h」编一个；
@@ -23,22 +24,22 @@ const t: any = (key: string, params?: Record<string, unknown>): string =>
 const END_AT_MS = 1791856740 * 1000
 
 describe('countdownText（每日签到下一窗）', () => {
-  it('renders the upstream countdown as HH:MM:SS', () => {
-    // 用户实拍里的形状：距刷新 9 小时 22 分 23 秒。
+  it('renders the upstream countdown as HH:MM, rounding up to the minute', () => {
+    // 用户实拍里的形状：距刷新 9 小时 22 分 23 秒 → 09:23。
     const now = END_AT_MS - ((9 * 3600 + 22 * 60 + 23) * 1000)
-    expect(countdownText(END_AT_MS, now)).toBe('09:22:23')
+    expect(countdownText(END_AT_MS, now)).toBe('09:23')
   })
 
   it('pads every field and does not cap the hours', () => {
-    expect(countdownText(END_AT_MS, END_AT_MS - (1000))).toBe('00:00:01')
-    expect(countdownText(END_AT_MS, END_AT_MS - (61 * 1000))).toBe('00:01:01')
-    expect(countdownText(END_AT_MS, END_AT_MS - ((101 * 3600 + 23 * 60 + 45) * 1000))).toBe('101:23:45')
+    expect(countdownText(END_AT_MS, END_AT_MS - (1000))).toBe('00:01')
+    expect(countdownText(END_AT_MS, END_AT_MS - (61 * 1000))).toBe('00:02')
+    expect(countdownText(END_AT_MS, END_AT_MS - ((101 * 3600 + 23 * 60 + 45) * 1000))).toBe('101:24')
   })
 
-  it('rounds UP, so the last second reads 00:00:01 rather than 00:00:00', () => {
-    // 剩 1.2 秒时向上取整为 2 秒：`00:00:00` 读起来像「已经到刷新点了」，
-    // 而那一秒其实还在倒计时里。
-    expect(countdownText(END_AT_MS, END_AT_MS - 1200)).toBe('00:00:02')
+  it('rounds UP, so the last minute reads 00:01 rather than 00:00', () => {
+    // 只要还没到点就至少显示 1 分钟：`00:00` 读起来像「已经到刷新点了」。
+    expect(countdownText(END_AT_MS, END_AT_MS - 1200)).toBe('00:01')
+    expect(countdownText(END_AT_MS, END_AT_MS - (60.1 * 1000))).toBe('00:02')
   })
 
   it('is empty once the window has arrived — 「可以领了」与「没有倒计时」是两件事', () => {
@@ -51,16 +52,16 @@ describe('countdownText（每日签到下一窗）', () => {
   })
 
   it('ticks as the clock moves, without ever going backwards', () => {
-    const start = END_AT_MS - (2 * 3600 * 1000)
+    const start = END_AT_MS - (2 * 3600 * 1000 + 90 * 1000)
     const seen: string[] = []
-    for (let i = 0; i < 4; i++) seen.push(countdownText(END_AT_MS, start + i * 1000))
-    expect(seen).toEqual(['02:00:00', '01:59:59', '01:59:58', '01:59:57'])
+    for (let i = 0; i < 4; i++) seen.push(countdownText(END_AT_MS, start + i * 30 * 1000))
+    expect(seen).toEqual(['02:02', '02:01', '02:01', '02:00'])
   })
 
   it('stays distinct from the coarse remainingText (minutes, for cooldowns)', () => {
     const now = END_AT_MS - (3 * 3600 * 1000)
-    // remainingText 回答「还要等多久」（冷却回池用），countdownText 回答精确时刻。
+    // remainingText 回答「还要等多久」（冷却回池用），countdownText 回答 HH:MM。
     expect(remainingText(t, END_AT_MS, now)).toBe('row.remainingHours|count=3')
-    expect(countdownText(END_AT_MS, now)).toBe('03:00:00')
+    expect(countdownText(END_AT_MS, now)).toBe('03:00')
   })
 })

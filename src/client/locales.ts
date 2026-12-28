@@ -35,7 +35,7 @@ export const en = {
   'section.title': 'Qoder (Lingma) accounts, credits & models',
   'row.tabCn': 'CN',
   'row.tabGlobal': 'Global',
-  'row.tabHint': 'Two independent providers, both active at once. Each keeps its own PAT and models.',
+  'row.tabHint': 'CN and Global manage accounts and models separately.',
   'row.tabSwitchHint': 'Uncheck to hide this provider\'s models. Settings are kept.',
   'row.tabSwitchAria': 'Offer the {region} provider to DSH',
   'row.tabEnableLabel': 'Enable',
@@ -93,11 +93,11 @@ export const en = {
 
   // ---- Credential rejected ----
   'row.credentialRejectedTitle': 'Qoder refused this account\'s PAT',
-  'row.credentialRejectedIntro': 'The PAT for "{accountName}" is no longer accepted by Qoder, so credits and testing are unavailable here. Re-adding the same PAT will not help — what actually applies:',
-  'row.credentialRejectedSwitch': 'Another account in this region answered the upstream: "{accountName}". Switching to it fixes this — add its PAT if you do not already have it.',
+  'row.credentialRejectedIntro': 'The PAT for "{accountName}" is no longer accepted by Qoder; credits and testing are unavailable.',
+  'row.credentialRejectedSwitch': '"{accountName}" is available; switch to it to recover.',
   'row.credentialRejectedSwitchAction': 'Switch to "{accountName}"',
   'row.credentialRejectedRelogin': 'No other account exists to switch to. Add a valid PAT for this region.',
-  'row.credentialRejectedChoose': 'Other accounts exist but none of them answered the upstream just now. Try switching to one above; if none works, add a fresh PAT.',
+  'row.credentialRejectedChoose': 'Other accounts also failed validation; switch to one or add a new PAT.',
 
   // ---- Transfer ----
   'row.transferTitle': 'Export / import accounts',
@@ -143,7 +143,7 @@ export const en = {
   // ---- Credits ----
   'row.creditsError': 'Credit query unavailable: {message}',
   'row.usageTitle': 'Credits',
-  'row.usageUnavailable': 'Credits unavailable (no PAT, or the upstream is not answering).',
+  'row.usageUnavailable': 'Credits unavailable (no PAT added, or Qoder did not respond).',
   // ---- Campaigns (活动) ----
   'row.campaignsTitle': 'Campaigns',
   'row.campaignsEmpty': 'No active campaigns right now.',
@@ -178,7 +178,7 @@ export const en = {
   'row.save': 'Save',
   'row.saving': 'Saving…',
   'row.saveError': 'Save failed: {message}',
-  'row.saveContentionHint': ' (The file was locked, so the write was refused — on Windows this is usually an antivirus scanner, a sync client such as OneDrive, or an editor with that file open. Close whatever holds it and save again; your edits are still here.)',
+  'row.saveContentionHint': ' (The file is locked and your edits are still here; close the program holding it and retry.)',
   'row.modelContext': 'Maximum context {context}',
   'row.contextBudget': 'Context',
   'row.modelOutput': 'Output {output}',
@@ -224,25 +224,25 @@ export const en = {
   'row.probeHint': 'Send one real request to test this model; uses a little credit.',
   'row.probeOk': '✓ Usable',
   'row.probeOkMs': '✓ Usable ({ms})',
-  'row.probeRateLimitedUnknown': '✗ Rate limited · the upstream gave no time for when it frees up',
-  'row.probeRateLimitedAt': '✗ Rate limited · usable again after {at}',
+  'row.probeRateLimitedUnknown': '✗ Rate limited · recovery time unknown',
+  'row.probeRateLimitedAt': '✗ Rate limited · recovers {at}',
   // "Usage limit reached" rather than "Not enough credits": this bucket carries
   // the whole quota family (official codes 110 daily limit / 113 quota exhausted
   // / 115-119 credits / 122 billing group). The account measured for 110 still
   // had **500 credits** and `isQuotaExceeded: false` — "not enough credits"
   // would be a second self-contradicting sentence.
-  'row.probeOutOfCreditUnknown': '✗ Usage limit reached · the upstream gave no time for when it frees up',
+  'row.probeOutOfCreditUnknown': '✗ Usage limit reached · recovery time unknown',
   'row.probeOutOfCreditAt': '✗ Usage limit reached · recovers {at}',
-  'row.probeCredentialRejected': '✗ Qoder refused this account\'s PAT — add a new one or pick another account',
-  'row.probePolicyRejected': '✗ Qoder\'s server refused this request under its content policy — re-adding the PAT will not help',
+  'row.probeCredentialRejected': '✗ PAT invalid — replace the PAT or switch accounts',
+  'row.probePolicyRejected': '✗ Blocked by content policy — replacing the PAT will not help',
   'row.probeNotFound': '✗ The upstream does not know this model',
   // Queued is NOT "could not be reached" (issue #26): the upstream said the
   // service is fine and that this model sits in a queue. Say the wait and the
   // queue length; the account is not broken.
-  'row.probeQueuedUnknown': '✗ Queued upstream · the upstream gave no time for when it frees up',
-  'row.probeQueuedAt': '✗ Queued upstream · usable again after {at}',
+  'row.probeQueuedUnknown': '✗ Queued · recovery time unknown',
+  'row.probeQueuedAt': '✗ Queued · recovers {at}',
   'row.probeQueuedCount': '{count} ahead in the queue',
-  'row.probeUnavailable': '✗ The upstream could not be reached — no usable answer came back',
+  'row.probeUnavailable': '✗ Qoder did not respond',
   'row.probeFailed': '✗ Test failed',
   'row.probeFailedStatus': '✗ Test failed (HTTP {status})',
   'row.probeError': 'Could not run the test: {message}',
@@ -256,8 +256,8 @@ export const en = {
   // poolExcludedOutOfCredit chip: this bucket covers the whole quota family
   // (incl. official code 110, the daily limit), and the account measured for it
   // still had 500 credits — two different words in one sentence would collide.
-  'row.poolNoCandidateHint': 'Cooling down, at limit, queued, or rejected. Most return automatically; rejected PATs need a new token.',
-  'row.poolEmptyHint': 'This region has no accounts yet. Use “Add PAT” above to paste one, or “Export / import accounts” to bring them over from another machine — the pool, the model tests and the daily check-in all need at least one account.',
+  'row.poolNoCandidateHint': 'Rate-limited, at limit, queued, or rejected. Most recover automatically; rejected PATs need a new token.',
+  'row.poolEmptyHint': 'No accounts yet. Add one with "Add PAT" or "Import accounts".',
   // 「勾选的」而不是「所有」：两个按钮只走勾选进池的成员，表格里未勾选的行
   // 就摆在旁边——「所有账号」会被读成「我登录过的每一个账号」，与禁用条件
   // （一个都没勾就置灰）和成员区那句「只有勾选的账号参与轮换」都对不上。
@@ -280,13 +280,13 @@ export const en = {
   'row.poolTargetNone': 'No zero-multiplier model to test with in this region.',
   'row.poolRank': 'Priority #{rank}',
   'row.poolRankAuto': 'Auto-ranked',
-  'row.poolRankHint': 'You set this order. Requests go to the highest available account first.',
+  'row.poolRankHint': 'Available accounts higher in the list are preferred.',
   'row.poolRankExcluded': 'Position #{rank} · not in use',
-  'row.poolRankExcludedHint': 'You set this position, but the account is excluded right now, so it sinks below every usable one until it recovers.',
-  'row.poolRankAutoHint': 'No manual order yet — the pool picks by expiring credits first, then balance. Use ↑/↓ to set your own order.',
-  'row.poolMoveUp': 'Higher priority',
-  'row.poolMoveDown': 'Lower priority',
-  'row.poolMoveAria': 'Priority order for {accountName}',
+  'row.poolRankExcludedHint': 'Unavailable now; resumes at this position once recovered.',
+  'row.poolRankAutoHint': 'Unsorted: expiring credits first, then balance. Use ↑/↓ to set order (expiring credits still take priority).',
+  'row.poolMoveUp': 'Move up',
+  'row.poolMoveDown': 'Move down',
+  'row.poolMoveAria': 'Change the order of {accountName}',
   'row.poolTargetNoneHint': 'No free model is listed yet. Refresh Models or pick a target manually.',
   'row.poolTargetStale': 'The target model you saved is no longer offered: {model}',
   'row.poolTargetStaleHint': 'Target model is gone from the catalog. Pick another or use Auto.',
@@ -310,11 +310,11 @@ export const en = {
   // while the number is when you can CLAIM again — side by side they contradict
   // each other: done for today, yet refreshing in 39 minutes.
   'row.poolCheckinNext': 'Claimable again in {countdown}',
-  'row.poolCheckinNextHint': 'This daily window has been claimed. The number is when the NEXT window opens (claim again then) — the same countdown the Qoder web page shows, not how often this row refreshes.',
+  'row.poolCheckinNextHint': 'Next check-in opens at this time; claim again then.',
   // Once the window opens, do not repeat "Checked in": that was the PREVIOUS
   // window, and "Checked in · claimable now" contradicts itself.
   'row.poolCheckinDue': 'Claimable now',
-  'row.poolCheckinDueHint': 'The next window has opened, so this account can claim again now. "Checked in" referred to the previous window, so it is not repeated here.',
+  'row.poolCheckinDueHint': 'A new check-in round is open; claim now.',
   'row.poolNeverTested': 'Untested',
   'row.poolTestedAt': 'Tested {at}',
   'row.poolExcludedRateLimited': 'Rate limited',
@@ -323,18 +323,18 @@ export const en = {
   // "Out of credits" would contradict the credits number on the very same row.
   'row.poolExcludedOutOfCredit': 'Usage limit reached',
   'row.poolExcludedRejected': 'Rejected',
-  'row.poolExcludedQueued': 'Queued upstream',
+  'row.poolExcludedQueued': 'Queued',
   'row.poolExcludedUnusable': 'Unusable',
-  'row.poolRetryUnknown': 'The upstream gave no time for when this frees up',
+  'row.poolRetryUnknown': 'recovery time unknown',
   // 兜底节奏那一档（issue #32）：上游与快照都没给时刻，池子在按自己的节奏重试。
   // 说「节奏」而不是「恢复时刻」——后者是上游的事实，我们手里没有。
   'row.poolRetryFallback': 'Retrying automatically about every 30 min',
   // 原因行尾的解禁提示：「Rate limited · unblocks in about 12 min」。
   // 用相对时长而不是绝对时刻 —— 读者要的是「还要等多久」。
-  'row.unlockSuffix': 'unblocks {when}',
+  'row.unlockSuffix': '{when} available',
   // 这个时刻不是上游在这条失败里说的，而是按签到快照的当日额度窗口推的
   // （issue #32）—— 必须与上一句分开，否则读者会把推算当成上游的承诺。
-  'row.unlockSuffixWindow': 'unblocks {when} (daily quota window)',
+  'row.unlockSuffixWindow': '{when} available (estimated from today\'s quota window)',
   'row.remainingImminent': 'any moment now',
   'row.remainingMinutes': 'in about {count} min',
   'row.remainingHours': 'in about {count} h',
@@ -343,32 +343,35 @@ export const en = {
   'row.poolProbeMinutesAgo': '{count} min ago',
   'row.poolProbeHoursAgo': '{count} h ago',
   'row.poolProbeDaysAgo': '{count} d ago',
-  'row.poolProbeSourceTest': 'tested',
-  'row.poolProbeSourceLive': 'hit by a live request',
-  'row.poolProbeSourceUnknown': 'source unknown',
-  'row.poolProbeOtherModel': 'measured on {model}',
+  'row.poolProbeTooltip': '{source} {age}',
+  'row.poolProbeSourceTest': 'manual test',
+  'row.poolProbeSourceLive': 'auto-checked during chat',
+  'row.poolProbeSourceUnknown': 'unknown source',
+  'row.poolProbeReason': 'Reason: {message}',
+  'row.poolProbeOtherModel': 'tested on {model}',
   'row.poolProbeOtherModelHint': 'This result is about a different model — it says nothing about the currently selected one. Qoder rate-limits per model, so the same account can be fine on one and throttled on another.',
   'row.poolEnabled': 'Enable the account pool',
-  'row.poolEnabledHint': 'On: pool picks accounts and fails over. Off: selected account always serves.',
-  'row.poolModeAuto': 'picking automatically',
+  'row.poolEnabledHint': 'On: automatic failover. Off: use the selected account only.',
+  'row.poolModeAuto': 'Auto switch',
   'row.poolModeManual': 'you pick',
+  'row.poolAccountActions': 'Account actions',
   'row.poolAutoCheckin': 'Check in automatically each day',
   // 与「启用账号池」那句 hint 同长度（一行）。它要回答的三件事：做什么、为什么
   // 不会多领、不做会怎样；剩下的细节（退避阶梯、窗口边界）在 README 里，
   // 不铺在卡片上——这一页已经被删过好几段「读起来像开发注释」的说明了。
-  'row.poolAutoCheckinHint': 'On: daily check-in runs in the background. Off: button only.',
+  'row.poolAutoCheckinHint': 'On: daily automatic check-in. Off: manual check-in only.',
   'row.poolAutoCheckinToday': 'Today: {done} of {total} checked in',
   'row.poolAutoCheckinDone': 'Today: all {total} checked in',
   'row.poolAutoCheckinPending': '{count} still to retry',
-  'row.poolAutoCheckinFailed': 'Last attempt failed: {message}',
+  'row.poolAutoCheckinFailed': 'Last failed: {message}',
   'row.poolManualAccountLabel': 'Which account to use',
   'row.poolManualAccountNone': 'No account in effect',
-  'row.poolTargetLabel': 'Test model (whole pool)',
-  'row.poolTargetHint': 'One test model for every account. Auto picks a free one.',
-  'row.poolTargetAutoOption': 'Auto — pick a free model',
+  'row.poolTargetLabel': 'Test model (shared by all accounts)',
+  'row.poolTargetHint': 'All accounts use one test model; "Auto" picks a free model.',
+  'row.poolTargetAutoOption': 'Auto (free model)',
   'row.poolTargetStaleOption': 'Saved target no longer offered: {model}',
-  'row.poolProbeSizeLabel': 'Test request size',
-  'row.poolProbeSizeHint': 'Test text size. Bigger is more accurate and costs more.',
+  'row.poolProbeSizeLabel': 'Test text size',
+  'row.poolProbeSizeHint': 'Larger text is more accurate but uses more credits.',
   'row.poolProbeSizeDefault': 'Default (25K)',
   'row.poolProbeSizeOption': '{tokens}K tokens',
   'row.poolSaved': 'Save',
@@ -380,7 +383,7 @@ export const en = {
   'row.poolLogTitle': 'Activity',
   'row.poolLogCount': '{count} entries',
   'row.poolAdvancedTitle': 'Test options',
-  'row.poolAdvancedSummary': 'Model and request size',
+  'row.poolAdvancedSummary': 'Model and test text size',
   'row.poolLogClear': 'Clear',
   'row.poolLogEmpty': 'Nothing yet. Tests and account switches are recorded here.',
   'row.poolLogTestStart': 'Testing {count} account(s) against {model}',
@@ -393,8 +396,8 @@ export const en = {
   // 「本区域没有免费模型」，于是用户去翻模型目录，而实际可能只是成员都没有
   // 可用的 PAT（幽灵 id 被跳过）。
   'row.poolLogTestNoneRan': 'Nothing was tested: no checked account in this pool has a usable PAT right now.',
-  'row.poolMembersTitle': 'Accounts in this pool',
-  'row.poolMembersHint': 'Only checked accounts rotate, check in, and get tested.',
+  'row.poolMembersTitle': 'Account list',
+  'row.poolMembersHint': 'Only ticked accounts take part in automatic switching, check-in and testing.',
   'row.poolSelectAll': 'Select all',
   'row.poolSelectNone': 'Clear all',
   'row.poolSelectedCount': '{count} of {total} selected',
@@ -404,31 +407,31 @@ export const en = {
   'row.poolCurrentHeader': 'In use: {account}',
   'row.poolCurrentHeaderFailover': 'In use: {account} (taking over for the benched selection)',
   'row.poolCurrentBadgeFailover': 'Takeover',
-  'row.poolCurrentHintFailover': 'The pool is on and the selected account is currently benched: every request still goes to the selection first, and only when it is rejected before the first byte does this account take over and get billed. That is why this row says "in use" while the selection reads "usage limit reached" — both are true.',
+  'row.poolCurrentHintFailover': 'Selected account is unavailable. Requests try it first, then this account takes over on failure.',
   'row.poolCurrentHintSelected': 'This account is the region\'s explicit selection, so requests go straight to it.',
   'row.poolSelectAsCurrentHint': 'Click to use {accountName} for requests',
   'row.poolCurrentHeaderUnavailable': 'No account usable right now',
-  'row.poolCurrentHintUnavailable': 'Every member of this pool is benched (rate-limited, out of quota, rejected, or the model is busy) — including the saved selection. No row says "in use", because nothing is serving: the next request will fail rather than bill anyone. This clears on its own once an account\'s cooldown expires.',
+  'row.poolCurrentHintUnavailable': 'All accounts are unavailable; requests will fail until one recovers.',
   'row.poolNotMember': 'Not in pool',
-  'row.poolServingOutside': '“{account}” is serving right now but is not in this pool: rotation will not pick it, and batch check-in and test will not touch it.',
+  'row.poolServingOutside': '"{account}" is serving but not in the account list; it is excluded from automatic switching, check-in and testing.',
   'row.poolUnsavedMembers': 'Selection changed — save to apply',
   'row.poolRowTest': 'Test',
   'row.poolRowDelete': 'Delete',
-  'row.poolRowDeleteHint': 'Delete this account for good: its stored PAT is erased, and it drops out of the pool and the region selection. To only take it out of the rotation, untick it and save instead.',
+  'row.poolRowDeleteHint': 'Deleting also erases the stored PAT. To exclude it from rotation only, untick and save.',
   'row.poolRowDeleteAria': 'Delete the account {accountName}',
-  'row.poolDeleteConfirm': 'Delete {accountName} for good? Its stored PAT is erased and cannot be recovered.',
+  'row.poolDeleteConfirm': 'Permanently delete {accountName} and its PAT? This cannot be undone.',
   'row.poolDeleteConfirmAria': 'Confirm deleting {accountName}',
   'row.poolDeleteConfirmYes': 'Delete for good',
   'row.poolDeleteCancel': 'Keep it',
   'row.poolRowDeleting': 'Deleting the account…',
   'row.poolRowRemoved': '{accountName}: deleted, along with its stored PAT.',
-  'row.poolErrNotDeletable': 'This account\'s PAT does not come from this plugin — it comes from the app\'s settings or the environment, where it is managed outside here. Remove it there instead.',
-  'row.poolErrUnavailable': 'The account pool is not available in this build (or its batch route is missing). Restart the app; if it persists, the plugin needs reinstalling.',
+  'row.poolErrNotDeletable': 'This PAT was added in app settings or via an environment variable; delete it there.',
+  'row.poolErrUnavailable': 'Account pool API unavailable. Restart the app; reinstall the plugin if it persists.',
   'row.poolErrFailed': 'The batch failed on the host side: {message}',
-  'row.poolErrHttp': 'The batch was refused (HTTP {status}). Check the plugin is up to date and try again.',
-  'row.poolErrNoMembers': 'No account is checked into this pool — the batch had nothing to run. Check at least one account and save.',
-  'row.poolErrNoLiveMembers': 'No checked account currently has a usable PAT, so the batch had nothing to run.',
-  'row.poolErrNoFreeModel': 'This region has no zero-multiplier model to test with. Refresh the model catalog, or pick a target model yourself.',
+  'row.poolErrHttp': 'Request refused (HTTP {status}). Check that the plugin is up to date and retry.',
+  'row.poolErrNoMembers': 'Tick at least one account and save.',
+  'row.poolErrNoLiveMembers': 'No ticked account has a usable PAT; replace a PAT or tick another account.',
+  'row.poolErrNoFreeModel': 'No free model is available in this region; refresh the catalog or choose a target model.',
   'row.poolErrNoCheckin': 'This region has no daily check-in — the action is not offered here.',
   'row.poolErrStaleModel': 'The target model is no longer offered by this region. Pick another, or switch back to automatic.',
   // A 405 whose body was empty or unparseable did NOT come from this plugin: it
@@ -437,7 +440,7 @@ export const en = {
   // NOT to reinstall/upgrade this plugin. (Mirrors workbuddy fix for issue #86,
   // which otherwise told the user "confirm the plugin is up to date" while the
   // plugin was already current.)
-  'row.poolErrRouteMissing': 'The batch route answered 405 with no response body. This is the host process answering for a route it never registered — restart the app; do not reinstall or upgrade this plugin.',
+  'row.poolErrRouteMissing': 'This app build does not support the batch API. Restart the app; do not reinstall or upgrade the plugin.',
   'row.requestFailed': 'Request failed',
   'row.requestFailedHint': 'Refresh failed — showing the last loaded data: {message}',
 
@@ -448,7 +451,7 @@ export const en = {
   'row.showCreditsGlobalHint': 'Composer readout for global models. Click for balances; refreshes every 5 min.',
   // ---- Campaign feed visibility ----
   'row.showCampaigns': 'Show campaigns',
-  'row.showCampaignsHint': 'Show the campaign strip above the tabs. Read-only; check-in stays in the account pool. Off hides the strip.',
+  'row.showCampaignsHint': 'Show campaigns above the tabs, read-only; check-in stays in the account pool.',
   'row.showCreditsCnDesc': 'Composer: QD CN · balance (CN models only).',
   'row.showCreditsGlobalDesc': 'Composer: QD AI · plan (global models only).',
   'row.creditPositionLabel': 'Position',
@@ -466,7 +469,7 @@ export const en = {
   'row.pollMinutesFailed': 'Could not change the refresh interval: {message}',
   // 负载图标的独立刷新间隔（与积分轮询分开，0 = 仅启动/手动刷新）。
   'row.loadRefreshLabel': 'Model load refresh',
-  'row.loadRefreshHint': 'How often the model load badge re-reads upstream status. Independent of credit refresh.',
+  'row.loadRefreshHint': 'Refresh interval for the model load badge, separate from credit refresh.',
   'row.loadRefreshAria': 'Model load refresh interval',
   'row.loadRefreshOption': 'Every {seconds} s',
   'row.loadRefreshOff': 'Manual only',
@@ -474,7 +477,7 @@ export const en = {
   'nav.panel': 'Qoder',
   'nav.back': 'Back to conversation',
   'row.quotaExhaustedTitle': 'Upstream reported quota exhausted',
-  'row.quotaExhaustedDetail': 'Last seen at {time} (business code {code}). Per-account detail lives in the pool table when the pool is on; this notice is the only surface when it is off.',
+  'row.quotaExhaustedDetail': 'Last seen at {time} (error code {code}). Per-account details are in the account pool; when the pool is off, only here.',
   'composer.pointsCn': 'QD CN',
   'composer.pointsGlobal': 'QD AI',
   'composer.panelTitleCn': 'QD CN credits',
@@ -487,7 +490,7 @@ export const en = {
   'composer.dedicated': 'SOTA',
   // 悬停：说清这一列是什么、钱花在哪、什么时候到期。上游的描述自己带一句
   // （「在模型选择器中选择 Sonus 时优先抵扣该积分」），有它就用它，这句兜底。
-  'composer.dedicatedHint': 'Exclusive credits, used first when you pick the model they are tied to. Not counted in the credits column: they cannot be spent on any other model.',
+  'composer.dedicatedHint': 'Exclusive credits, used first with their bound model; not included in the "Credits" column.',
   'composer.dedicatedExpires': 'Expires {time}',
   // issue #43：多个包的用途不同、不能互换，主列只显示主包余额 + +N。
   // 悬停这一行只说「共几个包」，不再带合计数字 —— 合计不对应任何能花出去的额度。
@@ -506,7 +509,7 @@ export const en = {
   // longer label.
   'composer.refresh': 'Refresh',
   'composer.refreshing': 'Refreshing…',
-  'composer.refreshHint': 'Refresh the status of every account in this region — probes each one, one at a time (spends a small amount of credits, takes up to a minute)',
+  'composer.refreshHint': 'Probes each account in this region (~1 min, uses a small amount of credits).',
   // NOT `composer.refreshFailed` (below): that one is the credits read. Two
   // lines both saying "refresh failed" leave the reader unable to tell which
   // refresh broke.
@@ -541,7 +544,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'section.title': 'Qoder（通义灵码）账号、积分与模型',
   'row.tabCn': '国内版',
   'row.tabGlobal': '国际版',
-  'row.tabHint': '两个供应商独立生效，各自管理 PAT 与模型。',
+  'row.tabHint': '国内版和国际版独立管理账号与模型。',
   'row.tabSwitchHint': '取消勾选即隐藏该供应商的模型，设置会保留。',
   'row.tabSwitchAria': '是否向 DSH 提供{region}供应商',
   'row.tabEnableLabel': '启用',
@@ -594,11 +597,11 @@ export const zh: Record<QoderSettingsKey, string> = {
 
   // ---- 凭据被拒 ----
   'row.credentialRejectedTitle': 'Qoder 拒绝了这个账号的 PAT',
-  'row.credentialRejectedIntro': '「{accountName}」的 PAT 已不被 Qoder 接受，因此这里的积分与测试都不可用。重新添加同一个 PAT 没有意义——当前实际适用的是：',
-  'row.credentialRejectedSwitch': '本区域另一个账号「{accountName}」刚刚实测可用，切换到它即可恢复；若你还没有它的 PAT，请先添加。',
+  'row.credentialRejectedIntro': '「{accountName}」的 PAT 已失效，积分与测试不可用。',
+  'row.credentialRejectedSwitch': '「{accountName}」可用，切换过去即可恢复。',
   'row.credentialRejectedSwitchAction': '切换到「{accountName}」',
   'row.credentialRejectedRelogin': '本区域没有其他可切换的账号。请为本区域添加一个有效的 PAT。',
-  'row.credentialRejectedChoose': '本区域还有其他账号，但刚才都没能通过上游校验。可以在上方切换一个试试；如果都不行，请添加一个全新的 PAT。',
+  'row.credentialRejectedChoose': '其他账号也未通过校验，可切换试用或添加新 PAT。',
 
   // ---- 导出 / 导入 ----
   'row.transferTitle': '导出 / 导入账号',
@@ -639,7 +642,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   // ---- 积分 ----
   'row.creditsError': '积分查询失败：{message}',
   'row.usageTitle': '额度',
-  'row.usageUnavailable': '额度暂不可用（未配置 PAT，或上游未响应）。',
+  'row.usageUnavailable': '额度暂不可用（未添加 PAT，或 Qoder 未响应）。',
   // ---- 活动 ----
   'row.campaignsTitle': '活动',
   'row.campaignsEmpty': '当前没有活动。',
@@ -674,7 +677,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.save': '保存',
   'row.saving': '保存中…',
   'row.saveError': '保存失败：{message}',
-  'row.saveContentionHint': '（该文件被占用，写入被拒——Windows 上通常是杀毒软件、OneDrive 这类同步盘，或正打开该文件的编辑器。请先关闭占用者再保存一次；你的改动仍然还在。）',
+  'row.saveContentionHint': '（文件被占用，改动仍在；关闭占用程序后重试。）',
   'row.modelContext': '最大上下文 {context}',
   'row.contextBudget': '上下文',
   'row.modelOutput': '最大输出 {output}',
@@ -712,25 +715,25 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.probeHint': '发一条真实请求测试模型，会消耗少量积分。',
   'row.probeOk': '✓ 可用',
   'row.probeOkMs': '✓ 可用（{ms}）',
-  'row.probeRateLimitedUnknown': '✗ 被限流 · 上游未给出何时恢复',
-  'row.probeRateLimitedAt': '✗ 被限流 · {at} 之后可再用',
+  'row.probeRateLimitedUnknown': '✗ 被限流 · 恢复时间未知',
+  'row.probeRateLimitedAt': '✗ 被限流 · {at} 恢复',
   // 「用量已达上限」而不是「积分不足」：这一档收的是整个配额族（官方码表 110
   // 当日次数用尽 / 113 配额耗尽 / 115-119 Credits 耗尽 / 122 Billing Group 上限）。
   // 实测 110 那个账号**还有 500 积分**、`isQuotaExceeded: false` —— 说「积分不足」
   // 是第二句自相矛盾的话（本轮刚为第一句发过 0.4.1）。恢复时刻也可能来自上游
   // 的重置句子而非积分包到期，所以 {at} 不带「积分包」这个限定。
-  'row.probeOutOfCreditUnknown': '✗ 用量已达上限 · 上游未给出何时恢复',
+  'row.probeOutOfCreditUnknown': '✗ 用量已达上限 · 恢复时间未知',
   'row.probeOutOfCreditAt': '✗ 用量已达上限 · {at} 恢复',
-  'row.probeCredentialRejected': '✗ Qoder 拒绝了这个账号的 PAT——请添加新 PAT 或换一个账号',
-  'row.probePolicyRejected': '✗ Qoder 服务端按内容策略拒绝了这次请求——重新添加 PAT 无效',
+  'row.probeCredentialRejected': '✗ PAT 无效，请更换 PAT 或切换账号',
+  'row.probePolicyRejected': '✗ 内容触发策略限制，更换 PAT 无效',
   'row.probeNotFound': '✗ 上游不认识这个模型',
   // 排队**不是**「连不上上游」（issue #26）：上游明说服务是好的、只是这个模型
   // 在排队。说清「等多久」与「排在第几位」—— 用户看到红色的「连不上上游」
   // 会以为账号坏了、要求换 PAT。
-  'row.probeQueuedUnknown': '✗ 上游排队中 · 上游未给出何时恢复',
-  'row.probeQueuedAt': '✗ 上游排队中 · {at} 之后可再用',
+  'row.probeQueuedUnknown': '✗ 排队中 · 恢复时间未知',
+  'row.probeQueuedAt': '✗ 排队中 · {at} 恢复',
   'row.probeQueuedCount': '前面还有 {count} 个',
-  'row.probeUnavailable': '✗ 连不上上游——上游没有给出可用答复',
+  'row.probeUnavailable': '✗ Qoder 未正常响应',
   'row.probeFailed': '✗ 测试失败',
   'row.probeFailedStatus': '✗ 测试失败（HTTP {status}）',
   'row.probeError': '无法执行测试：{message}',
@@ -743,8 +746,8 @@ export const zh: Record<QoderSettingsKey, string> = {
   // 用「用量已达上限」而不是「积分耗尽」，与 `poolExcludedOutOfCredit` 芯片同一
   // 口径：这档收的是整个配额族（含官方 110 当日次数用尽），而实测那个账号
   // **还有 500 积分** —— 一句话里两个说法会当面对撞。
-  'row.poolNoCandidateHint': '限流、达上限、排队或被拒。多数会自动回池；被拒需换 PAT。',
-  'row.poolEmptyHint': '这个区域还没有账号。用上面的「添加 PAT」粘贴一个，或用「导出 / 导入账号」把别的机器上的账号搬过来 —— 账号池、模型测试与每日签到都需要至少一个账号。',
+  'row.poolNoCandidateHint': '限流、达上限、排队或被拒；多数会自动恢复，被拒需更换 PAT。',
+  'row.poolEmptyHint': '暂无账号，请通过「添加 PAT」或「导入账号」添加。',
   'row.poolTestAll': '测试勾选的账号',
   'row.poolCheckinAll': '签到勾选的账号',
   'row.poolCheckingIn': '签到中…',
@@ -764,13 +767,13 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.poolTargetNone': '本区域没有可用来测试的倍率为 0 的免费模型。',
   'row.poolRank': '第 {rank} 位',
   'row.poolRankAuto': '自动排序',
-  'row.poolRankHint': '这个顺序是你手动排的。请求会优先发给排在前面且可用的账号。',
+  'row.poolRankHint': '排在前面的可用账号优先使用。',
   'row.poolRankExcluded': '第 {rank} 位 · 暂不参与',
-  'row.poolRankExcludedHint': '你把它排在了这个位置，但它此刻被排除，所以排在所有可用账号之后，直到恢复。',
-  'row.poolRankAutoHint': '还没有手动排序：池会先花临期积分，再按余额多寡选号。用 ↑/↓ 自己指定顺序。',
-  'row.poolMoveUp': '提高优先级',
-  'row.poolMoveDown': '降低优先级',
-  'row.poolMoveAria': '{accountName} 的优先级顺序',
+  'row.poolRankExcludedHint': '当前不可用，恢复后按此顺序参与。',
+  'row.poolRankAutoHint': '未排序：优先使用临期积分，其次按余额；点 ↑/↓ 指定顺序（临期积分优先）。',
+  'row.poolMoveUp': '上移',
+  'row.poolMoveDown': '下移',
+  'row.poolMoveAria': '调整 {accountName} 的顺序',
   'row.poolTargetNoneHint': '本区域暂无免费模型。可刷新目录或手动指定目标。',
   'row.poolTargetStale': '你保存的目标模型已不在目录中：{model}',
   'row.poolTargetStaleHint': '目标模型已不在目录，请改选或切回自动。',
@@ -792,11 +795,11 @@ export const zh: Record<QoderSettingsKey, string> = {
   // 「后刷新」字面说的是这一行数据什么时候更新，而数字其实是**什么时候可以再签** ——
   // 两者混在一格，读起来就成了「已经签完了，却又 39 分钟后刷新」，自相矛盾。
   'row.poolCheckinNext': '{countdown} 后可再签到',
-  'row.poolCheckinNextHint': '这一窗已经签到过了。这个数字是下一窗什么时候开（到点就能再签），与 Qoder 网页上的倒计时是同一个数 —— 不是「这一行多久刷新」。',
+  'row.poolCheckinNextHint': '下一轮签到开启时间，到点可再签。',
   // 到点之后**不再重复「已签到」**：那是上一窗的状态，而此刻下一窗已经开了。
   // 两者并排（「已签到 · 现在可以签到」）就是一句自相矛盾的话。
   'row.poolCheckinDue': '现在可以签到',
-  'row.poolCheckinDueHint': '下一窗已经开了，这个账号现在可以再签。「已签到」说的是上一窗，所以这里不再重复它。',
+  'row.poolCheckinDueHint': '新一轮签到已开启，可立即签到。',
   'row.poolNeverTested': '未测试',
   'row.poolTestedAt': '测试于 {at}',
   'row.poolExcludedRateLimited': '被限流',
@@ -804,18 +807,18 @@ export const zh: Record<QoderSettingsKey, string> = {
   // 还有 500 积分 —— 芯片说「积分耗尽」会与同一行的积分数字当面对撞。
   'row.poolExcludedOutOfCredit': '用量已达上限',
   'row.poolExcludedRejected': '被拒绝',
-  'row.poolExcludedQueued': '上游排队中',
+  'row.poolExcludedQueued': '排队中',
   'row.poolExcludedUnusable': '不可用',
-  'row.poolRetryUnknown': '上游未给出何时恢复',
+  'row.poolRetryUnknown': '恢复时间未知',
   // 兜底节奏那一档（issue #32）：上游与快照都没给时刻，池子在按自己的节奏重试。
   // 说「节奏」而不是「恢复时刻」——后者是上游的事实，我们手里没有。
   'row.poolRetryFallback': '每 30 分钟自动重试一次',
   // 原因行尾的解禁提示：「被限流 · 约 12 分钟后解禁」。
   // 用相对时长而不是绝对时刻 —— 读者要的是「还要等多久」。
-  'row.unlockSuffix': '{when}解禁',
+  'row.unlockSuffix': '{when}后可用',
   // 推算出来的时刻要标明来源（issue #32）：这是按签到快照的当日额度窗口推的，
   // 不是上游在这条失败报文里说的。
-  'row.unlockSuffixWindow': '{when}解禁（按今日额度窗口推算）',
+  'row.unlockSuffixWindow': '{when}后可用（按今日额度窗口估算）',
   'row.remainingImminent': '即将恢复',
   'row.remainingMinutes': '约 {count} 分钟后',
   'row.remainingHours': '约 {count} 小时后',
@@ -824,29 +827,32 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.poolProbeMinutesAgo': '{count} 分钟前',
   'row.poolProbeHoursAgo': '{count} 小时前',
   'row.poolProbeDaysAgo': '{count} 天前',
-  'row.poolProbeSourceTest': '测得',
-  'row.poolProbeSourceLive': '聊天撞上',
-  'row.poolProbeSourceUnknown': '来源未知',
-  'row.poolProbeOtherModel': '针对 {model} 测得',
+  'row.poolProbeTooltip': '{age}{source}',
+  'row.poolProbeSourceTest': '手动测试',
+  'row.poolProbeSourceLive': '聊天自动检测',
+  'row.poolProbeSourceUnknown': '检测（来源未知）',
+  'row.poolProbeReason': '原因：{message}',
+  'row.poolProbeOtherModel': '测的是 {model}',
   'row.poolProbeOtherModelHint': '这条结论是针对另一个模型的，对当前选中的模型不作数。Qoder 按模型限流，同一个账号可能在一个模型上正常、在另一个上被限。',
   'row.poolEnabled': '启用账号池',
-  'row.poolEnabledHint': '开启：自动挑号并失败切换；关闭：固定使用所选账号。',
-  'row.poolModeAuto': '自动挑号',
+  'row.poolEnabledHint': '开：失败自动切换；关：固定使用所选账号。',
+  'row.poolModeAuto': '自动换号',
   'row.poolModeManual': '手动选号',
+  'row.poolAccountActions': '账号操作',
   'row.poolAutoCheckin': '每天自动签到',
-  'row.poolAutoCheckinHint': '开启：后台每日签到；关闭：仅点按钮签到。',
+  'row.poolAutoCheckinHint': '开：每天自动签到；关：仅手动签到。',
   'row.poolAutoCheckinToday': '今日：已签 {done} / {total}',
   'row.poolAutoCheckinDone': '今日：{total} 个全部已签',
   'row.poolAutoCheckinPending': '待重试 {count} 个',
-  'row.poolAutoCheckinFailed': '上次尝试失败：{message}',
+  'row.poolAutoCheckinFailed': '上次失败：{message}',
   'row.poolManualAccountLabel': '使用哪个账号',
   'row.poolManualAccountNone': '当前没有生效的账号',
-  'row.poolTargetLabel': '测试用模型（全池统一）',
-  'row.poolTargetHint': '全池共用一个测试模型；自动会选免费模型。',
-  'row.poolTargetAutoOption': '自动 —— 挑一个免费模型',
+  'row.poolTargetLabel': '测试模型（所有账号共用）',
+  'row.poolTargetHint': '所有账号共用同一测试模型；「自动」会选免费模型。',
+  'row.poolTargetAutoOption': '自动（选免费模型）',
   'row.poolTargetStaleOption': '已保存的目标已下架：{model}',
-  'row.poolProbeSizeLabel': '测试请求体积',
-  'row.poolProbeSizeHint': '测试文本大小，越大越准也更费积分。',
+  'row.poolProbeSizeLabel': '测试文本大小',
+  'row.poolProbeSizeHint': '文本越大越准，也更费积分。',
   'row.poolProbeSizeDefault': '默认（2.5 万）',
   'row.poolProbeSizeOption': '{tokens} 万 token',
   'row.poolSaved': '保存',
@@ -858,7 +864,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.poolLogTitle': '活动记录',
   'row.poolLogCount': '{count} 条记录',
   'row.poolAdvancedTitle': '测试选项',
-  'row.poolAdvancedSummary': '模型与请求体积',
+  'row.poolAdvancedSummary': '模型与测试文本大小',
   'row.poolLogClear': '清空',
   'row.poolLogEmpty': '尚无活动。测试与账号切换都会记录在这里。',
   'row.poolLogTestStart': '开始测试 {count} 个账号 × {model}',
@@ -868,8 +874,8 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.poolLogBatchFailed': '批量操作失败 —— 没有执行：{message}',
   // 同英文侧：这一行没结果 ≠ 整批没有目标。
   'row.poolLogTestNoneRan': '没有测任何账号：本池勾选的账号当前都没有可用的 PAT。',
-  'row.poolMembersTitle': '本池包含的账号',
-  'row.poolMembersHint': '仅勾选的账号参与轮换、签到与测试。',
+  'row.poolMembersTitle': '账号名单',
+  'row.poolMembersHint': '仅勾选的账号参与自动换号、签到与测试。',
   'row.poolSelectAll': '全选',
   'row.poolSelectNone': '全不选',
   'row.poolSelectedCount': '已选 {count} / {total}',
@@ -883,38 +889,38 @@ export const zh: Record<QoderSettingsKey, string> = {
   // 出现，否则「当前使用」读起来像撒谎。
   'row.poolCurrentHeaderFailover': '当前使用：{account}（为被排除的选中号接管）',
   'row.poolCurrentBadgeFailover': '接管中',
-  'row.poolCurrentHintFailover': '池已开启，且你选中的账号此刻被排除：每个请求仍先发给选中号，它在首字节前被拒绝时才由这个账号接管并计费。所以这一行标「当前使用」、选中号那行写「用量已达上限」——两句话都对。',
+  'row.poolCurrentHintFailover': '选中账号暂不可用，请求先试该账号，失败后由当前账号接管。',
   'row.poolCurrentHintSelected': '区域手动选中的就是这个账号，请求直接发给它。',
   'row.poolSelectAsCurrentHint': '点选 {accountName} 为当前在用账号',
   'row.poolCurrentHeaderUnavailable': '当前没有可用的账号',
-  'row.poolCurrentHintUnavailable': '这个池里的成员全都被挡在门外（限流、积分耗尽、凭据被拒，或者模型正忙）——包括你保存的那个选择。所以没有一行标「当前使用」：此刻没有任何账号在服务，下一个请求会直接失败而不是记在谁头上。冷却时间一到会自动恢复。',
+  'row.poolCurrentHintUnavailable': '所有账号暂不可用，请求将失败；恢复后自动回池。',
   'row.poolNotMember': '未入池',
-  'row.poolServingOutside': '「{account}」正在使用，但不在这个池里：轮换不会挑它，批量签到与测试也不会动它。',
+  'row.poolServingOutside': '「{account}」正在使用，但未加入账号名单；不会参与自动换号、签到与测试。',
   'row.poolUnsavedMembers': '勾选已改动 —— 保存后生效',
   'row.poolRowTest': '测试',
   'row.poolRowDelete': '删除',
-  'row.poolRowDeleteHint': '彻底删除这个账号：它的 PAT 会被抹掉，并自动退出账号池与该区域的选择。如果只想让它不参与轮换，取消勾选并保存即可。',
+  'row.poolRowDeleteHint': '删除将同时清除已保存的 PAT；仅移出轮换请取消勾选并保存。',
   'row.poolRowDeleteAria': '删除账号 {accountName}',
-  'row.poolDeleteConfirm': '彻底删除 {accountName}？它保存的 PAT 会被抹掉，找不回来。',
+  'row.poolDeleteConfirm': '彻底删除 {accountName} 及其 PAT？不可恢复。',
   'row.poolDeleteConfirmAria': '确认删除 {accountName}',
   'row.poolDeleteConfirmYes': '彻底删除',
   'row.poolDeleteCancel': '保留',
   'row.poolRowDeleting': '正在删除账号…',
   'row.poolRowRemoved': '{accountName}：已删除，保存的 PAT 一并抹掉。',
-  'row.poolErrNotDeletable': '这个账号的 PAT 不是本插件存的（来自应用设置或环境变量），由插件之外管理。请到那里删除。',
-  'row.poolErrUnavailable': '本版本没有可用的账号池（或其批量接口缺失）。请重启应用；若仍不行，插件可能需要重新安装。',
+  'row.poolErrNotDeletable': '此 PAT 来自应用设置或环境变量，请在原处删除。',
+  'row.poolErrUnavailable': '账号池接口不可用，请重启应用；若仍不可用请重装插件。',
   'row.poolErrFailed': '批量操作在宿主侧失败：{message}',
-  'row.poolErrHttp': '批量操作被拒绝（HTTP {status}）。请确认插件是最新版本后重试。',
-  'row.poolErrNoMembers': '本池没有勾选任何账号，批量操作没有可执行对象。请至少勾选一个账号并保存。',
-  'row.poolErrNoLiveMembers': '本池勾选的账号当前都没有可用的 PAT，批量操作没有可执行对象。',
-  'row.poolErrNoFreeModel': '本区域没有可用的免费（倍率为 0）模型。请先刷新模型目录，或自己指定一个目标模型。',
+  'row.poolErrHttp': '请求被拒绝（HTTP {status}），请确认插件为最新版本后重试。',
+  'row.poolErrNoMembers': '请先勾选至少一个账号并保存。',
+  'row.poolErrNoLiveMembers': '勾选的账号均无可用 PAT，请更换 PAT 或勾选其他账号。',
+  'row.poolErrNoFreeModel': '本区域没有可用的免费模型，请刷新目录或指定目标模型。',
   'row.poolErrNoCheckin': '本区域没有每日签到 —— 这里不提供该操作。',
   'row.poolErrStaleModel': '目标模型已不在本区域目录中。请改选一个，或切回自动。',
   // 405 且响应体为空或不可解析时，说明不是本插件拒绝该方法，而是宿主 HTTP 层
   // 在为一个从未注册的路由作答——即宿主进程仍在跑更旧的构建。修复方式是重启应用，
   // 而不是重装或升级本插件。（对应 workbuddy 对 #86 的修复，否则会误导用户
   // "请确认插件是最新版本"，而插件其实已经是最新的。）
-  'row.poolErrRouteMissing': '批量接口返回 405 且响应体为空。这是宿主进程在为一个从未注册的路由作答——请重启应用；不要重装或升级本插件。',
+  'row.poolErrRouteMissing': '应用版本不支持该接口，请重启应用；不要重装或升级插件。',
   'row.requestFailed': '请求失败',
   'row.requestFailedHint': '刷新失败——下方为上次加载的数据：{message}',
 
@@ -925,7 +931,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.showCreditsGlobalHint': '输入框内的国际版积分读数，点击看各账号余额；每 5 分钟刷新。',
   // ---- 活动区显示开关 ----
   'row.showCampaigns': '显示活动',
-  'row.showCampaignsHint': '在 tab 上方显示活动。只读，签到仍在账号池；关闭即隐藏。',
+  'row.showCampaignsHint': '在标签栏上方显示活动，仅供查看；签到仍在账号池。',
   'row.showCreditsCnDesc': '输入框读数：QD CN · 余额（仅 CN 模型）。',
   'row.showCreditsGlobalDesc': '输入框读数：QD AI · 套餐（仅国际版模型）。',
   'row.creditPositionLabel': '显示位置',
@@ -943,7 +949,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.pollMinutesFailed': '刷新间隔没能保存：{message}',
   // 见 en 侧同名注释。
   'row.loadRefreshLabel': '负载刷新间隔',
-  'row.loadRefreshHint': '模型负载图标的重读间隔，与积分刷新独立；「仅手动」表示只在启动和点「从 Qoder 刷新」时取。',
+  'row.loadRefreshHint': '模型负载图标的刷新间隔，与积分刷新分开。',
   'row.loadRefreshAria': '模型负载刷新间隔',
   'row.loadRefreshOption': '每 {seconds} 秒',
   'row.loadRefreshOff': '仅手动刷新',
@@ -951,7 +957,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'nav.panel': 'Qoder',
   'nav.back': '返回会话',
   'row.quotaExhaustedTitle': '上游报额度耗尽',
-  'row.quotaExhaustedDetail': '最近一次 {time}（业务码 {code}）。逐账号明细在账号池表格里（池开着时）；池关着时这里是唯一能看到它的地方。',
+  'row.quotaExhaustedDetail': '最近一次 {time}（错误码 {code}）。各账号明细见账号池；池关闭时仅此处可见。',
   'composer.pointsCn': 'QD CN',
   'composer.pointsGlobal': 'QD AI',
   'composer.panelTitleCn': 'QD CN 积分',
@@ -959,7 +965,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'composer.account': '账号',
   // 专属积分包那一列（issue #38），见 en 侧同名注释：表头优先用上游自己的话。
   'composer.dedicated': 'SOTA',
-  'composer.dedicatedHint': '专属积分，选中与之绑定的模型时优先抵扣。不计入右边的「积分」列：不选那只模型时这笔钱一分都动不了。',
+  'composer.dedicatedHint': '专属积分，仅在使用绑定模型时优先抵扣，不计入「积分」列。',
   'composer.dedicatedExpires': '{time} 到期',
   // issue #43：不再写「合计剩余」——不同用途的包相加是个花不掉的数。
   'composer.dedicatedMultiple': '共 {count} 个专属包，各自余额见下',
@@ -971,7 +977,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'composer.openSettingsHint': '在左侧「插件」中打开 Qoder 配置（账号池、模型目录、诊断）',
   'composer.refresh': '刷新',
   'composer.refreshing': '正在刷新…',
-  'composer.refreshHint': '刷新本区所有账号的状态——逐个探测每个账号（会消耗少量积分，最长约一分钟）',
+  'composer.refreshHint': '逐个探测本区账号，约 1 分钟，会消耗少量积分。',
   'composer.refreshAccountsFailed': '账号状态刷新失败',
   'composer.refreshFailed': '积分刷新失败',
   'composer.lastRefresh': '最近刷新',

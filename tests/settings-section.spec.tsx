@@ -204,23 +204,16 @@ describe('QoderCard 的插件详情内嵌形态（surface: embedded）', () => {
     document.body.innerHTML = ''
   })
 
-  it('只输出配置正文：不重复宿主已画的标题/简介，但有自己的「设置」标题', async () => {
+  it('只输出配置正文：宿主 0.4 已画「设置」标题与卡片，不再重复', async () => {
     const { container, unmount } = await mountSection('embedded')
     try {
       const root = container.querySelector<HTMLElement>('.dsm-qoder-embedded.dsm-qoder-section')
       expect(root).not.toBeNull()
       expect(root!.tagName).toBe('SECTION')
       expect(root!.getAttribute('aria-label')).toBe(zh['row.title'])
-      // 宿主详情页在简介后用 h4 分区标题（组成部件 / 来源信息）。设置块也要有
-      // 一个同级标题，读者才知道配置从哪里开始；不重复宿主的插件标题与简介。
-      const heading = container.querySelector<HTMLElement>('.dsm-qoder-embedded-heading')
-      expect(heading).not.toBeNull()
-      expect(heading!.tagName).toBe('H4')
-      expect(heading!.textContent).toBe(zh['row.settingsTitle'])
-      expect(zh['row.settingsTitle']).toBe('设置')
-      // 标题是正文之前的第一个孩子，后面紧跟完整设置正文。
-      expect(root!.firstElementChild).toBe(heading)
-      expect(heading!.nextElementSibling?.className).toContain('dsm-qoder-section-body')
+      // 宿主已画出「设置」分区标题与设置卡片，内嵌形态直接交付正文。
+      expect(container.querySelector('.dsm-qoder-embedded-heading')).toBeNull()
+      expect(root!.firstElementChild?.className).toContain('dsm-qoder-section-body')
       // 宿主插件详情页已经有插件标题、描述与启用开关，这里不重复。
       expect(container.querySelector('.dsm-qoder-section-heading')).toBeNull()
       expect(container.querySelector('.dsm-qoder-section-intro')).toBeNull()
@@ -241,8 +234,8 @@ describe('QoderCard 的插件详情内嵌形态（surface: embedded）', () => {
   it('内嵌样式撑满宿主配置区，不额外加顶部页头留白', () => {
     expect(QODER_CARD_CSS).toMatch(/\.dsm-qoder-embedded\{width:100%;min-width:0;align-self:stretch\}/)
     expect(QODER_CARD_CSS).toMatch(/\.dsm-qoder-embedded > \.dsm-qoder-section-body\{min-width:0;padding-top:0\}/)
-    // 标题与宿主自己的 h4 分区标题同规格，间距同宿主 detailSection 的 12px。
+    // 间距同宿主 detailSection 的 12px；不再输出重复的「设置」标题规则。
     expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded{gap:12px}')
-    expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded-heading{margin:0;font-size:14px;line-height:20px;font-weight:500;color:var(--dsw-alias-label-primary,#e6e6e6)}')
+    expect(QODER_CARD_CSS).not.toContain('.dsm-qoder-embedded-heading')
   })
 })

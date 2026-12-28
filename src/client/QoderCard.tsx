@@ -960,10 +960,8 @@ export function QoderCard(props: QoderCardProps): ReactElement {
   if (embeddedSurface) {
     return (
       <section className="dsm-qoder-section dsm-qoder-embedded" aria-label={t('row.title')}>
-        {/* 宿主详情页在插件简介之后用 h4 分区标题（「组成部件」「来源信息」）；
-            设置块也必须有同样的标题，否则正文直接接在说明 Markdown 之后，很难读出
-            哪里开始进入配置。只在嵌入形态画一次，整页与旧分区已有自己的页头。 */}
-        <h4 className="dsm-qoder-embedded-heading">{t('row.settingsTitle')}</h4>
+        {/* 宿主 0.4 详情页已有自己的「设置」分区标题与卡片，这里不再画第二枚，
+             正文直接作为设置卡内容衔接（整页与旧分区仍各自保留页头）。 */}
         <div className="dsm-qoder-section-body">{cardBody}</div>
       </section>
     )
@@ -1761,6 +1759,7 @@ export function QoderCard(props: QoderCardProps): ReactElement {
         canWrite={canWrite(scope)}
         onBusyChange={setPoolBusy}
         accountTools={accountTools}
+        embedded={embeddedSurface}
         onChanged={() => refresh(activeRegion, true)}
         onSelectAccount={(accountId) => {
           // 「使用哪个账号」立即生效、不走保存（与账号池的草稿式保存不同）：
