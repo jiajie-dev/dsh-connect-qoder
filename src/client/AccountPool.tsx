@@ -31,7 +31,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLayoutEffect } from 'react'
 import { createElement as h } from 'react'
 import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import {
+  CHECKIN_NO_ACTIVITY_MESSAGE,
   QODER_POOL_ACCOUNT_PARAM,
   QODER_POOL_PATH,
   QODER_GITHUB_URL,
@@ -53,7 +55,7 @@ import { exclusionText } from './exclusion-text.ts'
 import { displayMultiplierOf } from '../promo.ts'
 import { BusyOverlay } from './BusyOverlay.tsx'
 import type { Translate } from './locales.ts'
-import { probeLabelOf } from './probe-label.ts'
+import { probeLabelOf, probeResultView } from './probe-label.ts'
 import { probeAgeText, probeSourceText } from './probe-age.ts'
 import { PROBE_INPUT_TOKEN_CHOICES } from '../probe.ts'
 import { remainingText, countdownText } from './remaining.ts'
@@ -145,6 +147,10 @@ export interface AccountPoolProps {
    * owns these (they need its refresh + region), so they arrive as a node.
    */
   accountTools?: ReactNode | undefined
+  /** 内嵌形态：标题栏右侧的「+ 添加 PAT」按钮（自带弹窗 portal）。 */
+  addAccountTool?: ReactNode | undefined
+  /** 内嵌形态：⋯ 下拉里的导入/导出工具。 */
+  moreAccountTools?: ReactNode | undefined
   /** DSH 0.4 内嵌详情页：模式状态并入「当前使用」，账号动作收进下拉菜单。 */
   embedded?: boolean | undefined
   /** Whether this region may be edited (not while the provider is off). */
@@ -170,7 +176,7 @@ export interface AccountPoolProps {
 }
 
 export function AccountPool(props: AccountPoolProps): ReactNode {
-  const { t, region, pool, settingsScope, siblingBusy, canWrite, onChanged, onBusyChange, accountTools, embedded, onSelectAccount } = props
+  const { t, region, pool, settingsScope, siblingBusy, canWrite, onChanged, onBusyChange, accountTools, addAccountTool, moreAccountTools, embedded, onSelectAccount } = props
   /** 成员卡实际宽度决定是否切窄列布局。DSH 0.4 详情页把设置卡压到 ~580px，
    *  宽表 colgroup 定宽合计 606px 会把状态列挤成 0、签到文字竖排。用
    *  ResizeObserver 量真实容器（不是视口），按实测宽度切换 colgroup 列宽与窄列类。 */
@@ -256,6 +262,28 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
    * 没有第二来源可按，必须有）。
    */
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | undefined>(undefined)
+  const [confirmAnchor, setConfirmAnchor] = useState<{ top: number, right: number, name: string } | undefined>(undefined)
+  const confirmPopRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (!embedded || confirmDeleteId === undefined) return
+    const close = () => setConfirmDeleteId(undefined)
+    const onDocClick = (event: MouseEvent) => {
+      if (confirmPopRef.current !== null && !confirmPopRef.current.contains(event.target as Node)) close()
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close()
+    }
+    document.addEventListener('mousedown', onDocClick)
+    document.addEventListener('keydown', onKey)
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('resize', close)
+    return () => {
+      document.removeEventListener('mousedown', onDocClick)
+      document.removeEventListener('keydown', onKey)
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('resize', close)
+    }
+  }, [embedded, confirmDeleteId])
   // 日志种子来自模块级 logStore：折叠卡片/切换 tab 导致的 unmount 不再清空
   // 历史（workbuddy 同规）。两个区域各持一份，切 tab 是换历史而不是混历史。
   const [log, setLog] = useState<readonly PoolLogEntry[]>(() => logStore.get(region) ?? [])
@@ -814,9 +842,25 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
           : <span className="dsm-qoder-pool-auto-checkin-pending">{t('row.poolAutoCheckinPending', { count: String(today.pending) })}</span>}
         {today.lastError === undefined
           ? null
-          : <span className="dsm-qoder-pool-auto-checkin-error" title={today.lastError}>{t('row.poolAutoCheckinFailed', { message: today.lastError })}</span>}
+          : <span className="dsm-qoder-pool-auto-checkin-error" title={today.lastError}>
+              {t(today.lastError.includes(CHECKIN_NO_ACTIVITY_MESSAGE)
+                ? 'row.poolAutoCheckinLastResult'
+                : 'row.poolAutoCheckinFailed', { message: today.lastError })}
+            </span>}
       </span>
     )
+  })()
+
+  /** 签到格没读到快照时的具体原因：区分「上游无活动（无法签到）」与「签到失败」。 */
+  const checkinUnknown = (() => {
+    const message = pool?.autoCheckinToday?.lastError
+    if (message === undefined) return undefined
+    const noActivity = message.includes(CHECKIN_NO_ACTIVITY_MESSAGE)
+    return {
+      key: noActivity ? 'row.poolCheckinNoActivity' as const : 'row.poolCheckinFailed' as const,
+      className: noActivity ? 'dsm-qoder-pool-unknown' : 'dsm-qoder-pool-excluded',
+      message,
+    }
   })()
 
   /**
@@ -925,24 +969,27 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                 {t(pool?.servingSource === 'failover' ? 'row.poolCurrentHeaderFailover' : 'row.poolCurrentHeader', { account: currentAccount.accountName || currentAccount.accountId })}
               </span>
             )}
-        {/* 内嵌形态：① 位置放账号操作下拉，状态已移到当前账号行。 */}
+        {/* 内嵌形态：标题栏右侧「+ 添加 PAT」常驻，导入/导出收进 ⋯ 下拉。 */}
         {embedded && accountTools !== undefined
           ? (
-            <div className="dsm-qoder-pool-tools-menu" ref={toolsMenuRef}>
-              <button
-                type="button"
-                className="dsm-qoder-pool-tools-trigger"
-                aria-label={t('row.poolAccountActions')}
-                title={t('row.poolAccountActions')}
-                aria-expanded={toolsMenuOpen}
-                aria-haspopup="menu"
-                onClick={() => { setToolsMenuOpen(value => !value) }}
-              >
-                ⋯
-              </button>
-              {toolsMenuOpen
-                ? <div className="dsm-qoder-pool-tools-pop" role="menu">{accountTools}</div>
-                : null}
+            <div className="dsm-qoder-pool-head-actions">
+              {addAccountTool}
+              <div className="dsm-qoder-pool-tools-menu" ref={toolsMenuRef}>
+                <button
+                  type="button"
+                  className="dsm-qoder-pool-tools-trigger"
+                  aria-label={t('row.poolAccountActions')}
+                  title={t('row.poolAccountActions')}
+                  aria-expanded={toolsMenuOpen}
+                  aria-haspopup="menu"
+                  onClick={() => { setToolsMenuOpen(value => !value) }}
+                >
+                  ⋯
+                </button>
+                {toolsMenuOpen
+                  ? <div className="dsm-qoder-pool-tools-pop" role="menu">{moreAccountTools ?? accountTools}</div>
+                  : null}
+              </div>
             </div>
           )
           : null}
@@ -970,8 +1017,9 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
           <b className="dsm-qoder-pool-modebar-label">{t('row.poolEnabled')}</b>
           {/* 运行中的模式，不是草稿：开关显示待提交的编辑、脏标记说它待提交，
               这枚芯片才有空回答「此刻池子在做什么」。 */}
-          <span className="dsm-qoder-pool-modebar-state">
-            {poolRunning ? t('row.poolModeAuto') : t('row.poolModeManual')}
+          <span className={`dsm-qoder-pool-modebar-state${poolRunning ? ' dsm-qoder-pool-modebar-state-on' : ''}`}>
+            <span className="dsm-qoder-pool-modebar-state-dot" aria-hidden="true" />
+            {t(poolRunning ? 'row.poolModeAuto' : 'row.poolModeManual')}
           </span>
           {/* 未保存状态贴着开关：开关是用户第一件能改脏的东西，而它原来挂在
               设置卡片的标题上，也就是挂在它所警告的一切下面。 */}
@@ -1197,12 +1245,12 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                           : t('row.poolProbeReason', { message: account.probe.message }),
                       ].filter(part => part !== undefined && part !== '').join('\n')}
                 >
-                  {/* 只显示结论（如「✓ 可用」）。用户实拍「✓ 可用 · 5 天前」，
-                       其中「5 天前」读起来像「结果已过期」，与「可用」自相矛盾；
-                       多久以前与怎么测的移到 title 悬停，用简洁书面语说清。 */}
-                  <span className="dsm-qoder-pool-probe-main">
+                  {/* 状态点 + 结论（如绿色圆点 + 可用），与错误/禁用状态同一套色语义；
+                       多久以前与怎么测的移到 title 悬停。 */}
+                  <span className={`dsm-qoder-pool-probe-main${account.probe === undefined ? '' : ` dsm-qoder-pool-probe-${probeResultView(account.probe, t, nowMs).tone}`}`}>
+                    {account.probe === undefined ? null : <span className="dsm-qoder-pool-status-dot" aria-hidden="true" />}
                     {[
-                      probeLabelOf(t, account.probe, nowMs),
+                      probeLabelOf(t, account.probe, nowMs).replace(/^✓\s*/u, ''),
                       // 作用域仍要说：测的是别的模型时，「可用」不能读成对当前模型可用。
                       account.probe === undefined || account.probe.modelId === undefined
                         || account.probe.modelId === '' || account.probe.modelId === saved.targetModelId
@@ -1229,7 +1277,9 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                 {checkinOn
                   ? <td className="dsm-qoder-pool-checkin">
                       {account.checkedInToday === undefined
-                        ? <span className="dsm-qoder-pool-unknown" title={t('row.poolNeverTested')}>{t('row.poolCheckinUnknown')}</span>
+                        ? <span className={checkinUnknown?.className ?? 'dsm-qoder-pool-unknown'} title={checkinUnknown?.message ?? t('row.poolNeverTested')}>
+                            {t(checkinUnknown?.key ?? 'row.poolCheckinUnknown')}
+                          </span>
                         : account.checkedInToday
                           ? checkinCountdown.state === 'ticking'
                             ? <span className="dsm-qoder-pool-checkin-next" title={t('row.poolCheckinNextHint')}>
@@ -1288,7 +1338,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                       二次确认。 */}
                   {account.source !== 'vault'
                     ? null
-                    : confirmDeleteId === account.accountId
+                    : !embedded && confirmDeleteId === account.accountId
                       ? (
                         <span className="dsm-qoder-pool-confirm" role="group" aria-label={t('row.poolDeleteConfirmAria', { accountName: name })}>
                           <span className="dsm-qoder-pool-confirm-text">{t('row.poolDeleteConfirm', { accountName: name })}</span>
@@ -1317,7 +1367,13 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                           title={t('row.poolRowDeleteHint')}
                           aria-label={t('row.poolRowDeleteAria', { accountName: name })}
                           disabled={!canEditPool || removingId !== undefined}
-                          onClick={() => { setConfirmDeleteId(account.accountId) }}
+                          onClick={(event) => {
+                            if (embedded) {
+                              const rect = event.currentTarget.getBoundingClientRect()
+                              setConfirmAnchor({ top: rect.bottom + 6, right: Math.max(8, window.innerWidth - rect.right), name })
+                            }
+                            setConfirmDeleteId(account.accountId)
+                          }}
                         >
                           {removingId === account.accountId ? t('row.poolRowDeleting') : t('row.poolRowDelete')}
                         </button>
@@ -1466,6 +1522,44 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
             ))}
         </div>
       </div>
+      {/* 内嵌形态：删除确认浮层锚在按钮下方，行内「删除」按钮不替换、不变宽 */}
+      {embedded && confirmDeleteId !== undefined && confirmAnchor !== undefined
+        ? createPortal(
+          <div
+            ref={confirmPopRef}
+            className="dsm-qoder-delete-confirm"
+            role="dialog"
+            aria-label={t('row.poolDeleteConfirmAria', { accountName: confirmAnchor.name })}
+            style={{ top: confirmAnchor.top, right: confirmAnchor.right }}
+          >
+            <p className="dsm-qoder-delete-confirm-text">
+              {t('row.poolDeleteConfirm', { accountName: confirmAnchor.name })}
+            </p>
+            <div className="dsm-qoder-delete-confirm-actions">
+              <button
+                type="button"
+                className="dsm-btn dsm-btn-outline dsm-qoder-delete-confirm-cancel"
+                disabled={removingId !== undefined}
+                onClick={() => setConfirmDeleteId(undefined)}
+              >
+                {t('row.poolDeleteCancel')}
+              </button>
+              <button
+                type="button"
+                className="dsm-btn dsm-btn-danger"
+                disabled={removingId !== undefined}
+                onClick={() => {
+                  setConfirmDeleteId(undefined)
+                  void runDeleteAccount(confirmDeleteId)
+                }}
+              >
+                {t('row.poolDeleteConfirmYes')}
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )
+        : null}
     </section>
   )
 }

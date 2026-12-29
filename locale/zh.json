@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Qoder 接入",
+    "title": "dsh-connect-qoder",
     "description": "把 Qoder 模型接入 DSH：PAT 账号池、签到、积分读数与模型管理。",
     "detail": "docs/DETAIL.zh.md"
   }

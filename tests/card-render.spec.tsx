@@ -1330,3 +1330,29 @@ describe('配额耗尽通知的时刻跟随读者语言', () => {
     ).toBe(false)
   })
 })
+
+describe('内嵌详情页的区域启用栏', () => {
+  it('顶行左侧区域切换、右侧启用开关同排，不重复两个启用选框', async () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    try {
+      await act(async () => {
+        root.render(React.createElement(QoderCard, { t, view: 'page', surface: 'embedded' }))
+      })
+      expect(container.querySelector('.dsm-qoder-region-enables')).toBeNull()
+      const row = container.querySelector('.dsm-qoder-embedded-region-row')
+      expect(row).not.toBeNull()
+      expect(row!.querySelector('.dsm-qoder-tabs')).not.toBeNull()
+      const bar = container.querySelector('.dsm-qoder-region-enable-bar')
+      expect(bar).not.toBeNull()
+      expect(row!.contains(bar)).toBe(true)
+      expect(bar!.querySelector('.dsm-qoder-region-enable-bar-label')?.textContent).toBe('row.regionEnableShort')
+      expect(bar!.querySelector('.dsm-qoder-region-enable-bar-state')).toBeNull()
+      expect(bar!.querySelectorAll('input[type="checkbox"]')).toHaveLength(1)
+    } finally {
+      await act(async () => { root.unmount() })
+      container.remove()
+    }
+  })
+})

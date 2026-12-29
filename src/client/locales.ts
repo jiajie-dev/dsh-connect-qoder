@@ -39,7 +39,11 @@ export const en = {
   'row.tabSwitchHint': 'Uncheck to hide this provider\'s models. Settings are kept.',
   'row.tabSwitchAria': 'Offer the {region} provider to DSH',
   'row.tabEnableLabel': 'Enable',
-  'row.tabOffNotice': 'Off — models hidden. Settings are kept; check the box to restore.',
+  'row.tabOffNotice': 'Off — enable this region to add a PAT and restore service.',
+  'row.regionEnableLabel': 'Enable {region}',
+  'row.regionEnableShort': 'Enable',
+  'row.regionEnabled': 'Enabled',
+  'row.regionDisabled': 'Disabled',
 
   // ---- Card sections (accounts / models / diagnostics) ----
   // The card carries two unrelated jobs — running an account (who serves, how much
@@ -301,6 +305,8 @@ export const en = {
   'row.poolCheckedIn': 'Checked in',
   'row.poolNotCheckedIn': 'Not checked in',
   'row.poolCheckinUnknown': '—',
+  'row.poolCheckinNoActivity': 'No activity',
+  'row.poolCheckinFailed': 'Check-in failed',
   // The countdown is the UPSTREAM's next-window opening time (campaign `endAt`),
   // not a local guess: the daily window runs 10:00 → next day 09:59 (UTC+8), which
   // is what the Qoder web page shows.
@@ -364,6 +370,7 @@ export const en = {
   'row.poolAutoCheckinDone': 'Today: all {total} checked in',
   'row.poolAutoCheckinPending': '{count} still to retry',
   'row.poolAutoCheckinFailed': 'Last failed: {message}',
+  'row.poolAutoCheckinLastResult': 'Last result: {message}',
   'row.poolManualAccountLabel': 'Which account to use',
   'row.poolManualAccountNone': 'No account in effect',
   'row.poolTargetLabel': 'Test model (shared by all accounts)',
@@ -548,7 +555,11 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.tabSwitchHint': '取消勾选即隐藏该供应商的模型，设置会保留。',
   'row.tabSwitchAria': '是否向 DSH 提供{region}供应商',
   'row.tabEnableLabel': '启用',
-  'row.tabOffNotice': '已关闭，模型不再提供；设置保留，勾选即恢复。',
+  'row.tabOffNotice': '未启用，模型不再提供；启用后可添加 PAT 并恢复服务。',
+  'row.regionEnableLabel': '启用{region}',
+  'row.regionEnableShort': '启用',
+  'row.regionEnabled': '已启用',
+  'row.regionDisabled': '未启用',
 
   // ---- 卡片分栏（账号 / 模型 / 诊断） ----
   // 卡片上并着两件互不相干的事：运维账号（谁在服务、剩多少、池里哪几个）与编辑
@@ -748,8 +759,8 @@ export const zh: Record<QoderSettingsKey, string> = {
   // **还有 500 积分** —— 一句话里两个说法会当面对撞。
   'row.poolNoCandidateHint': '限流、达上限、排队或被拒；多数会自动恢复，被拒需更换 PAT。',
   'row.poolEmptyHint': '暂无账号，请通过「添加 PAT」或「导入账号」添加。',
-  'row.poolTestAll': '测试勾选的账号',
-  'row.poolCheckinAll': '签到勾选的账号',
+  'row.poolTestAll': '批量测试',
+  'row.poolCheckinAll': '批量签到',
   'row.poolCheckingIn': '签到中…',
   'row.poolLogCheckinStart': '开始为 {count} 个账号签到',
   'row.poolLogCheckinClaimed': '{accountName}：已领取',
@@ -788,6 +799,8 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.poolCheckedIn': '已签到',
   'row.poolNotCheckedIn': '未签到',
   'row.poolCheckinUnknown': '—',
+  'row.poolCheckinNoActivity': '无活动',
+  'row.poolCheckinFailed': '签到失败',
   // 倒计时是**上游给的**下一窗开窗时刻（活动行的 `endAt`），不是本地猜的：每日活动
   // 窗是 10:00 → 次日 09:59（UTC+8），也就是 Qoder 网页上显示的那个数。
   //
@@ -845,6 +858,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.poolAutoCheckinDone': '今日：{total} 个全部已签',
   'row.poolAutoCheckinPending': '待重试 {count} 个',
   'row.poolAutoCheckinFailed': '上次失败：{message}',
+  'row.poolAutoCheckinLastResult': '上次结果：{message}',
   'row.poolManualAccountLabel': '使用哪个账号',
   'row.poolManualAccountNone': '当前没有生效的账号',
   'row.poolTargetLabel': '测试模型（所有账号共用）',
@@ -881,7 +895,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.poolSelectedCount': '已选 {count} / {total}',
   'row.poolNoneSelectedHint': '请至少勾选一个账号。',
   'row.poolSelectAria': '把 {accountName} 加入本区域的账号池',
-  'row.poolCurrentBadge': '当前使用',
+  'row.poolCurrentBadge': '在用',
   'row.poolCurrentHeader': '当前使用：{account}',
   // 接管态的标题芯片（池开着、选中号被排除时，current 落在接管者身上）。
   // 用户实拍曾见「当前使用」与「用量已达上限」并存 —— 方向要说清楚：每个

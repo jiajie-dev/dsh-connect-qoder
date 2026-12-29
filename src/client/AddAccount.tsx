@@ -15,7 +15,8 @@
  */
 
 import { createElement as h, useEffect, useRef, useState } from 'react'
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { QODER_ACCOUNTS_PATH, QODER_CONSOLE_DOMAIN, QODER_PAT_DOC_URL, withQoderRouteAction } from '../status-paths.ts'
 import type { QoderWebRegion } from '../status-paths.ts'
 import type { Translate } from './locales.ts'
@@ -30,6 +31,10 @@ export interface AddAccountProps {
    * snapshot and show the new account immediately.
    */
   onAdded?: () => void | Promise<unknown>
+  /** 自定义触发控件（内嵌详情页把「+ 添加 PAT」放到账号池标题栏右端）。 */
+  trigger?: (open: () => void) => ReactNode
+  /** 内嵌详情页：弹窗 portal 到 body，避免被标题栏裁剪或撑高。 */
+  portalDialog?: boolean
 }
 
 /** PAT is the Qoder token shape; a trivially-wrong paste fails before the POST. */
@@ -49,7 +54,7 @@ type Phase =
  * The section. Rendered on BOTH account states: a region with no account gains
  * its first here; a signed-in one can add another without leaving the card.
  */
-export function AddAccount({ t, region, onAdded }: AddAccountProps): ReactElement {
+export function AddAccount({ t, region, onAdded, trigger, portalDialog }: AddAccountProps): ReactElement {
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
   const [dialogOpen, setDialogOpen] = useState(false)
   const [pat, setPat] = useState('')
@@ -60,6 +65,22 @@ export function AddAccount({ t, region, onAdded }: AddAccountProps): ReactElemen
     mounted.current = true
     return () => { mounted.current = false }
   }, [])
+  useEffect(() => {
+    if (!portalDialog || !dialogOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeDialog()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [portalDialog, dialogOpen])
+
+  const openDialog = (): void => {
+    setPat('')
+    setName('')
+    setTouched(false)
+    setPhase({ kind: 'idle' })
+    setDialogOpen(true)
+  }
 
   const closeDialog = (): void => {
     if (phase.kind === 'validating' || phase.kind === 'syncing') return
@@ -111,6 +132,57 @@ export function AddAccount({ t, region, onAdded }: AddAccountProps): ReactElemen
       ? phase.message
       : ''
 
+  const dialog = dialogOpen
+    ? (
+      <div className="dsm-qoder-transfer-dialog" role="dialog" aria-label={t('row.addAccountTitle')}>
+        <p>{t('row.addAccountTitle')}</p>
+        <input
+          className="dsm-qoder-addpat-input"
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={t('row.addAccountPlaceholder')}
+          value={pat}
+          onChange={(event) => { setPat(event.target.value); setTouched(true) }}
+        />
+        <input
+          className="dsm-qoder-addpat-name"
+          type="text"
+          placeholder={t('row.addAccountNameHint')}
+          value={name}
+          onChange={(event) => { setName(event.target.value) }}
+        />
+        {/* 「PAT 从哪来」的答案写成一块：文字路径 + 详细文档外链。两者回答的是
+            同一个问题（去哪拿 token），分开摆就成了「一句话在这里、外链在那
+            里」，读者要各读一半。域名逐区域不同（国内 qoder.com.cn / 国际
+            qoder.com），由 region 决定。 */}
+        <div className="dsm-qoder-addpat-origin">
+          <p>{t('row.addAccountPatHint', { domain: QODER_CONSOLE_DOMAIN[region] })}</p>
+          <p className="dsm-qoder-addpat-doc">
+            <a href={QODER_PAT_DOC_URL} target="_blank" rel="noopener noreferrer">{t('row.docsHint')}</a>
+          </p>
+        </div>
+        {/* 「按下去之后会发生什么」紧贴主按钮：这句描述的就是那次点击的后果，
+            放在输入框下方会读成「对输入的要求」。 */}
+        <p className="dsm-qoder-addpat-verify">{t('row.addAccountTouchedOnce')}</p>
+        <div className="dsm-qoder-transfer-dialog-actions">
+          <button type="button" className="dsm-btn dsm-btn-outline" onClick={closeDialog}>{t('row.addAccountDialogClose')}</button>
+          <button
+            type="button"
+            className="dsm-btn dsm-btn-primary"
+            disabled={phase.kind === 'validating' || phase.kind === 'syncing' || !touched}
+            onClick={() => { void runAdd() }}
+          >
+            {phase.kind === 'validating' ? t('row.addAccountValidating') : t('row.addAccountStart')}
+          </button>
+        </div>
+        {finishText !== ''
+          ? <p className={`dsm-qoder-bar-${phase.kind === 'done' ? 'ok' : 'error'}`} role="status">{finishText}</p>
+          : null}
+      </div>
+    )
+    : null
+
   return (
     // 标题**不再念一遍**（workbuddy 94c339f）：这颗按钮就叫「添加账号」，
     // 同名的标题只是用更小的字号把按钮重说一次，还多占一行。
@@ -130,60 +202,27 @@ export function AddAccount({ t, region, onAdded }: AddAccountProps): ReactElemen
         {/* 名字落在这个按钮组上而不是外层 <section> 上：工具区用
             display:contents 把两条 bar 的壳塌陷成一行，<section> 的名字在部分
             浏览器里会随之从无障碍树消失。group 保住了「这一组是添加 PAT」。 */}
-        <div className="dsm-qoder-bar-actions" role="group" aria-label={t('row.addAccountStart')}>
-          <button type="button" className="dsm-btn dsm-btn-outline" onClick={() => { setPat(''); setName(''); setTouched(false); setPhase({ kind: 'idle' }); setDialogOpen(true) }}>
-            {t('row.addAccountStart')}
-          </button>
-        </div>
+        {trigger === undefined
+          ? (
+            <div className="dsm-qoder-bar-actions" role="group" aria-label={t('row.addAccountStart')}>
+              <button type="button" className="dsm-btn dsm-btn-outline" onClick={openDialog}>
+                {t('row.addAccountStart')}
+              </button>
+            </div>
+          )
+          : trigger(openDialog)}
 
-      {dialogOpen ? (
-        <div className="dsm-qoder-transfer-dialog" role="dialog" aria-label={t('row.addAccountTitle')}>
-          <p>{t('row.addAccountTitle')}</p>
-          <input
-            className="dsm-qoder-addpat-input"
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={t('row.addAccountPlaceholder')}
-            value={pat}
-            onChange={(event) => { setPat(event.target.value); setTouched(true) }}
-          />
-          <input
-            className="dsm-qoder-addpat-name"
-            type="text"
-            placeholder={t('row.addAccountNameHint')}
-            value={name}
-            onChange={(event) => { setName(event.target.value) }}
-          />
-          {/* 「PAT 从哪来」的答案写成一块：文字路径 + 详细文档外链。两者回答的是
-              同一个问题（去哪拿 token），分开摆就成了「一句话在这里、外链在那
-              里」，读者要各读一半。域名逐区域不同（国内 qoder.com.cn / 国际
-              qoder.com），由 region 决定。 */}
-          <div className="dsm-qoder-addpat-origin">
-            <p>{t('row.addAccountPatHint', { domain: QODER_CONSOLE_DOMAIN[region] })}</p>
-            <p className="dsm-qoder-addpat-doc">
-              <a href={QODER_PAT_DOC_URL} target="_blank" rel="noopener noreferrer">{t('row.docsHint')}</a>
-            </p>
-          </div>
-          {/* 「按下去之后会发生什么」紧贴主按钮：这句描述的就是那次点击的后果，
-              放在输入框下方会读成「对输入的要求」。 */}
-          <p className="dsm-qoder-addpat-verify">{t('row.addAccountTouchedOnce')}</p>
-          <div className="dsm-qoder-transfer-dialog-actions">
-            <button type="button" className="dsm-btn dsm-btn-outline" onClick={closeDialog}>{t('row.addAccountDialogClose')}</button>
-            <button
-              type="button"
-              className="dsm-btn dsm-btn-primary"
-              disabled={phase.kind === 'validating' || phase.kind === 'syncing' || !touched}
-              onClick={() => { void runAdd() }}
-            >
-              {phase.kind === 'validating' ? t('row.addAccountValidating') : t('row.addAccountStart')}
-            </button>
-          </div>
-          {finishText !== ''
-            ? <p className={`dsm-qoder-bar-${phase.kind === 'done' ? 'ok' : 'error'}`} role="status">{finishText}</p>
-            : null}
-        </div>
-      ) : null}
+      {dialog === null ? null : portalDialog
+        ? createPortal(
+          <div
+            className="dsm-qoder-addpat-portal"
+            onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog() }}
+          >
+            {dialog}
+          </div>,
+          document.body,
+        )
+        : dialog}
 
       <BusyOverlay
         message={t('row.addAccountSyncing')}

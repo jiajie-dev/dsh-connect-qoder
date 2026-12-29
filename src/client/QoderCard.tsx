@@ -717,6 +717,32 @@ export function QoderCard(props: QoderCardProps): ReactElement {
    * 抽出来的理由与 workbuddy 相同——整页不是「另一个页面」，它是同一份内容的
    * 第二个入口；写成两份就会有两个真相，而用户会拿其中一份去对照另一份。
    */
+  const regionTabs = (
+    <div className="dsm-qoder-tabs" role="tablist" aria-label={t('row.title')}>
+      {QODER_REGIONS.map(region => {
+        const on = region === activeRegion
+        const regionStatus = usages[region]?.status ?? 'signed-out'
+        const regionOnState = regionOnOf(usages[region])
+        return (
+          <div key={region} className={`dsm-qoder-tab-cell${on ? ' dsm-qoder-tab-cell-active' : ''}`}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={on}
+              className={`dsm-qoder-tab${on ? ' dsm-qoder-tab-active' : ''}${regionOnState ? '' : ' dsm-qoder-tab-off'}`}
+              onClick={() => { setActiveRegion(region as 'cn' | 'global'); setSaveError(undefined) }}
+            >
+              {usages[region] === undefined
+                ? null
+                : <span aria-hidden="true" className="dsm-qoder-tab-dot" style={dotStyle(regionStatus)} />}
+              {region === 'cn' ? t('row.tabCn') : t('row.tabGlobal')}
+            </button>
+          </div>
+        )
+      })}
+    </div>
+  )
+
   const cardBody = (
     <div className="dsm-plugin-card-body">
       {/* 卡片正文的第一块套一层容器，因为 `.dsm-plugin-card-body` 只有
@@ -728,36 +754,32 @@ export function QoderCard(props: QoderCardProps): ReactElement {
           恢复同样的呼吸空间（规则本来就在，是此前删掉积分块时把这层
           容器一并拆掉了）。 */}
       <div className="dsm-qoder-usage">
-        {/* 区域切换只负责「看哪个区域」；是否启用是右侧另一组带文字的独立勾选。
-            以前把勾选框塞在每个 tab 格子里，选中底、状态点、勾选框三重状态叠在
-            同一个圆角块里，看起来像一个控件的三种颜色、而不是两件事。 */}
-        <div className="dsm-qoder-tabs" role="tablist" aria-label={t('row.title')}>
-          {QODER_REGIONS.map(region => {
-            const on = region === activeRegion
-            const regionStatus = usages[region]?.status ?? 'signed-out'
-            const regionOnState = regionOnOf(usages[region])
-            return (
-              <div key={region} className={`dsm-qoder-tab-cell${on ? ' dsm-qoder-tab-cell-active' : ''}`}>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={on}
-                  // 按钮保留 `dsm-qoder-tab-active`：它是给测试与辅助技术读的
-                  // 状态标记（既有用例按 `button.dsm-qoder-tab-active` 取选中页），
-                  // 但**不再由它自己画边框**。
-                  className={`dsm-qoder-tab${on ? ' dsm-qoder-tab-active' : ''}${regionOnState ? '' : ' dsm-qoder-tab-off'}`}
-                  onClick={() => { setActiveRegion(region as 'cn' | 'global'); setSaveError(undefined) }}
-                >
-                  {usages[region] === undefined
-                    ? null
-                    : <span aria-hidden="true" className="dsm-qoder-tab-dot" style={dotStyle(regionStatus)} />}
-                  {region === 'cn' ? t('row.tabCn') : t('row.tabGlobal')}
-                </button>
+        {/* 内嵌详情页：左侧区域切换、右侧当前区域的「启用 + 滑动开关」同一行；
+            其它形态保持独立的两组勾选。 */}
+        {embeddedSurface ? (() => {
+          const label = activeRegion === 'cn' ? t('row.tabCn') : t('row.tabGlobal')
+          return (
+            <div className="dsm-qoder-embedded-region-row">
+              {regionTabs}
+              <div className="dsm-qoder-region-enable-bar">
+                <span className="dsm-qoder-region-enable-bar-label">
+                  {t('row.regionEnableShort')}
+                </span>
+                <label className="sw dsm-qoder-region-enable-bar-switch">
+                  <input
+                    type="checkbox"
+                    checked={regionOn}
+                    disabled={!canWrite(scope) || siblingBusy || poolBusy}
+                    aria-label={t('row.tabSwitchAria', { region: label })}
+                    onChange={(event) => { toggleRegion(activeRegion, event.target.checked) }}
+                  />
+                  <span className="sw-track" />
+                </label>
               </div>
-            )
-          })}
-        </div>
-        <div className="dsm-qoder-region-enables" role="group" aria-label={t('row.tabEnableLabel')}>
+            </div>
+          )
+        })() : regionTabs}
+        {!embeddedSurface ? <div className="dsm-qoder-region-enables" role="group" aria-label={t('row.tabEnableLabel')}>
           <span className="dsm-qoder-region-enables-label" aria-hidden="true">{t('row.tabEnableLabel')}</span>
           {QODER_REGIONS.map(region => {
             const regionOnState = regionOnOf(usages[region])
@@ -775,11 +797,11 @@ export function QoderCard(props: QoderCardProps): ReactElement {
               </label>
             )
           })}
-        </div>
+        </div> : null}
         {/* 那句「每个 tab 是一个独立供应商…」**不在这里**了（1.20.0）。
             它被提到设置页的页头（见 sectionSurface 那个分支）：两处都说同一件事，
             而在正文里它正好压在 tab 栏与账号池之间，把可操作的内容又推下去一行。 */}
-        {!regionOn
+        {!embeddedSurface && !regionOn
           ? <p className="dsm-qoder-tab-off-notice">{t('row.tabOffNotice')}</p>
           : null}
 
@@ -787,7 +809,7 @@ export function QoderCard(props: QoderCardProps): ReactElement {
             `creditsError`（凭据被拒 / 上游未响应）只存在于这份 usage 文档里，
             池行拿不到。成功时这一块什么都不渲染——明细在账号池表格里。
             「在对话框显示积分」开关本身已移到账号池标题行（见 renderPool）。 */}
-        {signIn === undefined || signIn.credits !== undefined ? null : (
+        {!regionOn || signIn === undefined || signIn.credits !== undefined ? null : (
           <p className="dsm-qoder-usage-text">
             {signIn.creditsError === undefined
               ? t('row.usageUnavailable')
@@ -796,6 +818,10 @@ export function QoderCard(props: QoderCardProps): ReactElement {
         )}
       </div>
 
+      {embeddedSurface && !regionOn
+        ? <p className="dsm-qoder-tab-off-notice">{t('row.tabOffNotice')}</p>
+        : null}
+
       {/* 活动：区域作用域内、额度读数之下的一条只读列表（上游下发了才渲染）。
           放在  面板分栏之外，因为它是**当前区域**的读法，不是同一份文档的分栏；
           区域开关关掉时整块不渲染，与 tabOffNotice 保持一致。 */}
@@ -803,13 +829,15 @@ export function QoderCard(props: QoderCardProps): ReactElement {
         ? <QoderCampaigns region={activeRegion} t={t} />
         : null}
 
-      {signIn?.credentialRejected === true ? renderRejected(signIn) : null}
-      {usage?.status === 'error' ? <p className="dsm-qoder-usage-error" role="alert">{usage.message}</p> : null}
-      {renderQuotaNotice()}
-      {usage?.status === 'signed-in' && usage.refreshError !== undefined
+      {regionOn && signIn?.credentialRejected === true ? renderRejected(signIn) : null}
+      {regionOn && usage?.status === 'error'
+        ? <p className="dsm-qoder-usage-error" role="alert">{usage.message}</p>
+        : null}
+      {regionOn ? renderQuotaNotice() : null}
+      {regionOn && usage?.status === 'signed-in' && usage.refreshError !== undefined
         ? <p className="dsm-qoder-hint">{t('row.requestFailedHint', { message: usage.refreshError })}</p>
         : null}
-      {usage?.status === 'signed-out' && usage.selectionLost === true
+      {regionOn && usage?.status === 'signed-out' && usage.selectionLost === true
         ? <p className="dsm-qoder-hint">{t('row.selectionLostHint')}</p>
         : null}
 
@@ -1738,15 +1766,35 @@ export function QoderCard(props: QoderCardProps): ReactElement {
     // 账号工具（添加 PAT / 导出导入）交给账号池设置区渲染：workbuddy 把它们
     // 放在「账号池设置」标题下、说明行之前的虚线框里（`pool-tools`），而不是
     // 塞在账号行末尾。两者回答的是同一个问题——「这个区域有哪些账号」。
-    const accountTools = (
+    const addAccountTool = (
+      <AddAccount
+        t={t}
+        region={activeRegion}
+        onAdded={() => refresh(activeRegion, true)}
+        portalDialog
+        trigger={(open) => (
+          <button
+            type="button"
+            className="dsm-btn dsm-btn-outline dsm-qoder-addpat-head-btn"
+            onClick={open}
+          >
+            + {t('row.addAccountStart')}
+          </button>
+        )}
+      />
+    )
+    const transferTool = (
+      <AccountTransfer
+        t={t}
+        region={activeRegion}
+        accounts={doc.accounts.map(a => ({ id: a.id, accountName: a.accountName }))}
+        onChanged={() => refresh(activeRegion, true)}
+      />
+    )
+    const traditionalAccountTools = (
       <>
         <AddAccount t={t} region={activeRegion} onAdded={() => refresh(activeRegion, true)} />
-        <AccountTransfer
-          t={t}
-          region={activeRegion}
-          accounts={doc.accounts.map(a => ({ id: a.id, accountName: a.accountName }))}
-          onChanged={() => refresh(activeRegion, true)}
-        />
+        {transferTool}
       </>
     )
     return (
@@ -1758,7 +1806,9 @@ export function QoderCard(props: QoderCardProps): ReactElement {
         siblingBusy={siblingBusy}
         canWrite={canWrite(scope)}
         onBusyChange={setPoolBusy}
-        accountTools={accountTools}
+        accountTools={traditionalAccountTools}
+        addAccountTool={addAccountTool}
+        moreAccountTools={transferTool}
         embedded={embeddedSurface}
         onChanged={() => refresh(activeRegion, true)}
         onSelectAccount={(accountId) => {

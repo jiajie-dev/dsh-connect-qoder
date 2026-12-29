@@ -378,6 +378,67 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
     }
   })
 
+  it('内嵌形态：标题栏右侧「+ 添加 PAT」常驻，⋯ 只放导入/导出；已选计数在批量按钮行右侧', async () => {
+    const addPat = React.createElement('button', { className: 'test-addpat' }, '+ row.addAccountStart')
+    const transfer = React.createElement('span', { className: 'test-transfer' }, 'TRANSFER')
+    const { container, unmount } = await mountPool({
+      embedded: true,
+      accountTools: React.createElement(React.Fragment, null, addPat, transfer),
+      addAccountTool: addPat,
+      moreAccountTools: transfer,
+    })
+    try {
+      const actions = container.querySelector('.dsm-qoder-pool-head-actions')!
+      expect(actions.querySelector('.test-addpat')).not.toBeNull()
+      expect(actions.querySelector('.dsm-qoder-pool-tools-trigger')).not.toBeNull()
+      expect(container.querySelector('.dsm-qoder-pool-members-actions')?.textContent)
+        .toContain('row.poolSelectedCount')
+      await act(async () => {
+        (actions.querySelector('.dsm-qoder-pool-tools-trigger') as HTMLButtonElement).click()
+      })
+      expect(container.querySelector('.dsm-qoder-pool-tools-pop .test-transfer')).not.toBeNull()
+      expect(container.querySelector('.dsm-qoder-pool-tools-pop .test-addpat')).toBeNull()
+    } finally {
+      await unmount()
+    }
+  })
+
+  it('内嵌形态：模式状态是 Chip + 状态点，状态列用色点替代勾号', async () => {
+    const { container, unmount } = await mountPool({ embedded: true })
+    try {
+      const chip = container.querySelector('.dsm-qoder-pool-modebar-state')!
+      expect(chip.querySelector('.dsm-qoder-pool-modebar-state-dot')).not.toBeNull()
+      expect(chip.textContent).toBe('row.poolModeAuto')
+      const probe = container.querySelector('.dsm-qoder-pool-probe-main')!
+      expect(probe.classList.contains('dsm-qoder-pool-probe-ok')).toBe(true)
+      expect(probe.querySelector('.dsm-qoder-pool-status-dot')).not.toBeNull()
+      expect(probe.textContent).not.toContain('✓')
+    } finally {
+      await unmount()
+    }
+  })
+
+  it('内嵌形态：删除确认用锚定浮层，行内按钮不替换、不变宽', async () => {
+    const { container, unmount } = await mountPool({ embedded: true })
+    try {
+      const first = container.querySelector('.dsm-qoder-pool-row:not(.dsm-qoder-pool-row-head)')!
+      const deleteBtn = first.querySelector('.dsm-qoder-pool-delete-btn') as HTMLButtonElement
+      expect(document.body.querySelector('.dsm-qoder-delete-confirm')).toBeNull()
+      await act(async () => { deleteBtn.click() })
+      // 按钮仍在原位，行内确认条不出现；确认浮层 portal 到 body。
+      expect(first.querySelector('.dsm-qoder-pool-delete-btn')?.textContent).toBe('row.poolRowDelete')
+      expect(first.querySelector('.dsm-qoder-pool-confirm')).toBeNull()
+      const pop = document.body.querySelector('.dsm-qoder-delete-confirm')
+      expect(pop).not.toBeNull()
+      expect(pop!.textContent).toContain('row.poolDeleteConfirm')
+      const cancel = Array.from(pop!.querySelectorAll('button')).find(b => b.textContent === 'row.poolDeleteCancel') as HTMLButtonElement
+      await act(async () => { cancel.click() })
+      expect(document.body.querySelector('.dsm-qoder-delete-confirm')).toBeNull()
+    } finally {
+      await unmount()
+    }
+  })
+
   it('签到列与「一键签到」按钮随 checkinSupported 出现/消失', async () => {
     // Qoder **确实有**每日签到（用户指出后实测确认：sash 的 campaigns 活动）。
     // 此前 checkinSupported 写死 false，整个签到列与按钮都不存在。
@@ -431,6 +492,30 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
     expect(await withState(true)).toContain('row.poolCheckedIn')
     expect(await withState(false)).toContain('row.poolNotCheckedIn')
     expect(await withState(undefined)).toContain('row.poolCheckinUnknown')
+  })
+
+  it('签到格区分「无活动（无法签到）」与「签到失败」，不把前者说成失败', async () => {
+    const cases = [
+      ['上游今日没有下发可领取的签到活动', 'row.poolCheckinNoActivity', 'row.poolAutoCheckinLastResult'],
+      ['HTTP 503 upstream down', 'row.poolCheckinFailed', 'row.poolAutoCheckinFailed'],
+    ] as const
+    for (const [message, cellKey, barKey] of cases) {
+      const { container, unmount } = await mountPool({
+        pool: {
+          ...poolFixture(),
+          autoCheckin: true,
+          autoCheckinToday: { done: 0, total: 2, pending: 2, lastError: message },
+        },
+      })
+      try {
+        const cell = container.querySelector('.dsm-qoder-pool-checkin')!
+        expect(cell.textContent).toContain(cellKey)
+        expect(cell.querySelector('span')?.getAttribute('title')).toBe(message)
+        expect(container.textContent).toContain(barKey)
+      } finally {
+        await unmount()
+      }
+    }
   })
 
   it('账号池不再接收积分开关：它已上移到卡片正文、账号池之上', async () => {

@@ -43,7 +43,7 @@ import {
 } from './cosy.ts'
 import { createChatBodyTemplate, buildQoderMessages, extractLatestUserPrompt, deepClone, applyModelKey, type QoderChatTemplate } from './messages.ts'
 import { readDeviceRisk } from './device-risk.ts'
-import { QODER_UPSTREAM_DOMAIN } from './status-paths.ts'
+import { CHECKIN_NO_ACTIVITY_MESSAGE, QODER_UPSTREAM_DOMAIN } from './status-paths.ts'
 import { isRouterModelId } from './native-modality.ts'
 
 // ---------------------------------------------------------------------------
@@ -1055,7 +1055,7 @@ export class QoderUpstreamClient {
       const claimed = daily?.claimStatus === 'CLAIMED'
       return claimed
         ? { status: 'already-claimed', ...(nextRefreshAtMs === undefined ? {} : { nextRefreshAtMs }) }
-        : { status: 'unavailable', message: '上游今日没有下发可领取的签到活动' }
+        : { status: 'unavailable', message: CHECKIN_NO_ACTIVITY_MESSAGE }
     }
     const holder = await this.ensureSession(credential)
     const url = `${this.region.openapi}${this.region.campaignsPath}/${encodeURIComponent(claimable.campaignId)}/claim`

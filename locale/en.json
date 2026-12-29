@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Qoder for DSH",
+    "title": "dsh-connect-qoder",
     "description": "Connect Qoder models to DSH: PAT account pool, daily check-in, credit readouts and model management.",
     "detail": "docs/DETAIL.md"
   }

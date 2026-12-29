@@ -27,6 +27,9 @@ import type { QoderLoadStatus } from './catalog.ts'
 // 路由常量
 // ---------------------------------------------------------------------------
 
+/** 上游没有下发可领取活动时的固定原因（host↔client 共享，避免两边各写一份文案）。 */
+export const CHECKIN_NO_ACTIVITY_MESSAGE = '上游今日没有下发可领取的签到活动'
+
 /** Plugin-owned usage endpoint consumed by its browser half. */
 export const QODER_USAGE_PATH = '/plugins/dsh-connect-qoder/usage'
 

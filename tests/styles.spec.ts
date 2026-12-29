@@ -267,6 +267,13 @@ describe('QODER_CARD_CSS', () => {
     expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-pool-rank-auto{display:none}')
     expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-pool-head .dsm-qoder-pool-tools-menu{margin-left:auto;position:relative}')
     expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-pool-current-tag{')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-pool-table td.dsm-qoder-pool-row-actions{width:1%}')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-delete-confirm{')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-region-enable-bar{')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-embedded-region-row{')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-region-enable-bar-switch{margin-left:auto}')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-tab-cell{background:var(--dq-surface-2)}')
+    expect(QODER_CARD_CSS).toContain('background:color-mix(in srgb,var(--dsm-qoder-accent) 30%,var(--dq-surface-2));\n  box-shadow:none;')
     expect(QODER_CARD_CSS).toContain('.dsm-qoder-embedded .dsm-qoder-pool-members-head{background:transparent}')
   })
 
@@ -404,5 +411,28 @@ describe('QODER_CARD_CSS template literal', () => {
 
   it('区域切换行与活动摘要行之间保留 14px 呼吸间距', () => {
     expect(QODER_CARD_CSS).toContain('.dsm-qoder-campaigns{margin-top:14px}')
+  })
+
+  it('勾选列的数据格与表头同轴居中', () => {
+    expect(QODER_CARD_CSS)
+      .toContain('.dsm-qoder-pool-table td.dsm-qoder-pool-check-cell{text-align:center}')
+  })
+
+  it('内嵌模式条标签不换行，长状态独占剩余空间并截断', () => {
+    expect(QODER_CARD_CSS)
+      .toContain('.dsm-qoder-embedded .dsm-qoder-pool-modebar-row > .dsm-qoder-pool-modebar-label{\n  order:0;flex:none;white-space:nowrap\n}')
+    expect(QODER_CARD_CSS)
+      .toContain('.dsm-qoder-embedded .dsm-qoder-pool-modebar-row > .dsm-qoder-pool-auto-checkin-status{\n  order:1;flex:1 1 auto;min-width:0\n}')
+    expect(QODER_CARD_CSS)
+      .toContain('.dsm-qoder-embedded .dsm-qoder-pool-modebar-row > .dsm-qoder-pool-modebar-state,\n.dsm-qoder-embedded .dsm-qoder-pool-modebar-row > .dsm-qoder-pool-dirty{order:1;min-width:0}')
+  })
+
+  it('内嵌设置区与数据区有弱分割线、主按钮柔和蓝底、添加 PAT 弹窗走 portal', () => {
+    expect(QODER_CARD_CSS)
+      .toContain('border-radius:0 0 12px 12px;border-top:1px solid var(--dq-line);')
+    expect(QODER_CARD_CSS)
+      .toContain('.dsm-qoder-embedded .dsm-qoder-pool-members-head .dsm-btn-primary{')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-addpat-portal{')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-probe-ok .dsm-qoder-pool-status-dot{background:#22c55e}')
   })
 })
