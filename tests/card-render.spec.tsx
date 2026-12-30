@@ -162,6 +162,24 @@ describe('QoderCard render', () => {
     }
   })
 
+  it('未启用的区域圆点画灰，不因为 Host 读到 signed-in 而画绿', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      const region = new URL(url, 'http://localhost').searchParams.get('region') ?? 'cn'
+      return { ok: true, status: 200, json: async () => ({ ...usageDoc(region), enabled: region === 'cn' }) } as Response
+    }))
+    const { container, unmount } = await mountCard()
+    try {
+      const dots = Array.from(container.querySelectorAll<HTMLElement>('.dsm-qoder-tab-dot'))
+      expect(dots).toHaveLength(2)
+      expect(dots[0]!.getAttribute('style')).toContain('state-success-primary')
+      expect(dots[1]!.getAttribute('style')).toContain('label-primary')
+      expect(dots[1]!.getAttribute('style')).not.toContain('state-success-primary')
+    } finally {
+      await unmount()
+    }
+  })
+
   // 选中态仍挂在整格上（背景与投影），但启用开关已经搬到格子外面：
   // 同一格不会再同时表示「当前看哪个」和「是否启用」。
   it('tab 选中态只挂在格子与按钮上，不再夹带启用开关', async () => {
@@ -231,18 +249,21 @@ describe('QoderCard render', () => {
     }
   })
 
-  it('模型行只有一行：最大上下文不重复，最大输出挪到第一行', async () => {
+  it('模型行只有一行：最大上下文不重复，最大输出并入上下文悬停提示', async () => {
     const { container, unmount } = await mountCard()
     try {
       const heads = Array.from(container.querySelectorAll('.dsm-qoder-model-head'))
       expect(heads).toHaveLength(2)
       // 第一行下拉已给出 500K；第二行的「最大上下文 500K」是同一个数，去掉。
       expect(container.textContent).not.toContain('row.modelContext')
-      // 最大输出不是重复项：单独留在第一行，只读、带悬停解释。
-      const output = heads[0]!.querySelector('.dsm-qoder-model-output')!
-      expect(output).not.toBeNull()
-      expect(output.textContent).toContain('row.modelOutput')
-      expect(output.getAttribute('title')).toBe('row.modelOutputHint')
+      // 最大输出占 114px 会把内嵌 625px 列挤成名称与控件重叠；不单独占列，
+      // 改为并入相邻上下文胶囊的悬停，数据仍随上下文请求一起可见。
+      expect(container.querySelector('.dsm-qoder-model-output')).toBeNull()
+      // 悬停写清楚两个各自的数额（夹具为 262,144 / 65,536）；
+      // 不再附「该模型单次回复最多能写多少 token」那句解释。
+      expect(heads[0]!.getAttribute('title')).toContain('row.contextBudget 262,144')
+      expect(heads[0]!.getAttribute('title')).toContain('row.modelOutput|output=65,536')
+      expect(heads[0]!.getAttribute('title')).not.toContain('row.modelOutputHint')
       // 第二行整块移除，免费标签挪到名字旁的活动徽标之后。
       expect(container.querySelector('.dsm-qoder-model-details')).toBeNull()
       expect(container.querySelector('.dsm-qoder-model-meta')).toBeNull()
@@ -1350,6 +1371,99 @@ describe('内嵌详情页的区域启用栏', () => {
       expect(bar!.querySelector('.dsm-qoder-region-enable-bar-label')?.textContent).toBe('row.regionEnableShort')
       expect(bar!.querySelector('.dsm-qoder-region-enable-bar-state')).toBeNull()
       expect(bar!.querySelectorAll('input[type="checkbox"]')).toHaveLength(1)
+    } finally {
+      await act(async () => { root.unmount() })
+      container.remove()
+    }
+  })
+})
+
+describe('内嵌详情页：按区域隔离在途弹窗', () => {
+  it('切换区域时关闭另一区域打开的「+ 添加 PAT」弹窗', async () => {
+    const withPool = (region: string): Record<string, unknown> => ({
+      ...usageDoc(region),
+      pool: {
+        enabled: true,
+        checkinSupported: true,
+        targetModelSource: 'preferred',
+        memberAccountIds: ['a1'],
+        effectiveMemberAccountIds: ['a1'],
+        accounts: [{ accountId: 'a1', accountName: 'A1', current: true, member: true, credits: 100 }],
+        catalog: [],
+      },
+    })
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      const region = new URL(url, 'http://localhost').searchParams.get('region') ?? 'cn'
+      return { ok: true, status: 200, json: async () => withPool(region) } as Response
+    }))
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    try {
+      await act(async () => {
+        root.render(React.createElement(QoderCard, { t, view: 'page', surface: 'embedded' }))
+      })
+      const addBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('button'))
+        .find(b => b.textContent?.includes('row.addAccountStart'))!
+      expect(addBtn).not.toBeNull()
+      await act(async () => { addBtn.click() })
+      expect(document.body.querySelector('.dsm-qoder-addpat-portal')).not.toBeNull()
+      const globalTab = Array.from(container.querySelectorAll<HTMLButtonElement>('button.dsm-qoder-tab'))
+        .find(b => b.textContent?.includes('row.tabGlobal'))!
+      await act(async () => { globalTab.click() })
+      expect(document.body.querySelector('.dsm-qoder-addpat-portal')).toBeNull()
+    } finally {
+      await act(async () => { root.unmount() })
+      container.remove()
+    }
+  })
+
+  it('切区再切回不丢失账号池未保存草稿（key 只加在工具组件上，不在 AccountPool 上）', async () => {
+    const withPool = (region: string): Record<string, unknown> => ({
+      ...usageDoc(region),
+      pool: {
+        enabled: false,
+        checkinSupported: true,
+        targetModelSource: 'preferred',
+        memberAccountIds: ['a1', 'a2'],
+        effectiveMemberAccountIds: ['a1', 'a2'],
+        accounts: [
+          { accountId: 'a1', accountName: 'A1', current: true, member: true, credits: 100 },
+          { accountId: 'a2', accountName: 'A2', current: false, member: true, credits: 100 },
+        ],
+        catalog: [],
+      },
+    })
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      const region = new URL(url, 'http://localhost').searchParams.get('region') ?? 'cn'
+      return { ok: true, status: 200, json: async () => withPool(region) } as Response
+    }))
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    try {
+      await act(async () => {
+        root.render(React.createElement(QoderCard, {
+          t,
+          view: 'page',
+          surface: 'embedded',
+          settingsScope: {
+            getSnapshot: () => ({ value: {} }),
+            set: async () => true,
+            subscribe: () => () => {},
+          },
+        }))
+      })
+      const down = container.querySelectorAll<HTMLButtonElement>('.dsm-qoder-pool-move-btn')[1]!
+      await act(async () => { down.click() })
+      expect(container.querySelector('.dsm-qoder-pool-save-bar')?.getAttribute('data-dirty')).toBe('true')
+      const tab = (key: string): HTMLButtonElement => Array.from(container.querySelectorAll<HTMLButtonElement>('button.dsm-qoder-tab'))
+        .find(b => b.textContent?.includes(key))!
+      await act(async () => { tab('row.tabGlobal').click() })
+      await act(async () => { tab('row.tabCn').click() })
+      expect(container.querySelector('.dsm-qoder-pool-save-bar')?.getAttribute('data-dirty')).toBe('true')
     } finally {
       await act(async () => { root.unmount() })
       container.remove()

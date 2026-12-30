@@ -244,12 +244,12 @@ export const QODER_ACTION_PARAM = 'action'
  * 「六条全在 05:44:54」就是这个形状。它只读宿主内存里的进度、不碰上游，
  * 所以可以每秒问一次。
  */
-export type QoderPoolAction = 'checkin' | 'test' | 'remove' | 'progress'
+export type QoderPoolAction = 'checkin' | 'test' | 'remove' | 'progress' | 'activity'
 
 /** Read the pool action off a request URL; unknown/absent means undefined. */
 export function poolActionOf(url: string): QoderPoolAction | undefined {
   const value = actionParamOf(url)
-  if (value === 'checkin' || value === 'test' || value === 'remove' || value === 'progress') return value
+  if (value === 'checkin' || value === 'test' || value === 'remove' || value === 'progress' || value === 'activity') return value
   return undefined
 }
 
@@ -943,6 +943,8 @@ export interface QoderWebPoolAccount {
   accountName: string
   /** Total remaining credits, absent when the credits read failed. */
   credits?: number
+  /** 同一份 usage 读数里的专属积分包；缺席 = 没读到或没有专属包（国内版恒缺席）。 */
+  dedicated?: readonly QoderWebDedicatedPackage[]
   /**
    * 3 天内到期的积分**金额**（不是包数，issue #31 的附带那条）。
    *
@@ -1020,6 +1022,12 @@ export interface QoderWebPoolAccount {
    * 缺席 = 上游没给这个时间（UI 就只说「已领取」，**绝不**编一个本地猜测）。
    */
   checkinRefreshAtMs?: number
+  /**
+   * 本账号最近一次签到失败的原文（如 `CHECKIN_NO_ACTIVITY_MESSAGE`）。
+   * `undefined` = 没读到失败原因，此时客户端才能退到区域级提示，绝不把别行的原因
+   * 套到这一行上。
+   */
+  checkinMessage?: string
   /** Set when this account cannot serve right now. */
   excludedBy?: QoderWebPoolExclusion
   /**

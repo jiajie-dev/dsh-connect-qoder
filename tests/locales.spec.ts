@@ -16,41 +16,38 @@
 import { describe, expect, it } from 'vitest'
 
 import { qoderLocales, render, en, zh } from '../src/client/locales.ts'
+import { QODER_PACKAGE_NAME } from '../src/version.ts'
 
 type Lang = 'zh' | 'en'
 
-const cell = (lang: Lang, key: 'row.poolCheckinNext' | 'row.poolCheckinDue' | 'row.poolCheckedIn'): string =>
+const cell = (lang: Lang, key: 'row.poolCheckinNext' | 'row.poolCheckinDue' | 'row.poolCheckedIn' | 'row.poolCheckedInToday' | 'row.poolCheckinAvailable'): string =>
   qoderLocales[lang][key]
 
-/** 倒计时那一格渲染出来的实际文字（只到分钟，如 `00:39`）。 */
-const ticking = (lang: Lang): string => render(cell(lang, 'row.poolCheckinNext'), { countdown: '00:39' })
+/** 今日 10:00 开窗前那一格渲染出来的实际文字（上游时刻，如 `10:00`）。 */
+const beforeOpen = (lang: Lang): string => render(cell(lang, 'row.poolCheckinNext'), { time: '10:00' })
 
 /**
- * 倒计时格的三条要求。按语言各调一次，报告里能直接看出是哪一侧的文案坏了 ——
+ * 开窗前文案的三条要求。按语言各调一次，报告里能直接看出是哪一侧的文案坏了 ——
  * 不用 `it.each`（它的带格式串重载在这个 vitest 版本下推不出参数类型）。
  */
-function checkTickingCopy(lang: Lang): void {
-  const text = ticking(lang)
-  // 数字本身要在，且不出现秒位。
-  expect(text).toContain('00:39')
-  expect(text).not.toContain('00:39:')
-  // 「已签到」不能出现在这一格里：它说的是**上一窗**，而数字说的是**下一窗**什么
-  // 时候开 —— 并排就是用户读出来的那个矛盾。
+function checkBeforeOpenCopy(lang: Lang): void {
+  const text = beforeOpen(lang)
+  // 时刻本身要在，且不出现秒位、不出现「已签到」。
+  expect(text).toContain('10:00')
+  expect(text).not.toContain('10:00:')
   expect(text).not.toContain(cell(lang, 'row.poolCheckedIn'))
-  // 文案必须点明「再 / again」：它蕴含「这一窗已经签过了」，所以去掉「已签到」
-  // 不丢事实。而旧文案的「后刷新 / next in」把数字说成了「这行多久刷新」，
-  // 那是另一件事。
-  expect(text).toMatch(lang === 'zh' ? /再签/ : /\bagain\b/i)
+  expect(text).not.toContain(cell(lang, 'row.poolCheckedInToday'))
+  expect(text).toMatch(lang === 'zh' ? /后可签/ : /\bat\b/i)
   expect(text).not.toMatch(lang === 'zh' ? /刷新/ : /refresh/i)
 }
 
-describe('签到单元格的文案（用户实拍「已签到 · 00:39:22 后刷新」，现只到分钟）', () => {
-  it('zh：倒计时那一格说「可再签到」，不并排「已签到」、也不说「刷新」', () => {
-    checkTickingCopy('zh')
+describe('签到单元格的文案（按 UTC+8 日历日：开窗前几点后可签、开窗后今日已签 / 可签到）', () => {
+  it('zh：开窗前那一格说「10:00 后可签」，不并排「已签到」、也不说「刷新」', () => {
+    checkBeforeOpenCopy('zh')
   })
 
-  it('en：倒计时那一格说「claimable again」，不并排「Checked in」', () => {
-    checkTickingCopy('en')
+  it('en：开窗前那一格说「Claimable at 10:00」，不并排「Checked in」', () => {
+    checkBeforeOpenCopy('en')
   })
 
   it.each([
@@ -70,6 +67,14 @@ describe('签到单元格的文案（用户实拍「已签到 · 00:39:22 后刷
         expect(qoderLocales[lang][key]).not.toContain('**')
       }
     }
+  })
+
+  it.each([
+    ['zh', '今日已签', '可签到'],
+    ['en', 'Checked in today', 'Claimable'],
+  ] as const satisfies readonly [Lang, string, string][])('%s：开窗后已签 / 未签两句话', (lang, today, available) => {
+    expect(cell(lang, 'row.poolCheckedInToday')).toBe(today)
+    expect(cell(lang, 'row.poolCheckinAvailable')).toBe(available)
   })
 })
 
@@ -196,5 +201,10 @@ describe('页头「刷新」控件的文案', () => {
     // 账号那条要说清是「账号状态」这一层。
     expect(en['composer.refreshAccountsFailed']).toMatch(/account/i)
     expect(zh['composer.refreshAccountsFailed']).toMatch(/账号/)
+  })
+
+  it('卡片标题不挂 npm 包名（宿主已安装列表单独展示，标题里再写一遍是重复）', () => {
+    expect(zh['row.title']).not.toContain(QODER_PACKAGE_NAME)
+    expect(en['row.title']).not.toContain(QODER_PACKAGE_NAME)
   })
 })

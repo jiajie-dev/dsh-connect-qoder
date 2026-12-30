@@ -24,6 +24,14 @@ function ruleOf(css: string, className: string): string | undefined {
 }
 
 describe('QODER_CARD_CSS', () => {
+  it('当前服务账号不画左侧竖条（「在用」胶囊与状态点已足够）', () => {
+    const currentRules = QODER_CARD_CSS.match(/[^{}]*\.dsm-qoder-pool-row-current[^{}]*\{[^}]*\}/g) ?? []
+    expect(currentRules.length).toBeGreaterThan(0)
+    for (const rule of currentRules) {
+      expect(rule, rule).not.toMatch(/box-shadow:inset\s+[23]px\s+0\s+0/)
+    }
+  })
+
   it('两条「保存行」共用同一套规则', () => {
     // 模型保存行（模型区）与账号池保存行（池设置区）是同一种东西：左边一个
     // 仓库链接、右边一对按钮。此前池那条多了 `flex-wrap:wrap`、按钮组多了
@@ -427,12 +435,16 @@ describe('QODER_CARD_CSS template literal', () => {
       .toContain('.dsm-qoder-embedded .dsm-qoder-pool-modebar-row > .dsm-qoder-pool-modebar-state,\n.dsm-qoder-embedded .dsm-qoder-pool-modebar-row > .dsm-qoder-pool-dirty{order:1;min-width:0}')
   })
 
-  it('内嵌设置区与数据区有弱分割线、主按钮柔和蓝底、添加 PAT 弹窗走 portal', () => {
+  it('内嵌成员表四角圆角、主按钮柔和蓝底、添加 PAT 弹窗走 portal', () => {
     expect(QODER_CARD_CSS)
-      .toContain('border-radius:0 0 12px 12px;border-top:1px solid var(--dq-line);')
+      .toContain('border-radius:12px;border-top:1px solid var(--dq-line);')
+    expect(QODER_CARD_CSS)
+      .toContain('.dsm-qoder-pool-checkin-no-activity{color:var(--dsw-alias-label-secondary,#c6c9d0)}')
     expect(QODER_CARD_CSS)
       .toContain('.dsm-qoder-embedded .dsm-qoder-pool-members-head .dsm-btn-primary{')
     expect(QODER_CARD_CSS).toContain('.dsm-qoder-addpat-portal{')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-credits-popover{')
+    expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-credits-btn{')
     expect(QODER_CARD_CSS).toContain('.dsm-qoder-pool-probe-ok .dsm-qoder-pool-status-dot{background:#22c55e}')
   })
 })

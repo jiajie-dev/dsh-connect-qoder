@@ -25,6 +25,7 @@ import {
 import type { QoderWebRegion } from '../status-paths.ts'
 import type { Translate } from './locales.ts'
 import { BusyOverlay } from './BusyOverlay.tsx'
+import { useDialogFocus } from './dialog-focus.ts'
 
 /** Props: the region tab, the card's copy, and the accounts the Host knows. */
 export interface AccountTransferProps {
@@ -81,10 +82,12 @@ export function AccountTransfer({ t, region, accounts, onChanged }: AccountTrans
   const [importSelected, setImportSelected] = useState<ReadonlySet<number>>(new Set())
   const fileInput = useRef<HTMLInputElement | null>(null)
   const mounted = useRef(true)
+  const dialogRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
     mounted.current = true
     return () => { mounted.current = false }
   }, [])
+  useDialogFocus(dialog !== undefined, dialogRef)
 
   const closeDialog = (): void => {
     if (phase.kind === 'exporting' || phase.kind === 'importing' || phase.kind === 'refreshing') return
@@ -200,7 +203,7 @@ export function AccountTransfer({ t, region, accounts, onChanged }: AccountTrans
       </div>
 
       {dialog === 'export' ? (
-        <div className="dsm-qoder-transfer-dialog" role="dialog" aria-label={t('row.transferExport')}>
+        <div ref={dialogRef} className="dsm-qoder-transfer-dialog" role="dialog" aria-label={t('row.transferExport')}>
           <p>{t('row.transferExportPick', { total: accounts.length })}</p>
           <ul className="dsm-qoder-transfer-list">
             {accounts.map(account => (
@@ -238,7 +241,7 @@ export function AccountTransfer({ t, region, accounts, onChanged }: AccountTrans
       ) : null}
 
       {dialog === 'import' ? (
-        <div className="dsm-qoder-transfer-dialog" role="dialog" aria-label={t('row.transferImport')}>
+        <div ref={dialogRef} className="dsm-qoder-transfer-dialog" role="dialog" aria-label={t('row.transferImport')}>
           <p>{t('row.transferHint')}</p>
           <div className="dsm-qoder-transfer">
             <input

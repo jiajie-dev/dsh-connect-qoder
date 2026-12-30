@@ -163,8 +163,17 @@ function formatNumber(value: number): string {
   return new Intl.NumberFormat(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value)
 }
 
-function dotStyle(status: QoderWebUsage['status']): Record<string, string> {
-  const color = status === 'signed-in'
+/**
+ * 区域圆点先服从「是否启用」再谈凭据状态：未启用的区域即使 Host 仍读到
+ * signed-in 凭据，也不能画绿点（用户实拍：国际版关着、圆点却和国内版一样绿，
+ * 与「未启用，模型不再提供」自相矛盾）。停用时与 signed-out 同档灰。
+ */
+function dotStyle(status: QoderWebUsage['status'], enabled: boolean): Record<string, string> {
+  const color = !enabled
+    // 未启用是中性浅灰（主文字色），不再用 dimmed 灰：选中 pill 是抬升后的
+    // 冷灰底，dimmed 圆点在其中几乎看不见（用户实拍「对比度太低」）。
+    ? 'var(--dsw-alias-label-primary, #e6e6e6)'
+    : status === 'signed-in'
     ? 'var(--dsw-alias-state-success-primary, #22a06b)'
     : status === 'error'
       ? 'var(--dsw-alias-state-error-primary, #d92d20)'
@@ -734,7 +743,7 @@ export function QoderCard(props: QoderCardProps): ReactElement {
             >
               {usages[region] === undefined
                 ? null
-                : <span aria-hidden="true" className="dsm-qoder-tab-dot" style={dotStyle(regionStatus)} />}
+                : <span aria-hidden="true" className="dsm-qoder-tab-dot" style={dotStyle(regionStatus, regionOnState)} />}
               {region === 'cn' ? t('row.tabCn') : t('row.tabGlobal')}
             </button>
           </div>
@@ -1258,7 +1267,12 @@ export function QoderCard(props: QoderCardProps): ReactElement {
           <div className="dsm-qoder-model-list">
             {modelList.map(model => (
               <div key={model.key} className={`dsm-qoder-model${draft.enabledModelKeys.has(model.key) ? '' : ' dsm-qoder-model-disabled'}`}>
-                <div className="dsm-qoder-model-head">
+                <div
+                  className="dsm-qoder-model-head"
+                  // 最大输出并入整行悬停：它和上下文同属 token 预算，单独占一列会把
+                  // 内嵌详情页 625px 的模型行挤成模型名与徽标重叠（用户实拍）。
+                  title={capacityTip(model)}
+                >
                   <label className="dsm-qoder-model-enabled">
                     <input
                       type="checkbox"
@@ -1268,7 +1282,7 @@ export function QoderCard(props: QoderCardProps): ReactElement {
                     />
                     <span className="dsm-qoder-model-copy">
                       <span className="dsm-qoder-model-name" title={model.key}>
-                        {model.name}
+                        <span className="dsm-qoder-model-name-text">{model.name}</span>
                         {typeof model.creditMultiplier === 'number'
                           ? <span
                               className="dsm-qoder-model-name-rate"
@@ -1343,11 +1357,6 @@ export function QoderCard(props: QoderCardProps): ReactElement {
                   {/* 思考设置：一个下拉同时管关闭思考与强度档位，占据原「可关闭思考」的位置。 */}
                   {renderEffortPicker(model)}
                   {renderContextPicker(model)}
-                  {/* 最大输出是只读信息（选模型时决定单次能写多长），不是重复项；
-                      从第二行挪到第一行，与上下文预算挨着。 */}
-                  <span className="dsm-qoder-model-output" title={t('row.modelOutputHint')}>
-                    {t('row.modelOutput', { output: formatCapacity(model.maxTokens) })}
-                  </span>
                   <div className="dsm-qoder-model-actions-buttons">
                     {/* 测试按钮：与 workbuddy 同位（头部行右端）。提示只作 title
                         悬停——不再在未测试时把整段说明文字铺在每个模型行里。
@@ -1463,6 +1472,12 @@ export function QoderCard(props: QoderCardProps): ReactElement {
     )
   }
 
+  /** 上下文窗口与单次最大输出并列写清楚，合成一处悬停提示（整行 + 上下文胶囊共用）。 */
+  function capacityTip(model: QoderWebModel): string {
+    const window = formatCapacity(draft.contextBudgets[model.key] ?? model.contextWindow)
+    return `${t('row.contextBudget')} ${window} · ${t('row.modelOutput', { output: formatCapacity(model.maxTokens) })}`
+  }
+
   function renderContextPicker(model: QoderWebModel): ReactElement {
     const tiers = model.contextTiers ?? []
     if (tiers.length === 0) return <span />
@@ -1474,12 +1489,16 @@ export function QoderCard(props: QoderCardProps): ReactElement {
     // 无标签：这一列就挨着模型的上下文信息，下拉里的 200K / 500K / 1M
     // 本身已经说明它在选什么（只留下拉，与旁边的思考强度选择器对齐）。
     return (
-      <div className="dsm-qoder-context-budget" title={t('row.contextBudget')}>
+      <div
+        className="dsm-qoder-context-budget"
+        title={capacityTip(model)}
+      >
         <label>
-          <span className="dsm-qoder-inline">
+          <span className="dsm-qoder-inline" title={capacityTip(model)}>
             <select
               className="dsm-qoder-inline-select"
               aria-label={t('row.contextBudget')}
+              title={capacityTip(model)}
               disabled={!canWrite(scope) || siblingBusy}
               value={String(current)}
               onChange={(e) => setContextBudget(model.key, Number(e.target.value))}
@@ -1768,6 +1787,7 @@ export function QoderCard(props: QoderCardProps): ReactElement {
     // 塞在账号行末尾。两者回答的是同一个问题——「这个区域有哪些账号」。
     const addAccountTool = (
       <AddAccount
+        key={`add-${activeRegion}`}
         t={t}
         region={activeRegion}
         onAdded={() => refresh(activeRegion, true)}
@@ -1785,6 +1805,7 @@ export function QoderCard(props: QoderCardProps): ReactElement {
     )
     const transferTool = (
       <AccountTransfer
+        key={`transfer-${activeRegion}`}
         t={t}
         region={activeRegion}
         accounts={doc.accounts.map(a => ({ id: a.id, accountName: a.accountName }))}
@@ -1793,7 +1814,7 @@ export function QoderCard(props: QoderCardProps): ReactElement {
     )
     const traditionalAccountTools = (
       <>
-        <AddAccount t={t} region={activeRegion} onAdded={() => refresh(activeRegion, true)} />
+        <AddAccount key={`add-${activeRegion}`} t={t} region={activeRegion} onAdded={() => refresh(activeRegion, true)} />
         {transferTool}
       </>
     )

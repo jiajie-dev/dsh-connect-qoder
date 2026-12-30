@@ -17,11 +17,9 @@
  * @module dsh-connect-qoder/client/locales
  */
 
-import { QODER_PACKAGE_NAME } from '../version.ts'
-
 export const en = {
   // 包名用构建期注入的真实值，而不是手抄 —— 改名过一次，手抄的那份就过期了。
-  'row.title': `Qoder (Lingma) credits & models (${QODER_PACKAGE_NAME})`,
+  'row.title': 'Qoder (Lingma) credits & models',
   'row.desc': 'Use Qoder (Lingma CN / global) models in DSH and see your remaining credits; the CN and international sides are two independent providers (qoder / qoder-global), each with its own PAT and accounts — use both at the same time.',
   'row.expand': 'Expand',
   'row.collapse': 'Collapse',
@@ -185,13 +183,11 @@ export const en = {
   'row.saveContentionHint': ' (The file is locked and your edits are still here; close the program holding it and retry.)',
   'row.modelContext': 'Maximum context {context}',
   'row.contextBudget': 'Context',
-  'row.modelOutput': 'Output {output}',
-  // Hover for the output-capacity line moved into the model row's first line.
-  'row.modelOutputHint': 'Maximum tokens this model can write in one reply',
+  'row.modelOutput': 'Max output per reply {output}',
   'row.modelReasoningLabel': 'Reasoning',
   // The single thinking dropdown: `off` replaces the old standalone
   // "Can disable thinking" checkbox as one of the selectable levels.
-  'row.modelReasoningOff': 'Off (default)',
+  'row.modelReasoningOff': 'Off',
   'row.modelReasoningFollowUpstream': 'Upstream default',
   'row.modelReasoningFollowUpstreamNamed': '{effort} (upstream default)',
 
@@ -254,7 +250,7 @@ export const en = {
   'row.docsHint': 'How to create a PAT?',
 
   // ---- Account pool ----
-  'row.poolTitle': 'Account pool',
+  'row.poolTitle': 'Accounts',
   'row.poolNoCandidate': 'No account in this pool can be used right now.',
   // "Usage limit reached" rather than "out of credits", matching the
   // poolExcludedOutOfCredit chip: this bucket covers the whole quota family
@@ -303,19 +299,16 @@ export const en = {
   'row.poolColumnCheckin': 'Check-in',
   'row.poolColumnActions': 'Actions',
   'row.poolCheckedIn': 'Checked in',
+  'row.poolCheckedInToday': 'Checked in today',
+  'row.poolCheckinAvailable': 'Claimable',
   'row.poolNotCheckedIn': 'Not checked in',
   'row.poolCheckinUnknown': '—',
   'row.poolCheckinNoActivity': 'No activity',
   'row.poolCheckinFailed': 'Check-in failed',
-  // The countdown is the UPSTREAM's next-window opening time (campaign `endAt`),
-  // not a local guess: the daily window runs 10:00 → next day 09:59 (UTC+8), which
-  // is what the Qoder web page shows.
-  //
-  // **The copy has to name what the number refers to** (user screenshot: "Checked
-  // in · refreshes in 00:39:22"). "Refreshes in" describes when this ROW reloads,
-  // while the number is when you can CLAIM again — side by side they contradict
-  // each other: done for today, yet refreshing in 39 minutes.
-  'row.poolCheckinNext': 'Claimable again in {countdown}',
+  // Before today's 10:00 (UTC+8) window opens, every row reads `Claimable at HH:mm`
+  // from the UPSTREAM's `endAt` — no ticking countdown, no local guess. Once open,
+  // claimed rows read `Checked in today` and unclaimed rows `Claimable`.
+  'row.poolCheckinNext': 'Claimable at {time}',
   'row.poolCheckinNextHint': 'Next check-in opens at this time; claim again then.',
   // Once the window opens, do not repeat "Checked in": that was the PREVIOUS
   // window, and "Checked in · claimable now" contradicts itself.
@@ -362,6 +355,7 @@ export const en = {
   'row.poolModeManual': 'you pick',
   'row.poolAccountActions': 'Account actions',
   'row.poolAutoCheckin': 'Check in automatically each day',
+  'row.poolAutoRunTitle': 'Automatic operation',
   // 与「启用账号池」那句 hint 同长度（一行）。它要回答的三件事：做什么、为什么
   // 不会多领、不做会怎样；剩下的细节（退避阶梯、窗口边界）在 README 里，
   // 不铺在卡片上——这一页已经被删过好几段「读起来像开发注释」的说明了。
@@ -408,6 +402,11 @@ export const en = {
   'row.poolSelectAll': 'Select all',
   'row.poolSelectNone': 'Clear all',
   'row.poolSelectedCount': '{count} of {total} selected',
+  'row.poolCreditsDetailTitle': 'Credits breakdown · {accountName}',
+  'row.poolCreditsDetailAria': 'Credits breakdown for {accountName}',
+  'row.poolCreditsDetailClose': 'Close',
+  'row.poolCreditsDetailTotal': 'Balance: {count}',
+  'row.poolCreditsDetailExpires': 'Expires {time}',
   'row.poolNoneSelectedHint': 'Check an account to enable check-in and testing.',
   'row.poolSelectAria': 'Include {accountName} in this region\'s account pool',
   'row.poolCurrentBadge': 'In use',
@@ -538,7 +537,7 @@ export const en = {
 export type QoderSettingsKey = keyof typeof en
 
 export const zh: Record<QoderSettingsKey, string> = {
-  'row.title': `接入使用 Qoder（通义灵码）积分与模型（${QODER_PACKAGE_NAME}）`,
+  'row.title': '接入使用 Qoder（通义灵码）积分与模型',
   'row.desc': '在 DSH 中使用 Qoder（通义灵码 国内/国际）模型并随时查看剩余积分；国内版与国际版是两个独立供应商（qoder / qoder-global），各有自己的 PAT 与账号，可同时使用。',
   'row.expand': '展开',
   'row.collapse': '收起',
@@ -691,10 +690,9 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.saveContentionHint': '（文件被占用，改动仍在；关闭占用程序后重试。）',
   'row.modelContext': '最大上下文 {context}',
   'row.contextBudget': '上下文',
-  'row.modelOutput': '最大输出 {output}',
-  'row.modelOutputHint': '该模型单次回复最多能写多少 token',
+  'row.modelOutput': '单次最大输出 {output}',
   'row.modelReasoningLabel': '思考强度',
-  'row.modelReasoningOff': '关闭思考（默认）',
+  'row.modelReasoningOff': '关闭思考',
   'row.modelReasoningFollowUpstream': '跟随上游默认',
   'row.modelReasoningFollowUpstreamNamed': '{effort}（上游默认）',
 
@@ -752,7 +750,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.docsHint': '如何创建 PAT？',
 
   // ---- 账号池 ----
-  'row.poolTitle': '账号池',
+  'row.poolTitle': '账号',
   'row.poolNoCandidate': '账号池里目前没有可用的账号。',
   // 用「用量已达上限」而不是「积分耗尽」，与 `poolExcludedOutOfCredit` 芯片同一
   // 口径：这档收的是整个配额族（含官方 110 当日次数用尽），而实测那个账号
@@ -797,17 +795,15 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.poolColumnCheckin': '签到',
   'row.poolColumnActions': '操作',
   'row.poolCheckedIn': '已签到',
+  'row.poolCheckedInToday': '今日已签',
+  'row.poolCheckinAvailable': '可签到',
   'row.poolNotCheckedIn': '未签到',
   'row.poolCheckinUnknown': '—',
   'row.poolCheckinNoActivity': '无活动',
   'row.poolCheckinFailed': '签到失败',
-  // 倒计时是**上游给的**下一窗开窗时刻（活动行的 `endAt`），不是本地猜的：每日活动
-  // 窗是 10:00 → 次日 09:59（UTC+8），也就是 Qoder 网页上显示的那个数。
-  //
-  // **措辞必须点明这个数字是什么**（用户实拍：「已签到 · 00:39:22 后刷新」）。
-  // 「后刷新」字面说的是这一行数据什么时候更新，而数字其实是**什么时候可以再签** ——
-  // 两者混在一格，读起来就成了「已经签完了，却又 39 分钟后刷新」，自相矛盾。
-  'row.poolCheckinNext': '{countdown} 后可再签到',
+  // 今日 10:00（UTC+8）开窗前，每行按上游 `endAt` 显示「HH:mm 后可签」，不再跳动
+  // 倒计时、也不自己编时间；开窗后已签显示「今日已签」，未签显示「可签到」。
+  'row.poolCheckinNext': '{time} 后可签',
   'row.poolCheckinNextHint': '下一轮签到开启时间，到点可再签。',
   // 到点之后**不再重复「已签到」**：那是上一窗的状态，而此刻下一窗已经开了。
   // 两者并排（「已签到 · 现在可以签到」）就是一句自相矛盾的话。
@@ -853,6 +849,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.poolModeManual': '手动选号',
   'row.poolAccountActions': '账号操作',
   'row.poolAutoCheckin': '每天自动签到',
+  'row.poolAutoRunTitle': '自动运行',
   'row.poolAutoCheckinHint': '开：每天自动签到；关：仅手动签到。',
   'row.poolAutoCheckinToday': '今日：已签 {done} / {total}',
   'row.poolAutoCheckinDone': '今日：{total} 个全部已签',
@@ -893,6 +890,11 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.poolSelectAll': '全选',
   'row.poolSelectNone': '全不选',
   'row.poolSelectedCount': '已选 {count} / {total}',
+  'row.poolCreditsDetailTitle': '积分包明细 · {accountName}',
+  'row.poolCreditsDetailAria': '{accountName} 的积分包明细',
+  'row.poolCreditsDetailClose': '关闭',
+  'row.poolCreditsDetailTotal': '余额 {count}',
+  'row.poolCreditsDetailExpires': '到期 {time}',
   'row.poolNoneSelectedHint': '请至少勾选一个账号。',
   'row.poolSelectAria': '把 {accountName} 加入本区域的账号池',
   'row.poolCurrentBadge': '在用',

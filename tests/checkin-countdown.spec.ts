@@ -15,13 +15,42 @@
  *    矛盾。文案本身改由 `tests/locales.spec.ts` 用真实 locale 表钉住。）
  */
 import { describe, expect, it } from 'vitest'
-import { countdownText, remainingText } from '../src/client/remaining.ts'
+import { countdownText, remainingText, todayCheckinOpenMs, nextCheckinTime } from '../src/client/remaining.ts'
 
 const t: any = (key: string, params?: Record<string, unknown>): string =>
   params === undefined ? key : [key, ...Object.entries(params).map(([k, v]) => `${k}=${String(v)}`)].join('|')
 
 // 实测值：endAt = 1791856740（秒）→ 1791856740000 ms
 const END_AT_MS = 1791856740 * 1000
+
+describe('今日 10:00（UTC+8）边界与静态开窗时刻', () => {
+  // 2026-12-30 09:48 UTC+8 = 2026-12-30 01:48 UTC
+  const beforeTen = Date.parse('2026-12-30T01:48:00Z')
+  // 2026-12-30 10:01 UTC+8 = 2026-12-30 02:01 UTC
+  const afterTen = Date.parse('2026-12-30T02:01:00Z')
+  const openMs = Date.parse('2026-12-30T02:00:00Z')
+
+  it('「今日」按 UTC+8 日历日 10:00 翻页，不按本地零点', () => {
+    expect(todayCheckinOpenMs(beforeTen)).toBe(openMs)
+    expect(todayCheckinOpenMs(afterTen)).toBe(openMs)
+    // 09:59:59 仍属 12-30 这一日历日，不会在 10:00 前偷翻页；
+    // 真正翻页是在本地次日零点（2026-12-29 23:59:59 UTC+8 属 12-29）。
+    expect(todayCheckinOpenMs(openMs - 1000)).toBe(openMs)
+    expect(todayCheckinOpenMs(Date.parse('2026-12-29T15:59:59Z')))
+      .toBe(Date.parse('2026-12-29T02:00:00Z'))
+  })
+
+  it('上游 endAt 向上取整到分钟：09:59:xx → 10:00，且不随心跳变化', () => {
+    const endAt = openMs - 37_000 // 09:59:23 UTC+8
+    expect(nextCheckinTime(endAt, beforeTen)).toBe('10:00')
+    expect(nextCheckinTime(endAt, beforeTen + 5 * 60_000)).toBe('10:00')
+  })
+
+  it('上游没给或已过时返回 undefined，绝不编一个时间', () => {
+    expect(nextCheckinTime(undefined, beforeTen)).toBeUndefined()
+    expect(nextCheckinTime(openMs, afterTen)).toBeUndefined()
+  })
+})
 
 describe('countdownText（每日签到下一窗）', () => {
   it('renders the upstream countdown as HH:MM, rounding up to the minute', () => {

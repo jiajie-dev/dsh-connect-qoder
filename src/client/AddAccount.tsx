@@ -21,6 +21,7 @@ import { QODER_ACCOUNTS_PATH, QODER_CONSOLE_DOMAIN, QODER_PAT_DOC_URL, withQoder
 import type { QoderWebRegion } from '../status-paths.ts'
 import type { Translate } from './locales.ts'
 import { BusyOverlay } from './BusyOverlay.tsx'
+import { useDialogFocus } from './dialog-focus.ts'
 
 /** Props: the region tab the section is rendered on, and the card's copy. */
 export interface AddAccountProps {
@@ -61,18 +62,21 @@ export function AddAccount({ t, region, onAdded, trigger, portalDialog }: AddAcc
   const [name, setName] = useState('')
   const [touched, setTouched] = useState(false)
   const mounted = useRef(true)
+  const dialogRef = useRef<HTMLDivElement | null>(null)
+  const canClose = phase.kind !== 'validating' && phase.kind !== 'syncing'
   useEffect(() => {
     mounted.current = true
     return () => { mounted.current = false }
   }, [])
+  useDialogFocus(dialogOpen, dialogRef)
   useEffect(() => {
-    if (!portalDialog || !dialogOpen) return
+    if (!portalDialog || !dialogOpen || !canClose) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') closeDialog()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [portalDialog, dialogOpen])
+  }, [portalDialog, dialogOpen, canClose])
 
   const openDialog = (): void => {
     setPat('')
@@ -83,7 +87,7 @@ export function AddAccount({ t, region, onAdded, trigger, portalDialog }: AddAcc
   }
 
   const closeDialog = (): void => {
-    if (phase.kind === 'validating' || phase.kind === 'syncing') return
+    if (!canClose) return
     setDialogOpen(false)
     setPhase({ kind: 'idle' })
     setPat('')
@@ -134,9 +138,10 @@ export function AddAccount({ t, region, onAdded, trigger, portalDialog }: AddAcc
 
   const dialog = dialogOpen
     ? (
-      <div className="dsm-qoder-transfer-dialog" role="dialog" aria-label={t('row.addAccountTitle')}>
+      <div ref={dialogRef} className="dsm-qoder-transfer-dialog" role="dialog" aria-label={t('row.addAccountTitle')}>
         <p>{t('row.addAccountTitle')}</p>
         <input
+          data-autofocus
           className="dsm-qoder-addpat-input"
           type="password"
           autoComplete="off"
@@ -216,7 +221,7 @@ export function AddAccount({ t, region, onAdded, trigger, portalDialog }: AddAcc
         ? createPortal(
           <div
             className="dsm-qoder-addpat-portal"
-            onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog() }}
+            onMouseDown={(event) => { if (canClose && event.target === event.currentTarget) closeDialog() }}
           >
             {dialog}
           </div>,

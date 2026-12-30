@@ -29,6 +29,11 @@ const t: any = (key: string, params?: Record<string, unknown>): string => {
 /** A minimal writable settings scope (the pool edits need one). */
 const scope = { getSnapshot: () => ({ value: {} }), set: async () => true }
 
+/** 只看真正的业务请求，忽略活动记录读写的附带请求。 */
+function actionCalls(fetchMock: ReturnType<typeof vi.fn>): string[] {
+  return fetchMock.mock.calls.map(([url]) => String(url)).filter(url => !url.includes('action=activity'))
+}
+
 /** A pool with two members: one serving+probed, one excluded. */
 function poolFixture(): Record<string, unknown> {
   return {
@@ -99,6 +104,10 @@ async function mountPool(overrides: Record<string, unknown> = {}): Promise<{ con
  */
 function batchFetchMock(hold: { release?: (value: Response) => void }): void {
   vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input)
+    if (url.includes('action=activity')) {
+      return Promise.resolve({ ok: true, status: 200, json: async () => ({ action: 'activity', ok: true }) } as Response)
+    }
     if (init?.method !== 'POST') {
       return Promise.resolve({ ok: true, status: 200, json: async () => ({ action: 'progress' }) } as Response)
     }
@@ -403,16 +412,58 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
     }
   })
 
-  it('内嵌形态：模式状态是 Chip + 状态点，状态列用色点替代勾号', async () => {
+  it('内嵌形态：模式状态是纯文字 Chip，状态列用色点替代勾号', async () => {
     const { container, unmount } = await mountPool({ embedded: true })
     try {
       const chip = container.querySelector('.dsm-qoder-pool-modebar-state')!
-      expect(chip.querySelector('.dsm-qoder-pool-modebar-state-dot')).not.toBeNull()
+      expect(chip.querySelector('.dsm-qoder-pool-modebar-state-dot')).toBeNull()
       expect(chip.textContent).toBe('row.poolModeAuto')
       const probe = container.querySelector('.dsm-qoder-pool-probe-main')!
       expect(probe.classList.contains('dsm-qoder-pool-probe-ok')).toBe(true)
       expect(probe.querySelector('.dsm-qoder-pool-status-dot')).not.toBeNull()
       expect(probe.textContent).not.toContain('✓')
+    } finally {
+      await unmount()
+    }
+  })
+
+  it('账号行积分可点开明细弹窗：按到期排序、显示到期时刻，Esc 关闭并归还焦点', async () => {
+    const base = (poolFixture().accounts as Array<Record<string, unknown>>)[0]!
+    const account = {
+      ...base,
+      dedicated: [
+        { id: 'late', title: { zh: '晚包' }, remaining: 20, expiresAtMs: Date.UTC(2027, 5, 1) },
+        { id: 'early', title: { zh: '早包' }, remaining: 100, expiresAtMs: Date.UTC(2027, 0, 1) },
+        { id: 'unknown', title: { zh: '无额度包' }, expiresAtMs: Date.UTC(2027, 2, 1) },
+      ],
+    }
+    const { container, unmount } = await mountPool({
+      pool: { ...poolFixture(), accounts: [account, (poolFixture().accounts as Array<Record<string, unknown>>)[1]!] },
+    })
+    try {
+      const btn = container.querySelector<HTMLButtonElement>('.dsm-qoder-pool-credits-btn')!
+      expect(btn).not.toBeNull()
+      expect(btn.textContent).toBe('1200')
+      btn.focus()
+      await act(async () => { btn.click() })
+      const pop = document.body.querySelector('.dsm-qoder-credits-popover')!
+      expect(pop).not.toBeNull()
+      const rows = Array.from(pop.querySelectorAll('.dsm-qoder-credits-popover-row'))
+      expect(rows.map(r => r.textContent)).toEqual([
+        expect.stringContaining('早包'),
+        expect.stringContaining('无额度包'),
+        expect.stringContaining('晚包'),
+      ])
+      expect(rows[1]!.textContent).toContain('—')
+      expect(pop.textContent).toContain('row.poolCreditsDetailExpires')
+      expect(document.activeElement).not.toBe(document.body)
+      await act(async () => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      })
+      expect(document.body.querySelector('.dsm-qoder-credits-popover')).toBeNull()
+      expect(document.activeElement).toBe(btn)
+      // 无专属包的账号仍是纯数字，不弹空窗。
+      expect(container.querySelectorAll('.dsm-qoder-pool-credits-btn')).toHaveLength(1)
     } finally {
       await unmount()
     }
@@ -474,9 +525,11 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
     }
   })
 
-  it('签到单元格是三态：已签到 / 未签到 / 未知（没读到不能说「未签到」）', async () => {
+  it('签到单元格按日历日分态：今日已签 / 可签到 / 未知（没读到不能说「未签到」）', async () => {
     // 「未知」很重要：账号还没被读过时说「未签到」，会与用户刚亲眼看到的领取
-    // 结果矛盾。
+    // 结果矛盾。固定到今日 10:30（UTC+8），断言不随真实时间飘。
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(Date.parse('2026-12-30T02:30:00Z'))
     const withState = async (checkedInToday: boolean | undefined): Promise<string> => {
       const base = (poolFixture().accounts as Array<Record<string, unknown>>)[0]!
       const account = { ...base, ...(checkedInToday === undefined ? {} : { checkedInToday }) }
@@ -489,9 +542,13 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
         await unmount()
       }
     }
-    expect(await withState(true)).toContain('row.poolCheckedIn')
-    expect(await withState(false)).toContain('row.poolNotCheckedIn')
-    expect(await withState(undefined)).toContain('row.poolCheckinUnknown')
+    try {
+      expect(await withState(true)).toContain('row.poolCheckedInToday')
+      expect(await withState(false)).toContain('row.poolCheckinAvailable')
+      expect(await withState(undefined)).toContain('row.poolCheckinUnknown')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('签到格区分「无活动（无法签到）」与「签到失败」，不把前者说成失败', async () => {
@@ -644,114 +701,141 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
   })
 
   // ==========================================================================
-  // 每日签到的「下一窗倒计时」：领取不是「今天到此为止」。
-  //
-  // 上游活动行带 `startAt`/`endAt`（实测当天 10:00 → 次日 09:59 UTC+8），
-  // 用户实拍里页面上的 `09:22:23` 就是 `endAt − 现在`。宿主把 `endAt` 以
-  // `checkinRefreshAtMs` 送到行上，这一格把它显示成倒计时。
+  // 每日签到按 UTC+8 日历日说话（用户实拍 09:48「今日：已签 1/2」其实属于昨天
+  // 10:00 那一窗）：10:00 前显示「HH:mm 后可签」，10:00 后已签「今日已签」、
+  // 未签「可签到」。上游 `endAt` 只用来算开窗时刻，不再跳动倒计时。
   // ==========================================================================
 
-  describe('每日签到的下一窗倒计时', () => {
-    /** A pool whose first member is checked in, with a stated refresh time. */
-    const claimedPool = (refreshAtMs?: number): Record<string, unknown> => ({
+  describe('每日签到的日历日状态', () => {
+    const OPEN_MS = Date.parse('2026-12-30T02:00:00Z') // 2026-12-30 10:00 UTC+8
+    const BEFORE = OPEN_MS - 12 * 60_000 // 09:48
+    const AFTER = OPEN_MS + 30 * 60_000 // 10:30
+
+    const claimedPool = (checkedInToday: boolean | undefined, refreshAtMs?: number): Record<string, unknown> => ({
       ...poolFixture(),
       accounts: [
         {
           accountId: 'a1', accountName: 'Alpha', current: true, member: true, source: 'vault',
-          credits: 1200, checkedInToday: true,
+          credits: 1200,
+          ...(checkedInToday === undefined ? {} : { checkedInToday }),
           ...(refreshAtMs === undefined ? {} : { checkinRefreshAtMs: refreshAtMs }),
           probe: { outcome: 'ok', atMs: Date.now(), source: 'test-batch' },
         },
       ],
     })
 
-    /** Mount with `nowMs` pinned so the countdown text is exact. */
     async function mountAt(nowMs: number, pool: Record<string, unknown>) {
       vi.useFakeTimers({ shouldAdvanceTime: true })
       vi.setSystemTime(nowMs)
       return mountPool({ pool })
     }
 
-    it('倒计时中的那一格**只说倒计时**，不再并排「已签到」（用户实拍）', async () => {
-      // 用户实拍「已签到 · 00:39:22 后刷新」并指出：39 分钟后**可以签到**，所以这句
-      // 不能显示「已签到」。「已签到」说的是上一窗，数字说的是下一窗什么时候开 ——
-      // 两个不同窗口的状态并排就是自相矛盾。去掉它不丢事实：「**再**签到」本身
-      // 已经蕴含「这一窗签过了」。
-      const refreshAt = Date.now() + ((9 * 3600 + 22 * 60 + 23) * 1000)
-      const { container, unmount } = await mountAt(Date.now(), claimedPool(refreshAt))
+    it('今日 10:00 前：即使上游快照记着已签（属于昨天那窗），也只说「10:00 后可签」', async () => {
+      const { container, unmount } = await mountAt(BEFORE, claimedPool(true, OPEN_MS - 37_000))
       try {
         const cell = container.querySelector('.dsm-qoder-pool-checkin')
-        expect(cell?.textContent).toContain('row.poolCheckinNext')
-        // 倒计时在，且是上游那个时刻（只到分钟，向上取整）。
-        expect(cell?.querySelector('.dsm-qoder-pool-checkin-next')?.textContent).toContain('countdown=09:23')
-        // 关键：这一格里没有「已签到」。变异检查：把它加回去，这条立刻红。
-        expect(cell?.textContent).not.toContain('row.poolCheckedIn')
+        expect(cell?.textContent).toContain('row.poolCheckinNext|time=10:00')
+        expect(cell?.textContent).not.toContain('row.poolCheckedInToday')
+        expect(cell?.textContent).not.toContain('countdown=')
       } finally {
         vi.useRealTimers()
         await unmount()
       }
     })
 
-    it('倒计时随心跳递减（逐分钟，不是一次性文本）', async () => {
-      const refreshAt = Date.now() + (3600 * 1000)
-      const { container, unmount } = await mountAt(Date.now(), claimedPool(refreshAt))
+    it('开窗时刻不随心跳跳动（不再是逐分钟倒计时）', async () => {
+      const { container, unmount } = await mountAt(BEFORE, claimedPool(true, OPEN_MS - 37_000))
       try {
-        expect(container.querySelector('.dsm-qoder-pool-checkin-next')?.textContent).toContain('countdown=01:00')
-        // 心跳是 20 秒（`setInterval(…, 20_000)`），推进 61 秒后剩 58 分 59 秒 →
-        // 向上取整 00:59。证明它跟着时钟走，而不是把第一次算好的字符串钉死。
+        const text = container.querySelector('.dsm-qoder-pool-checkin-next')?.textContent
+        expect(text).toContain('time=10:00')
         await act(async () => { vi.advanceTimersByTime(61_000) })
-        expect(container.querySelector('.dsm-qoder-pool-checkin-next')?.textContent).toContain('countdown=00:59')
+        expect(container.querySelector('.dsm-qoder-pool-checkin-next')?.textContent).toBe(text)
       } finally {
         vi.useRealTimers()
         await unmount()
       }
     })
 
-    it('倒计时走完 → 「现在可以签到」，而不是一个 00:00，也不是「已签到 · 现在可以签到」', async () => {
-      const now = Date.now()
-      const { container, unmount } = await mountAt(now, claimedPool(now - 1000))
+    it('今日 10:00 前不报「今日已签 N / M」进度，10:00 后照常报', async () => {
+      const progressPool = {
+        ...claimedPool(false),
+        autoCheckin: true,
+        autoCheckinToday: { done: 1, total: 2, pending: 1 },
+      }
+      const before = await mountAt(BEFORE, progressPool)
       try {
-        const cell = container.querySelector('.dsm-qoder-pool-checkin')
-        expect(cell?.querySelector('.dsm-qoder-pool-checkin-due')?.textContent).toBe('row.poolCheckinDue')
-        // 关键：不能显示一个「00:00」假装还在倒计时。
-        expect(cell?.textContent).not.toContain('00:00')
-        // 同样关键：到点之后「已签到」是**上一窗**的事，与「现在可以签到」并排自相
-        // 矛盾（用户实拍指出的就是这个位置）。变异检查：把「已签到」并回来即红。
-        expect(cell?.textContent).not.toContain('row.poolCheckedIn')
+        expect(before.container.textContent).not.toContain('row.poolAutoCheckinToday')
       } finally {
         vi.useRealTimers()
-        await unmount()
+        await before.unmount()
+      }
+      const after = await mountAt(AFTER, progressPool)
+      try {
+        expect(after.container.textContent).toContain('row.poolAutoCheckinToday')
+      } finally {
+        vi.useRealTimers()
+        await after.unmount()
       }
     })
 
-    it('上游没给刷新时刻时只说「已签到」，不编倒计时', async () => {
-      const { container, unmount } = await mountAt(Date.now(), claimedPool(undefined))
+    it('今日 10:00 后本窗已签 → 「今日已签」；本窗未签 → 「可签到」', async () => {
+      const signed = await mountAt(AFTER, claimedPool(true, OPEN_MS - 37_000))
+      try {
+        expect(signed.container.querySelector('.dsm-qoder-pool-checkin')?.textContent)
+          .toContain('row.poolCheckedInToday')
+      } finally {
+        vi.useRealTimers()
+        await signed.unmount()
+      }
+      const open = await mountAt(AFTER, claimedPool(false))
+      try {
+        expect(open.container.querySelector('.dsm-qoder-pool-checkin')?.textContent)
+          .toBe('row.poolCheckinAvailable')
+      } finally {
+        vi.useRealTimers()
+        await open.unmount()
+      }
+    })
+
+    it('上游没给刷新时刻时不编一个「10:00 后可签」', async () => {
+      const { container, unmount } = await mountAt(BEFORE, claimedPool(true))
       try {
         const cell = container.querySelector('.dsm-qoder-pool-checkin')
         expect(cell?.textContent).toContain('row.poolCheckedIn')
         expect(cell?.querySelector('.dsm-qoder-pool-checkin-next')).toBeNull()
-        expect(cell?.querySelector('.dsm-qoder-pool-checkin-due')).toBeNull()
       } finally {
         vi.useRealTimers()
         await unmount()
       }
     })
 
-    it('没签到时不说倒计时 —— 那是「已领取」那一格的附注', async () => {
-      const notClaimed = {
-        ...poolFixture(),
+    it('本账号「无活动」优先于「10:00 后可签 / 可签到」，且不套用区域级原因', async () => {
+      const message = '上游今日没有下发可领取的签到活动'
+      const pool = {
+        ...claimedPool(false, OPEN_MS - 37_000),
+        autoCheckinToday: { done: 0, total: 2, pending: 2, lastError: 'HTTP 503 upstream down' },
         accounts: [
-          { accountId: 'a1', accountName: 'Alpha', current: true, member: true, source: 'vault', checkedInToday: false, probe: { outcome: 'ok', atMs: Date.now(), source: 'test-batch' } },
+          {
+            accountId: 'a1', accountName: 'Alpha', current: true, member: true, source: 'vault',
+            credits: 1200, checkedInToday: false, checkinMessage: message,
+            checkinRefreshAtMs: OPEN_MS - 37_000,
+          },
         ],
       }
-      const { container, unmount } = await mountAt(Date.now(), notClaimed)
-      try {
-        const cell = container.querySelector('.dsm-qoder-pool-checkin')
-        expect(cell?.textContent).toContain('row.poolNotCheckedIn')
-        expect(cell?.querySelector('.dsm-qoder-pool-checkin-next')).toBeNull()
-      } finally {
-        vi.useRealTimers()
-        await unmount()
+      for (const now of [BEFORE, AFTER]) {
+        const { container, unmount } = await mountAt(now, pool)
+        try {
+          const cell = container.querySelector('.dsm-qoder-pool-checkin')
+          expect(cell?.textContent).toBe('row.poolCheckinNoActivity')
+          expect(cell?.querySelector('.dsm-qoder-pool-checkin-no-activity')).not.toBeNull()
+          expect(cell?.querySelector('.dsm-qoder-pool-unknown')).toBeNull()
+          expect(cell?.querySelector('span')?.getAttribute('title')).toBe(message)
+          expect(cell?.textContent).not.toContain('row.poolCheckinAvailable')
+          expect(cell?.textContent).not.toContain('row.poolCheckinNext')
+        } finally {
+          vi.useRealTimers()
+          await unmount()
+        }
       }
     })
   })
@@ -791,7 +875,7 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
       // 第一下：就地换成确认条，**还没有任何网络请求**。不可恢复的动作不能
       // 一点就生效。
       await act(async () => { deleteBtn.click() })
-      expect(fetchMock).not.toHaveBeenCalled()
+      expect(actionCalls(fetchMock)).toEqual([])
       const confirm = first.querySelector('.dsm-qoder-pool-confirm')
       expect(confirm).not.toBeNull()
       // 确认条要说清删的是谁、以及不可恢复。
@@ -804,8 +888,8 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
 
       // 第二下：才发请求，且走的是 pool remove 路由并带上 accountId。
       await act(async () => { yes.click() })
-      expect(fetchMock).toHaveBeenCalledTimes(1)
-      const url = String((fetchMock.mock.calls[0] as unknown[])[0])
+      expect(actionCalls(fetchMock)).toHaveLength(1)
+      const url = actionCalls(fetchMock)[0]!
       expect(url).toContain('action=remove')
       expect(url).toContain('accountId=a1')
     } finally {
@@ -827,7 +911,7 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
       // 回到静止态，且什么都没删。
       expect(first.querySelector('.dsm-qoder-pool-confirm')).toBeNull()
       expect(first.querySelector('.dsm-qoder-pool-delete-btn')).not.toBeNull()
-      expect(fetchMock).not.toHaveBeenCalled()
+      expect(actionCalls(fetchMock)).toEqual([])
     } finally {
       await unmount()
     }
@@ -970,7 +1054,7 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
       await act(async () => { (first.querySelector('.dsm-qoder-pool-row-test') as HTMLButtonElement).click() })
 
       // 请求确实只指向这一行。
-      const url = String((fetchMock.mock.calls[fetchMock.mock.calls.length - 1] as unknown[])[0])
+      const url = actionCalls(fetchMock).at(-1)!
       expect(url).toContain('action=test')
       expect(url).toContain('accountId=a1')
 
@@ -1143,6 +1227,10 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
     const betaRow = { accountId: 'a2', accountName: 'Beta', result: { outcome: 'ok', atMs: atBeta } }
     let done: Array<Record<string, unknown>> = []
     vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.includes('action=activity')) {
+        return Promise.resolve({ ok: true, status: 200, json: async () => ({ action: 'activity', ok: true }) } as Response)
+      }
       if (init?.method !== 'POST') {
         // 进度轮询：只读宿主内存里的「已经处理完哪几行」。
         return Promise.resolve({

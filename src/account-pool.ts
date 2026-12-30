@@ -25,6 +25,7 @@
  */
 
 import type { QoderWebPoolExclusion } from './status-paths.ts'
+import type { QoderWebDedicatedPackage } from './status-paths.ts'
 import type { QoderWebProbeOutcome } from './status-paths.ts'
 import type { QoderPromotion } from './promo.ts'
 
@@ -155,6 +156,8 @@ export interface QoderPoolCredits {
    * 把它当临期紧急度会让「刚过试用期的号」永远排在前面 —— 而它的分不会过期。
    */
   planExpiresAtMs?: number
+  /** 同一份 usage 读数里的专属积分包，供账号池积分格弹窗展示；不额外请求上游。 */
+  dedicated?: readonly QoderWebDedicatedPackage[]
 }
 
 /**

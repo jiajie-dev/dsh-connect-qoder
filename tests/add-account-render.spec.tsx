@@ -104,3 +104,34 @@ describe('AddAccount：PAT 出处说明住在对话框里', () => {
     expect(QODER_CONSOLE_DOMAIN.global).toBe('qoder.com')
   })
 })
+
+describe('AddAccount：弹窗焦点陷阱与归还', () => {
+  it('打开聚焦 PAT 输入框，Tab 在弹窗内循环，Esc 关闭后焦点归还入口', async () => {
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    await act(async () => {
+      root!.render(React.createElement(AddAccount as never, { t, region: 'cn', portalDialog: true }))
+    })
+    const button = container.querySelector<HTMLButtonElement>('.dsm-qoder-bar-actions button')!
+    button.focus()
+    await act(async () => { button.click() })
+
+    const dialog = document.body.querySelector('.dsm-qoder-addpat-portal .dsm-qoder-transfer-dialog')!
+    expect(dialog).not.toBeNull()
+    expect(document.activeElement?.className).toContain('dsm-qoder-addpat-input')
+
+    const items = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), a[href]'))
+    items[items.length - 1]!.focus()
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+    })
+    expect(document.activeElement).toBe(items[0])
+
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    expect(document.body.querySelector('.dsm-qoder-addpat-portal')).toBeNull()
+    expect(document.activeElement).toBe(button)
+  })
+})

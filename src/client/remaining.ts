@@ -75,3 +75,37 @@ export function countdownText(untilMs: number | undefined, nowMs: number): strin
   const pad = (value: number): string => String(value).padStart(2, '0')
   return `${pad(hours)}:${pad(minutes)}`
 }
+
+const UTC8_MS = 8 * HOUR_MS
+const CHECKIN_OPEN_HOUR_UTC8 = 10
+
+/**
+ * 本日历日（UTC+8）10:00 对应的时刻 ——「今日」是否已经开始的分界线。
+ *
+ * 与宿主 `qoderWindowDay` 的边界同源：签到窗固定 10:00 开、次日 09:59 关，
+ * 与用户所在时区无关。09:48 看到的「已签到」其实属于昨天 10:00 那一窗，
+ * 按日历日说「今日已签」是错的（用户实拍指出的语义问题）。
+ */
+export function todayCheckinOpenMs(nowMs: number): number {
+  const local = new Date(nowMs + UTC8_MS)
+  return Date.UTC(
+    local.getUTCFullYear(),
+    local.getUTCMonth(),
+    local.getUTCDate(),
+    CHECKIN_OPEN_HOUR_UTC8,
+  ) - UTC8_MS
+}
+
+/**
+ * 上游给的下一窗开门时刻，格式化成 `HH:mm`（UTC+8），不随心跳跳动。
+ *
+ * 分钟向上取整：上游 `endAt` 实测为次日 09:59:xx，取整后正好是官网写的 `10:00`。
+ * 上游没给或已经过去时返回 `undefined` —— 绝不自己编一个时间。
+ */
+export function nextCheckinTime(refreshAtMs: number | undefined, nowMs: number): string | undefined {
+  if (refreshAtMs === undefined || !Number.isFinite(refreshAtMs) || refreshAtMs <= nowMs) return undefined
+  const rounded = Math.ceil(refreshAtMs / MINUTE_MS) * MINUTE_MS
+  const local = new Date(rounded + UTC8_MS)
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  return `${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}`
+}

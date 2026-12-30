@@ -202,7 +202,7 @@ async function capture(id: 'accounts' | 'models' | 'diag'): Promise<{ png: strin
 describe('卡片三栏的真机结构（截图留在系统临时目录）', () => {
   it('账号栏：账号池与积分偏好都在，且默认是这一栏', async () => {
     const { text } = await capture('accounts')
-    expect(text).toContain('账号池')
+    expect(text).toContain('账号')
     expect(text).toContain('acct-demo')
     expect(text).not.toContain('row.panelAccounts')  // 文案键漏出 = 真 bug
   })

@@ -30,6 +30,7 @@ import {
 import { writeAccountSlot } from './account-selection.ts'
 import type { QoderAccountScope } from './account-selection.ts'
 import { exclusionText } from './exclusion-text.ts'
+import { formatDay, localizedLabel } from './credit-package.ts'
 import { hostLanguage } from './promo-badge.ts'
 import { accountStateTone, accountStateColor } from './account-state.ts'
 import { QODER_COMPOSER_CSS } from './styles.ts'
@@ -137,10 +138,6 @@ function formatClock(value: number): string {
  * that expires next week reads as tonight. The expiry of an exclusive credit
  * package is a date the user plans around, so it gets its own format.
  */
-function formatDay(value: number): string {
-  return new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: '2-digit', day: '2-digit' })
-}
-
 /**
  * 上游给的双语文案按**界面语言**挑一侧（issue #38）。
  *
@@ -151,14 +148,6 @@ function formatDay(value: number): string {
  * 只在下发的那一侧缺席时退回另一侧 —— 两条都是上游自己的话，不是我们翻译的，
  * 所以「退回」不是降级，只是换了上游给的另一种说法。
  */
-function localizedLabel(
-  label: { zh?: string, en?: string } | undefined,
-  english: boolean,
-): string | undefined {
-  if (label === undefined) return undefined
-  return english ? (label.en ?? label.zh) : (label.zh ?? label.en)
-}
-
 export function ComposerCredits(props: ComposerCreditsProps) {
   const { t, provider, region, settingsScope, openSettings } = props
   if (t === undefined) throw new Error('Composer credits readout requires its translation function')

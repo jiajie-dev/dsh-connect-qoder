@@ -18,7 +18,7 @@
 import * as React from 'react'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AccountPool } from '../src/client/AccountPool.tsx'
 
 
@@ -93,7 +93,14 @@ function switchOf(container: HTMLElement): HTMLInputElement {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   document.body.innerHTML = ''
+})
+
+beforeEach(() => {
+  // 「今日」按 UTC+8 日历日 10:00 开窗：固定到开窗后，测试不随真实时间飘。
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  vi.setSystemTime(Date.parse('2026-12-30T02:30:00Z'))
 })
 
 describe('开关的位置与语义', () => {
@@ -273,14 +280,12 @@ describe('说明文字', () => {
     // 用户授权一次真实写入之前，必须看得到「它会做什么、不会做什么、不做会怎样」。
     const { container, unmount } = await mountPool()
     try {
-      // 模式条里有两条 note：模式那句 + 自动签到那句。按 key 找那一句，
-      // 而不是按下标 —— 位置会随着布局调整而变，key 不会。
-      const notes = Array.from(container.querySelectorAll('.dsm-qoder-pool-modebar .dsm-qoder-pool-note'))
-        .map(node => node.textContent ?? '')
-      expect(notes).toHaveLength(2)
-      expect(notes.some(value => value.includes('row.poolAutoCheckinHint'))).toBe(true)
-      // 模式那句仍然在（不是被这一条顶掉了）。
-      expect(notes.some(value => value.includes('row.poolEnabledHint'))).toBe(true)
+      // 两条说明收进各自那一行的悬停提示，不再常驻占高。
+      const tips = Array.from(container.querySelectorAll('.dsm-qoder-pool-modebar-row'))
+        .map(node => node.getAttribute('title') ?? '')
+      expect(tips).toHaveLength(2)
+      expect(tips.some(value => value.includes('row.poolAutoCheckinHint'))).toBe(true)
+      expect(tips.some(value => value.includes('row.poolEnabledHint'))).toBe(true)
     } finally {
       await unmount()
     }

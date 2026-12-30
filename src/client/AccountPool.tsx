@@ -32,6 +32,7 @@ import { useLayoutEffect } from 'react'
 import { createElement as h } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { CreditsPopover } from './credits-popover.tsx'
 import {
   CHECKIN_NO_ACTIVITY_MESSAGE,
   QODER_POOL_ACCOUNT_PARAM,
@@ -58,7 +59,8 @@ import type { Translate } from './locales.ts'
 import { probeLabelOf, probeResultView } from './probe-label.ts'
 import { probeAgeText, probeSourceText } from './probe-age.ts'
 import { PROBE_INPUT_TOKEN_CHOICES } from '../probe.ts'
-import { remainingText, countdownText } from './remaining.ts'
+import { remainingText, todayCheckinOpenMs, nextCheckinTime } from './remaining.ts'
+import type { QoderActivityCheckinEntry } from '../activity-log.ts'
 
 /** 池日志行的时间戳：只要时钟（日志是「刚刚/刚才」的语境，不需要日期）。 */
 function formatClock(atMs: number): string {
@@ -75,12 +77,15 @@ import {
 import { isFileContentionWriteError, writePoolPreferences } from './account-selection.ts'
 import type { QoderAccountScope } from './account-selection.ts'
 
-/** One line in the pool's activity log. */
-interface PoolLogEntry {
+/** 客户端写进落盘活动记录的文本行。 */
+interface PoolLogTextEntry {
   atMs: number
   text: string
   tone: 'ok' | 'warn' | 'error' | 'info'
 }
+
+/** 一行活动记录：客户端文本行，或宿主写的签到事实（渲染时按语种翻译）。 */
+type PoolLogEntry = PoolLogTextEntry | QoderActivityCheckinEntry
 
 /** 活动日志条数上限（超出裁最旧）。 */
 const LOG_LIMIT = 50
@@ -94,13 +99,6 @@ const LOG_LIMIT = 50
  * 东西）。哨兵带下划线前缀，不可能与真实账号 id 撞上（id 形如 `pat-<hex>`）。
  */
 const MANUAL_ACCOUNT_NONE = '__none__'
-
-/**
- * 跨 remount 的活动日志。折叠卡片/切换 tab 会 unmount 本组件，组件 state 会
- * 丢空；日志属于「刚刚发生了什么」的事实记录，丢了会让用户以为操作没发生。
- * （workbuddy 的 logStore 同款方案。）
- */
-const logStore = new Map<QoderWebRegion, readonly PoolLogEntry[]>()
 
 /** The preferences the card edits as a draft. */
 export interface PoolPreferences {
@@ -264,6 +262,18 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | undefined>(undefined)
   const [confirmAnchor, setConfirmAnchor] = useState<{ top: number, right: number, name: string } | undefined>(undefined)
   const confirmPopRef = useRef<HTMLDivElement | null>(null)
+  const [creditsAccountId, setCreditsAccountId] = useState<string | undefined>(undefined)
+  const creditsAnchorRef = useRef<HTMLElement | null>(null)
+  const creditsAccount = creditsAccountId === undefined
+    ? undefined
+    : pool?.accounts.find(account => account.accountId === creditsAccountId)
+  useEffect(() => {
+    if (creditsAccountId !== undefined
+      && (creditsAccount === undefined || creditsAccount.credits === undefined
+        || creditsAccount.dedicated === undefined || creditsAccount.dedicated.length === 0)) {
+      setCreditsAccountId(undefined)
+    }
+  }, [creditsAccountId, creditsAccount])
   useEffect(() => {
     if (!embedded || confirmDeleteId === undefined) return
     const close = () => setConfirmDeleteId(undefined)
@@ -284,12 +294,20 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
       window.removeEventListener('resize', close)
     }
   }, [embedded, confirmDeleteId])
-  // 日志种子来自模块级 logStore：折叠卡片/切换 tab 导致的 unmount 不再清空
-  // 历史（workbuddy 同规）。两个区域各持一份，切 tab 是换历史而不是混历史。
-  const [log, setLog] = useState<readonly PoolLogEntry[]>(() => logStore.get(region) ?? [])
+  // 活动记录来自宿主落盘文件：后台自动签到与手动批共用一份，跨重载/重启保留。
+  const [log, setLog] = useState<readonly PoolLogEntry[]>([])
+  const loadLog = useCallback(async (targetRegion: QoderWebRegion): Promise<void> => {
+    try {
+      const response = await fetch(withQoderRouteAction(QODER_POOL_PATH, targetRegion, 'activity'), { credentials: 'same-origin' })
+      if (!response.ok) return
+      const raw = await response.json().catch(() => ({})) as Record<string, unknown>
+      if (Array.isArray(raw['entries'])) setLog(raw['entries'] as PoolLogEntry[])
+    } catch { /* 活动记录是观测，读不到不打扰界面 */ }
+  }, [])
   useEffect(() => {
-    setLog(logStore.get(region) ?? [])
-  }, [region])
+    setLog([])
+    void loadLog(region)
+  }, [region, loadLog])
   // 测试模型/请求体积是低频设置，与活动记录一样默认折叠。
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [logOpen, setLogOpen] = useState(false)
@@ -305,9 +323,13 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
   }, [])
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNowMs(Date.now()), 20_000)
+    const timer = window.setInterval(() => {
+      setNowMs(Date.now())
+      // 后台自动签到不经过手动批，靠这条心跳把宿主新落的签到记录带进界面。
+      void loadLog(region)
+    }, 20_000)
     return () => window.clearInterval(timer)
-  }, [])
+  }, [region, loadLog])
 
   // 签到 / 测试在飞期间每 2.5 秒重读一次快照。
   //
@@ -539,8 +561,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
       }
       if (raw['action'] === 'checkin' && Array.isArray(raw['rows'])) {
         const rows = (raw['rows'] as unknown[]).map(parseCheckinRow).filter(row => row !== undefined)
-        // 只补轮询还没报过的行（整批响应是权威答案，但不该重复落行）。
-        for (const row of rows) logCheckinRowOnce(row, Date.now())
+        // 逐行结果已由宿主写进落盘活动记录，这里只补一句「签到完成」。
         if (rows.length > 0) appendLog({ atMs: Date.now(), text: t('row.poolLogCheckinDone'), tone: 'info' })
       }
       try { await onChanged?.() } catch { /* reconciled on the next poll */ }
@@ -551,12 +572,24 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
     }
   }
 
-  const appendLog = useCallback((entry: PoolLogEntry) => {
-    setLog(entries => {
-      const next = [entry, ...entries].slice(0, LOG_LIMIT)
-      logStore.set(region, next)
-      return next
-    })
+  const appendLog = useCallback((entry: PoolLogTextEntry) => {
+    setLog(entries => [entry, ...entries].slice(0, LOG_LIMIT))
+    void fetch(withQoderRouteAction(QODER_POOL_PATH, region, 'activity'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ op: 'append', entries: [entry] }),
+    }).catch(() => {})
+  }, [region])
+
+  const clearLog = useCallback(() => {
+    setLog([])
+    void fetch(withQoderRouteAction(QODER_POOL_PATH, region, 'activity'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ op: 'clear' }),
+    }).catch(() => {})
   }, [region])
 
   /**
@@ -580,13 +613,6 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
     })
   }, [appendLog, t])
 
-  const logCheckinRowOnce = useCallback((row: QoderWebPoolCheckinRow, atMs: number): void => {
-    if (loggedBatchIds.current.has(row.accountId)) return
-    loggedBatchIds.current.add(row.accountId)
-    // 「今天已领」是正常结果，不该显示成失败——只有真的失败才用 warn。
-    appendLog({ atMs, text: checkinLogText(t, row), tone: row.status === 'failed' ? 'warn' : 'ok' })
-  }, [appendLog, t])
-
   /**
    * 批量在飞期间逐秒读一次「哪几行已经处理完」，并把新行**逐条**写进活动日志。
    *
@@ -604,6 +630,13 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
     const action = batchAction
     if (action === undefined) return
     let stopped = false
+    if (action === 'checkin') {
+      // 签到行由宿主在 applyCheckinRow 里逐条落进活动记录（手动与后台自动同路），
+      // 这里只读那一份文件，不再从在飞进度槽另建一套日志。
+      void loadLog(region)
+      const timer = window.setInterval(() => { if (!stopped) void loadLog(region) }, 1_000)
+      return () => { stopped = true; window.clearInterval(timer) }
+    }
     const pull = async (): Promise<void> => {
       try {
         const response = await fetch(withQoderRegionAndAction(QODER_POOL_PATH, region, 'progress'), { credentials: 'same-origin' })
@@ -619,13 +652,8 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
           if (typeof value !== 'object' || value === null) continue
           const done = value as Record<string, unknown>
           const atMs = typeof done['atMs'] === 'number' ? done['atMs'] : Date.now()
-          if (action === 'test') {
-            const row = parseTestRow(done['row'])
-            if (row !== undefined) logTestRowOnce(row, atMs)
-          } else {
-            const row = parseCheckinRow(done['row'])
-            if (row !== undefined) logCheckinRowOnce(row, atMs)
-          }
+          const row = parseTestRow(done['row'])
+          if (row !== undefined) logTestRowOnce(row, atMs)
         }
       } catch { /* 轮询失败不打扰用户：下一拍再试，整批响应仍是最终答案 */ }
     }
@@ -635,7 +663,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
       stopped = true
       window.clearInterval(timer)
     }
-  }, [batchAction, region, logTestRowOnce, logCheckinRowOnce])
+  }, [batchAction, region, loadLog, logTestRowOnce])
 
   /**
    * 测试一个账号，或整批。
@@ -829,14 +857,30 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
    */
   const autoCheckinStatus = (() => {
     if (!saved.autoCheckin) return null
+    // 「今日」按 UTC+8 日历日算：10:00 开窗前，今天还没有任何签到发生，
+    // 不把昨天 10:00 那一窗的进度写成「今日已签 N / M」。
+    if (nowMs < todayCheckinOpenMs(nowMs)) return null
     const today = pool?.autoCheckinToday
     if (today === undefined) return null
     const headline = today.pending === 0 && today.done === today.total
       ? t('row.poolAutoCheckinDone', { total: String(today.total) })
       : t('row.poolAutoCheckinToday', { done: String(today.done), total: String(today.total) })
-    return (
-      <span className="dsm-qoder-pool-auto-checkin-status">
-        <span className="dsm-qoder-pool-auto-checkin-line">{headline}</span>
+      return (
+        <span
+          className="dsm-qoder-pool-auto-checkin-status"
+          // 整段进度单行截断，全文进悬停（不另起一行）：空间紧时也能读到
+          // 「今日已签 / 待重试 / 上次结果」的完整内容。
+          title={[
+            headline,
+            today.pending === 0 ? '' : t('row.poolAutoCheckinPending', { count: String(today.pending) }),
+            today.lastError === undefined
+              ? undefined
+              : t(today.lastError.includes(CHECKIN_NO_ACTIVITY_MESSAGE)
+                ? 'row.poolAutoCheckinLastResult'
+                : 'row.poolAutoCheckinFailed', { message: today.lastError }),
+          ].filter(part => part !== '' && part !== undefined).join(' · ')}
+        >
+          <span className="dsm-qoder-pool-auto-checkin-line">{headline}</span>
         {today.pending === 0
           ? null
           : <span className="dsm-qoder-pool-auto-checkin-pending">{t('row.poolAutoCheckinPending', { count: String(today.pending) })}</span>}
@@ -851,17 +895,18 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
     )
   })()
 
-  /** 签到格没读到快照时的具体原因：区分「上游无活动（无法签到）」与「签到失败」。 */
-  const checkinUnknown = (() => {
-    const message = pool?.autoCheckinToday?.lastError
+  /** 把一条签到失败原文翻译成单元格的「无活动 / 签到失败」。 */
+  const checkinFailureOf = (message: string | undefined) => {
     if (message === undefined) return undefined
     const noActivity = message.includes(CHECKIN_NO_ACTIVITY_MESSAGE)
     return {
       key: noActivity ? 'row.poolCheckinNoActivity' as const : 'row.poolCheckinFailed' as const,
-      className: noActivity ? 'dsm-qoder-pool-unknown' : 'dsm-qoder-pool-excluded',
+      className: noActivity ? 'dsm-qoder-pool-checkin-no-activity' : 'dsm-qoder-pool-excluded',
       message,
     }
-  })()
+  }
+  /** 没读到逐账号快照时，退到区域级上次结果（仅用于「未知」行，不套到别的行上）。 */
+  const checkinUnknown = checkinFailureOf(pool?.autoCheckinToday?.lastError)
 
   /**
    * 运行中的模式（`saved.enabled`），**不是**草稿（`active.enabled`）。
@@ -900,27 +945,18 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
     && !effective.includes(currentAccount.accountId)
 
   /**
-   * 本区域「下一窗什么时候开」的倒计时，来自上游活动行的 `endAt`。
+   * 今日 10:00 开窗前，本区域「几点后可签」——取自上游活动行的 `endAt`（向上取整
+   * 到分钟），不写死 10:00、也不再每 20 秒跳动倒计时。
    *
    * 区域级而不是账号级：活动窗对整个区域是同一批（所有成员领的是同一份每日
-   * 额度），所以取第一条**已领取且给了时间**的成员行即可 —— 不去猜哪条才对。
-   * 一个都没有 → `undefined`：上游没给就不显示倒计时，而不是拿本地区时编一个。
-   *
-   * 返回 `''` 表示「倒计时走完了，此刻就可以领了」——与「没有倒计时」（undefined）
-   * 是两件事，UI 要分开说。
+   * 额度），所以取第一条给了未来时刻的成员行即可；上游没给就不显示，绝不编时间。
    */
-  const checkinCountdown = useMemo(() => {
-    if (!checkinOn) return { state: 'off' as const }
-    const row = pool?.accounts.find(row => row.checkedInToday === true && row.checkinRefreshAtMs !== undefined)
-    // **四态，不能塌成两态**：`off`（本区域没有签到列）、`unknown`（已领取但上游
-    // 没给刷新时刻 —— 只说「已领取」，不编倒计时）、`ticking`、`due`。
-    // 此前直接 `countdownText(until, nowMs)`，而它在 `until === undefined` 时返回
-    // `''`，于是「上游没给时间」被渲染成「现在可以领取」—— 把「不知道下一窗什么时候
-    // 开」说成了「已经可以领了」（本轮测试接住的第二个缺陷）。
-    if (row === undefined) return { state: 'unknown' as const }
-    const text = countdownText(row.checkinRefreshAtMs, nowMs)
-    return text === '' ? { state: 'due' as const } : { state: 'ticking' as const, text }
+  const nextCheckinOpen = useMemo(() => {
+    if (!checkinOn) return undefined
+    const row = pool?.accounts.find(row => row.checkinRefreshAtMs !== undefined && row.checkinRefreshAtMs > nowMs)
+    return nextCheckinTime(row?.checkinRefreshAtMs, nowMs)
   }, [checkinOn, pool?.accounts, nowMs])
+  const todayCheckinOpen = todayCheckinOpenMs(nowMs)
 
   return (
     <section className="dsm-qoder-pool">
@@ -993,67 +1029,6 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
             </div>
           )
           : null}
-      </div>
-
-      {/* 模式条：整页的总开关，紧跟标题（workbuddy 同构，94c339f）。
-          「启用账号池」原在设置卡片里——在被它控制的一切**下方**约 400px，且
-          在每一列含义都随之变化的成员表之后（「未入池」只在池负责挑号时才
-          有意义）。这一页只有两种模式「插件挑」和「你挑」，选模式的那个控件
-          必须排在所有模式专属控件之前，而不是全排完之后。
-          它刻意沿用 `dsm-qoder-pool-settings` 这个类：那是设置分组的样式
-          （带边框的堆叠行），而组件测试把「启用账号池」定位为它里面的第一个
-          复选框——学会了「设置住在带边框的块里」的用户不必再学第二种形状。 */}
-      <div className="dsm-qoder-pool-settings dsm-qoder-pool-modebar">
-        <div className="dsm-qoder-pool-modebar-row">
-          <label className="sw">
-            <input
-              type="checkbox"
-              checked={active.enabled}
-              disabled={!canEditPool}
-              onChange={(e) => editDraft(prev => ({ ...prev, enabled: e.target.checked }))}
-            />
-            <span className="sw-track" />
-          </label>
-          <b className="dsm-qoder-pool-modebar-label">{t('row.poolEnabled')}</b>
-          {/* 运行中的模式，不是草稿：开关显示待提交的编辑、脏标记说它待提交，
-              这枚芯片才有空回答「此刻池子在做什么」。 */}
-          <span className={`dsm-qoder-pool-modebar-state${poolRunning ? ' dsm-qoder-pool-modebar-state-on' : ''}`}>
-            <span className="dsm-qoder-pool-modebar-state-dot" aria-hidden="true" />
-            {t(poolRunning ? 'row.poolModeAuto' : 'row.poolModeManual')}
-          </span>
-          {/* 未保存状态贴着开关：开关是用户第一件能改脏的东西，而它原来挂在
-              设置卡片的标题上，也就是挂在它所警告的一切下面。 */}
-          {dirty ? <span className="dsm-qoder-pool-dirty">{t('row.poolDirty')}</span> : null}
-        </div>
-        {/* 只留一句。同一段「开启后……关闭后……」原来在批量按钮下方和设置卡片
-            的开关下方各出现一次，读起来像开发注释漏到界面上，还把页面拉长了一截。 */}
-        <p className="dsm-qoder-pool-note">{t('row.poolEnabledHint')}</p>
-        {/* 自动签到（issue #36）：本卡片里唯一**授权后台写入用户账号**的开关，
-            所以它单独一行、紧跟在模式条里，而不是藏进设置卡片的那堆偏好里 ——
-            它说的不是「怎么挑号」，是「插件可以自己动手吗」。
-            区域不支持签到时整行不渲染（与签到列、签到按钮同一条判据）：给一个
-            「这里没有」的开关，用户勾了也只会得到一次失败。 */}
-        {checkinOn
-          ? (
-            <div className="dsm-qoder-pool-modebar-row dsm-qoder-pool-auto-checkin">
-              <label className="sw">
-                <input
-                  type="checkbox"
-                  checked={active.autoCheckin}
-                  disabled={!canEditPool}
-                  onChange={(e) => editDraft(prev => ({ ...prev, autoCheckin: e.target.checked }))}
-                />
-                <span className="sw-track" />
-              </label>
-              <b className="dsm-qoder-pool-modebar-label">{t('row.poolAutoCheckin')}</b>
-              {/* 进度行读的是**保存着的**开关，不是草稿：它描述运行器在做什么，
-                  而一个「草稿说开」的开关还没启动任何东西。给一个没保存的开关
-                  显示进度，等于宣称一个任务在跑。 */}
-              {autoCheckinStatus}
-            </div>
-          )
-          : null}
-        {checkinOn ? <p className="dsm-qoder-pool-note">{t('row.poolAutoCheckinHint')}</p> : null}
       </div>
 
       {/* 池开着，正在计费的那个号却不在成员名单里：不加解释就是一屏自相矛盾
@@ -1137,6 +1112,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
             const name = account.accountName === '' ? t('row.accountUnnamed') : account.accountName
             const excluded = exclusionText(t, account.excludedBy, account.probe?.retryAtMs, nowMs, account.probe?.retrySource)
             const inPool = active.memberAccountIds.includes(account.accountId)
+            const rowFailure = checkinFailureOf(account.checkinMessage)
             return (
               <tr
                 key={account.accountId}
@@ -1228,7 +1204,21 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                       界面上不再提供到期时刻。 */}
                   {account.credits === undefined
                     ? <span className="dsm-qoder-pool-unknown">{'—'}</span>
-                    : <b>{String(account.credits)}</b>}
+                    : account.dedicated !== undefined && account.dedicated.length > 0
+                      ? (
+                        <button
+                          type="button"
+                          className="dsm-qoder-pool-credits-btn"
+                          aria-haspopup="dialog"
+                          onClick={(event) => {
+                            creditsAnchorRef.current = event.currentTarget
+                            setCreditsAccountId(account.accountId)
+                          }}
+                        >
+                          {String(account.credits)}
+                        </button>
+                      )
+                      : <b>{String(account.credits)}</b>}
                   </div>
                 </td>
                 <td
@@ -1262,33 +1252,35 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
                   </span>
                 </td>
 
-                {/* 签到单元格（仅在有签到列时渲染）。**一格只说一句话**，四态：
-                    · 没读到 → 「未知」（说「未签到」会与用户刚亲眼看到的领取结果矛盾）
-                    · 已领取但上游没给开窗时刻 → 「已签到」（绝不编一个本地倒计时）
-                    · 倒计时中 → **只有**「HH:MM 后可再领」（只到分钟，与 20 秒的刷新节奏相称）
-                    · 到点 → **只有**「现在可以领取」
-
-                    后两态**不再并排「已签到」**（用户实拍：「已签到 · 00:39:22 后刷新」）。
-                    「已签到」说的是**上一窗**，而那个数字是**下一窗什么时候开** —— 两个
-                    不同窗口的状态并排，读起来就是「今天已经签完了，可 39 分钟后又有事
-                    可做」，自相矛盾。去掉它不丢任何事实：「**再**领」这个词本身就蕴含
-                    「已经领过」。旧文案里的「后刷新」也一并改掉 —— 它字面说的是这一行
-                    数据多久刷新，而数字其实是可再领的时刻。 */}
+                {/* 签到单元格（仅在有签到列时渲染）。**一格只说一句话**：
+                    · 逐账号失败原因（如「无活动」）优先，悬停带上游原文
+                    · 没读到 → 「—」，退到区域级上次结果
+                    · 今日窗已开且本窗已领 → 「今日已签」
+                    · 今日窗未开 → 「HH:mm 后可签」（上游 `endAt` 取整，不跳动倒计时）
+                    · 今日窗已开且本窗未领 → 「可签到」
+                    上游没给开窗时刻时退回「已签到 / 未签到」，绝不编一个本地时间。 */}
                 {checkinOn
                   ? <td className="dsm-qoder-pool-checkin">
                       {account.checkedInToday === undefined
-                        ? <span className={checkinUnknown?.className ?? 'dsm-qoder-pool-unknown'} title={checkinUnknown?.message ?? t('row.poolNeverTested')}>
-                            {t(checkinUnknown?.key ?? 'row.poolCheckinUnknown')}
-                          </span>
-                        : account.checkedInToday
-                          ? checkinCountdown.state === 'ticking'
+                        ? (() => {
+                            const unknown = rowFailure ?? checkinUnknown
+                            return <span className={unknown?.className ?? 'dsm-qoder-pool-unknown'} title={unknown?.message ?? t('row.poolNeverTested')}>
+                              {t(unknown?.key ?? 'row.poolCheckinUnknown')}
+                            </span>
+                          })()
+                        : account.checkedInToday !== true && rowFailure !== undefined
+                          ? <span className={rowFailure.className} title={rowFailure.message}>{t(rowFailure.key)}</span>
+                        : account.checkedInToday && nowMs >= todayCheckinOpen
+                          ? <span className="dsm-qoder-pool-checked">{t('row.poolCheckedInToday')}</span>
+                          : nowMs < todayCheckinOpen && nextCheckinOpen !== undefined
                             ? <span className="dsm-qoder-pool-checkin-next" title={t('row.poolCheckinNextHint')}>
-                                {t('row.poolCheckinNext', { countdown: checkinCountdown.text })}
+                                {t('row.poolCheckinNext', { time: nextCheckinOpen })}
                               </span>
-                            : checkinCountdown.state === 'due'
-                              ? <span className="dsm-qoder-pool-checkin-due" title={t('row.poolCheckinDueHint')}>{t('row.poolCheckinDue')}</span>
-                              : <span className="dsm-qoder-pool-checked">{t('row.poolCheckedIn')}</span>
-                          : t('row.poolNotCheckedIn')}
+                            : account.checkedInToday
+                              ? <span className="dsm-qoder-pool-checked">{t('row.poolCheckedIn')}</span>
+                              : nowMs >= todayCheckinOpen
+                                ? <span className="dsm-qoder-pool-checkin-due">{t('row.poolCheckinAvailable')}</span>
+                                : t('row.poolNotCheckedIn')}
                     </td>
                   : null}
                 <td className="dsm-qoder-pool-row-actions">
@@ -1438,6 +1430,54 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
           </div>
       </div>
 
+      {/* 自动运行：把「启用账号池 / 自动换号」与「每天自动签到」移到批量按钮下方，
+          表格与批量操作先出现（用户实拍「整体排版别扭」）。两枚开关仍沿用
+          `dsm-qoder-pool-settings dsm-qoder-pool-modebar` 以便现有样式/测试定位，
+          说明文字收进各行的悬停提示，不再常驻占高。 */}
+      <div className="dsm-qoder-pool-autorun">
+        <h3 className="dsm-qoder-pool-title">{t('row.poolAutoRunTitle')}</h3>
+        <div className="dsm-qoder-pool-settings dsm-qoder-pool-modebar">
+          <div className="dsm-qoder-pool-modebar-row" title={t('row.poolEnabledHint')}>
+            <label className="sw">
+              <input
+                type="checkbox"
+                checked={active.enabled}
+                disabled={!canEditPool}
+                onChange={(e) => editDraft(prev => ({ ...prev, enabled: e.target.checked }))}
+              />
+              <span className="sw-track" />
+            </label>
+            <b className="dsm-qoder-pool-modebar-label">{t('row.poolEnabled')}</b>
+            {/* 运行中的模式，不是草稿：开关显示待提交的编辑、脏标记说它待提交，
+                这枚芯片才有空回答「此刻池子在做什么」。 */}
+            <span className={`dsm-qoder-pool-modebar-state${poolRunning ? ' dsm-qoder-pool-modebar-state-on' : ''}`}>
+              {t(poolRunning ? 'row.poolModeAuto' : 'row.poolModeManual')}
+            </span>
+            {dirty ? <span className="dsm-qoder-pool-dirty">{t('row.poolDirty')}</span> : null}
+          </div>
+          {/* 区域不支持签到时整行不渲染（与签到列、签到按钮同一条判据）。 */}
+          {checkinOn
+            ? (
+              <div className="dsm-qoder-pool-modebar-row dsm-qoder-pool-auto-checkin" title={t('row.poolAutoCheckinHint')}>
+                <label className="sw">
+                  <input
+                    type="checkbox"
+                    checked={active.autoCheckin}
+                    disabled={!canEditPool}
+                    onChange={(e) => editDraft(prev => ({ ...prev, autoCheckin: e.target.checked }))}
+                  />
+                  <span className="sw-track" />
+                </label>
+                <b className="dsm-qoder-pool-modebar-label">{t('row.poolAutoCheckin')}</b>
+                {/* 进度读的是保存着的开关，不是草稿：草稿说开但还没保存时，
+                    运行器并未启动，不能显示进度。 */}
+                {autoCheckinStatus}
+              </div>
+            )
+            : null}
+        </div>
+      </div>
+
       {/* 空池的琥珀横幅**已删**：同一个事实就写在两颗被禁用的按钮旁边，
           那才是用户撞上它的地方。300px 之下再来一份更响的副本，只会让页面
           看起来在两处坏掉。（workbuddy 同构，94c339f。） */}
@@ -1509,7 +1549,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
             )}
             <span className="dsm-qoder-chevron" aria-hidden="true" />
           </button>
-          <button type="button" className="dsm-btn dsm-btn-outline dsm-qoder-pool-log-clear" onClick={() => { logStore.set(region, []); setLog([]) }}>{t('row.poolLogClear')}</button>
+          <button type="button" className="dsm-btn dsm-btn-outline dsm-qoder-pool-log-clear" onClick={() => { clearLog() }}>{t('row.poolLogClear')}</button>
         </div>
         <div className="dsm-qoder-pool-log-body" hidden={!logOpen}>
           {log.length === 0
@@ -1517,7 +1557,7 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
             : [...log].map((entry, index) => (
               <div key={`${entry.atMs}-${index}`} className="dsm-qoder-pool-log-row">
                 <span className="dsm-qoder-pool-log-time">{formatClock(entry.atMs)}</span>
-                <span className={`dsm-qoder-pool-log-text dsm-qoder-pool-log-${entry.tone}`}>{entry.text}</span>
+                <span className={`dsm-qoder-pool-log-text dsm-qoder-pool-log-${logToneOf(entry)}`}>{logTextOf(t, entry)}</span>
               </div>
             ))}
         </div>
@@ -1559,6 +1599,17 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
           </div>,
           document.body,
         )
+        : null}
+      {creditsAccount !== undefined && creditsAccount.credits !== undefined
+        && creditsAccount.dedicated !== undefined && creditsAccount.dedicated.length > 0
+        ? <CreditsPopover
+            t={t}
+            accountName={creditsAccount.accountName === '' ? t('row.accountUnnamed') : creditsAccount.accountName}
+            credits={creditsAccount.credits}
+            packages={creditsAccount.dedicated}
+            anchorRef={creditsAnchorRef}
+            onClose={() => setCreditsAccountId(undefined)}
+          />
         : null}
     </section>
   )
@@ -1738,22 +1789,33 @@ function parseCheckinRow(value: unknown): QoderWebPoolCheckinRow | undefined {
   }
 }
 
+/** 文本行或宿主结构化签到事实的语气。 */
+function logToneOf(entry: PoolLogEntry): PoolLogTextEntry['tone'] {
+  if (!isCheckinEntry(entry)) return entry.tone
+  return entry.status === 'failed' ? 'warn' : 'ok'
+}
+
 /** 一行签到日志的文案（三态各说各的，`already` 不能写成失败）。 */
-function checkinLogText(t: Translate, row: QoderWebPoolCheckinRow): string {
-  if (row.status === 'claimed') {
-    return row.credit === undefined
-      ? t('row.poolLogCheckinClaimed', { accountName: row.accountName })
-      : t('row.poolLogCheckinClaimedAmount', { accountName: row.accountName, credit: String(row.credit) })
+function logTextOf(t: Translate, entry: PoolLogEntry): string {
+  if (!isCheckinEntry(entry)) return entry.text
+  if (entry.status === 'claimed') {
+    return entry.credit === undefined
+      ? t('row.poolLogCheckinClaimed', { accountName: entry.accountName })
+      : t('row.poolLogCheckinClaimedAmount', { accountName: entry.accountName, credit: String(entry.credit) })
   }
-  if (row.status === 'already') {
-    return t('row.poolLogCheckinAlready', { accountName: row.accountName })
+  if (entry.status === 'already') {
+    return t('row.poolLogCheckinAlready', { accountName: entry.accountName })
   }
   // 失败原因理论上总有（上游错误消息）；万一没有就退回「未知」这个通用词，
   // 而不是让整行显示成 `{message}`。
   return t('row.poolLogCheckinFailed', {
-    accountName: row.accountName,
-    message: row.message ?? t('row.poolCheckinUnknown'),
+    accountName: entry.accountName,
+    message: entry.message ?? t('row.poolCheckinUnknown'),
   })
+}
+
+function isCheckinEntry(entry: PoolLogEntry): entry is QoderActivityCheckinEntry {
+  return 'kind' in entry && entry.kind === 'checkin'
 }
 
 function sameIds(a: readonly string[], b: readonly string[]): boolean {

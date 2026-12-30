@@ -71,6 +71,7 @@ import { resolvePoolTarget, poolModelOf, exclusionOf, rankPool } from './account
 import type { QoderPoolCredits, QoderPoolModel, QoderPoolProbe } from './account-pool.ts'
 import type { QoderStoredAccount } from './accounts.ts'
 import { isQoderAccountId } from './credentials.ts'
+import { parseActivityEntry, type QoderActivityEntry } from './activity-log.ts'
 
 // ---------------------------------------------------------------------------
 // 构件类型（Host 端注入给路由层）
@@ -193,10 +194,10 @@ export interface QoderPoolDeps {
    * 今日签到快照：每个成员「是否已领」**与**「下一窗何时刷新」（epoch 毫秒，
    * 来自上游活动行的 `endAt`）。
    *
-   * 两个字段同源：都只有真的打过上游才存在。`refreshAtMs` 缺席时 UI 只说
-   * 「已领取」，**绝不**编一个本地猜测的倒计时。
+   * 两个字段同源：都只有真的打过上游才存在。`refreshAtMs` 缺席时 UI 不编一个
+   * 本地猜测的倒计时；`message` 是逐账号失败原文，让「无活动」不被说成「未签到」。
    */
-  checkinSnapshot?(region: QoderRegion): Readonly<Record<string, { claimed: boolean, refreshAtMs?: number }>>
+  checkinSnapshot?(region: QoderRegion): Readonly<Record<string, { claimed: boolean, refreshAtMs?: number, message?: string }>>
   /**
    * 后台签到这一窗的进度（issue #36）。
    *
@@ -217,6 +218,10 @@ export interface QoderPoolDeps {
    * 共用一个锁，所以每个区域只需要一个槽位。
    */
   batchProgress?(region: QoderRegion): QoderWebPoolBatch | undefined
+  /** 落盘活动记录：后台自动签到与手动批共用，跨重载/重启保留。 */
+  activityLog?(region: QoderRegion): Promise<QoderActivityEntry[]>
+  appendActivity?(region: QoderRegion, entries: readonly QoderActivityEntry[]): Promise<void>
+  clearActivity?(region: QoderRegion): Promise<void>
   /** Persist the batch's measurements back to the runtime store. */
   applyProbes(region: QoderRegion, probes: Record<string, QoderPoolProbe>): Promise<void>
   /** Drop one account's membership from the prefs. */
@@ -681,6 +686,36 @@ export function registerQoderWebRoutes(ctx: Context, deps: QoderWebRouteDeps): Q
       if (req.method !== 'GET') return json(res, 405, { error: 'method not allowed' })
       const batch = pool.batchProgress?.(region)
       return json(res, 200, batch === undefined ? { action: 'progress' } : { action: 'progress', batch })
+    }
+    if (action === 'activity') {
+      if (pool.activityLog === undefined) return json(res, 503, { reason: 'activity-unavailable', error: 'activity log unavailable' })
+      if (req.method === 'GET') {
+        return json(res, 200, { action: 'activity', entries: await pool.activityLog(region) })
+      }
+      if (req.method !== 'POST') return json(res, 405, { error: 'method not allowed' })
+      let parsed: Record<string, unknown> = {}
+      try {
+        parsed = JSON.parse(await readBody(req) || '{}') as Record<string, unknown>
+      } catch {
+        return json(res, 400, { error: 'invalid JSON body' })
+      }
+      const op = parsed['op']
+      if (op === 'clear') {
+        await pool.clearActivity?.(region)
+        return json(res, 200, { action: 'activity', ok: true })
+      }
+      if (op === 'append' && pool.appendActivity !== undefined) {
+        const raw = parsed['entries']
+        const list = Array.isArray(raw) ? raw : []
+        const entries: QoderActivityEntry[] = []
+        for (const value of list) {
+          const parsed = parseActivityEntry(value)
+          if (parsed !== undefined) entries.push(parsed)
+        }
+        await pool.appendActivity(region, entries)
+        return json(res, 200, { action: 'activity', ok: true })
+      }
+      return json(res, 400, { error: 'op is required (append|clear)' })
     }
     if (req.method !== 'POST') return json(res, 405, { error: 'method not allowed' })
 
@@ -1275,6 +1310,7 @@ async function buildPoolView(
         // 套餐到期（issue #31 建议 1）：与积分到期分开带走，卡片才能把
         // 「分什么时候作废」与「账号还能用多久」说成两句话。
         ...(reading.planExpiresAtMs === undefined ? {} : { planExpiresAtMs: reading.planExpiresAtMs }),
+        ...(reading.dedicated === undefined ? {} : { dedicated: reading.dedicated }),
       }),
       ...(probe === undefined ? {} : {
         probe: {
@@ -1305,6 +1341,9 @@ async function buildPoolView(
             ...(checkinSnapshot[account.id]!.refreshAtMs === undefined
               ? {}
               : { checkinRefreshAtMs: checkinSnapshot[account.id]!.refreshAtMs }),
+            ...(checkinSnapshot[account.id]!.message === undefined
+              ? {}
+              : { checkinMessage: checkinSnapshot[account.id]!.message }),
           }
         : checkinSupported && checkinLegacy[account.id] !== undefined
           ? { checkedInToday: checkinLegacy[account.id] === true }

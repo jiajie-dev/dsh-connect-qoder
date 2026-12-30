@@ -33,6 +33,7 @@ import type { QoderModelInfo } from '../src/catalog.ts'
 import type { QoderRegion } from '../src/upstream.ts'
 import type { QoderPoolProbe } from '../src/account-pool.ts'
 import type { QoderWebProbeResult, QoderWebPoolTestRow, QoderWebPoolBatch, QoderWebAccountCredit } from '../src/status-paths.ts'
+import type { QoderActivityEntry } from '../src/activity-log.ts'
 import { qoderAccountId } from '../src/credentials.ts'
 
 /** One CN model info — free so pool can resolve a target. */
@@ -1376,6 +1377,25 @@ describe('buildWebUsage', () => {
     if (usage.status !== 'signed-in') throw new Error('expected signed-in')
     expect(usage.selectionExplicit).toBe(true)
   })
+
+  it('逐账号透传签到失败原文，不让「无活动」退化成「未签到」', async () => {
+    const d = deps({
+      pool: poolDeps({
+        checkinSnapshot: () => ({
+          'pat-settings': { claimed: false, message: '上游今日没有下发可领取的签到活动' },
+          'pat-env': { claimed: true, refreshAtMs: 1798596000000 },
+        }),
+      }),
+    })
+    const usage = await buildWebUsage(d, 'cn')
+    if (usage.status !== 'signed-in') throw new Error('expected signed-in')
+    const failed = usage.pool?.accounts.find(a => a.accountId === 'pat-settings')
+    const claimed = usage.pool?.accounts.find(a => a.accountId === 'pat-env')
+    expect(failed?.checkedInToday).toBe(false)
+    expect(failed?.checkinMessage).toBe('上游今日没有下发可领取的签到活动')
+    expect(claimed?.checkedInToday).toBe(true)
+    expect(claimed?.checkinMessage).toBeUndefined()
+  })
 })
 
 // ==========================================================================
@@ -1478,5 +1498,49 @@ describe('usage route refreshes credits per request', () => {
     // 关键：旧数字**还在**，只是被标成「这次没刷出来」。
     expect(usage.credits?.total).toBe(800)
     expect(usage.refreshError).toContain('transient upstream failure')
+  })
+})
+
+describe('活动记录路由（action=activity）', () => {
+  it('GET 读回、POST append 追加、POST clear 清空，形状不对的条目被丢弃', async () => {
+    const entries: QoderActivityEntry[] = []
+    const captured = await mountRoutes(deps({
+      pool: poolDeps({
+        activityLog: async () => entries,
+        appendActivity: async (_region, incoming) => { entries.unshift(...incoming) },
+        clearActivity: async () => { entries.length = 0 },
+      }),
+    }))
+    const handler = findHandler(captured, QODER_POOL_PATH)
+    const url = `${QODER_POOL_PATH}?region=cn&action=activity`
+
+    const r1 = response()
+    await handler(request('GET', undefined, url), r1.res)
+    expect(r1.status()).toBe(200)
+    expect(r1.body()).toEqual({ action: 'activity', entries: [] })
+
+    const r2 = response()
+    await handler(reqWithBody('POST', url, {
+      op: 'append',
+      entries: [
+        { atMs: 1000, kind: 'checkin', status: 'claimed', accountName: 'acct-demo', credit: 88 },
+        { atMs: 999, kind: 'mystery' },
+      ],
+    }), r2.res)
+    expect(r2.status()).toBe(200)
+    expect(entries).toEqual([{ atMs: 1000, kind: 'checkin', status: 'claimed', accountName: 'acct-demo', credit: 88 }])
+
+    const r3 = response()
+    await handler(request('GET', undefined, url), r3.res)
+    expect((r3.body() as { entries: QoderActivityEntry[] }).entries).toHaveLength(1)
+
+    const r4 = response()
+    await handler(reqWithBody('POST', url, { op: 'clear' }), r4.res)
+    expect(r4.status()).toBe(200)
+    expect(entries).toEqual([])
+
+    const r5 = response()
+    await handler(reqWithBody('POST', url, { op: 'nope' }), r5.res)
+    expect(r5.status()).toBe(400)
   })
 })

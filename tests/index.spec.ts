@@ -932,6 +932,14 @@ describe('签到之后：积分重读 + 下一窗刷新时刻进入行与快照'
       expect(row?.checkedInToday).toBe(true)
       expect(row?.checkinRefreshAtMs).toBe(1791856740 * 1000)
 
+      // 每一条签到结果都落进活动记录（手动批与后台自动签到同一条路），
+      // 以前只写内存进度槽，自动签到在界面上一条都看不到。
+      const { readActivityLog } = await import('../src/activity-log.ts')
+      const activity = await readActivityLog('cn')
+      expect(activity.some(entry =>
+        'kind' in entry && entry.kind === 'checkin' && entry.status === 'claimed',
+      )).toBe(true)
+
       // issue #31 建议 3 / #32 第三条：签到必须把**批次**与**窗口时刻**落盘。
       // 只放进程内的话，一次重启就把「30 天后作废」变成「不知道」，把
       // 「约 6 小时后解禁」变成「每 30 分钟试探一次」。

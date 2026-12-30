@@ -94,19 +94,20 @@ describe('AccountPool 信息架构：模式条与就近原则', () => {
     document.body.innerHTML = ''
   })
 
-  it('模式条紧跟标题、排在成员表之前——它决定下面每一列怎么读', async () => {
+  it('自动运行块排在成员表与批量按钮之后，表格先出现（用户实拍排版调整）', async () => {
     const { container, unmount } = await mountPool()
     try {
       const head = container.querySelector('.dsm-qoder-pool-head')
       const modebar = container.querySelector('.dsm-qoder-pool-modebar')
       const members = container.querySelector('.dsm-qoder-pool-members')
+      const autorun = container.querySelector('.dsm-qoder-pool-autorun')
       expect(head).not.toBeNull()
       expect(modebar).not.toBeNull()
       expect(members).not.toBeNull()
-      // 紧跟标题，中间不夹别的块。
-      expect(head!.nextElementSibling).toBe(modebar)
-      // 在成员表之前：「未入池」这一列只在池负责挑号时才有意义。
-      expect(modebar!.compareDocumentPosition(members!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(autorun).not.toBeNull()
+      expect(autorun!.querySelector('h3.dsm-qoder-pool-title')?.textContent).toBe('row.poolAutoRunTitle')
+      expect(members!.compareDocumentPosition(autorun!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(members!.querySelector('.dsm-qoder-pool-actions')!.compareDocumentPosition(autorun!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       // 「启用账号池」是模式条里的第一个复选框：学会了「设置住在带框块里」的
       // 用户，不该为最重要的那个开关再学第二种形状。
       const firstBox = modebar!.querySelector('input[type="checkbox"]') as HTMLInputElement

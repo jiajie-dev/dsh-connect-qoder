@@ -107,6 +107,7 @@ import {
   type CheckinWindow,
 } from './auto-checkin.ts'
 import { readAutoCheckinState, writeAutoCheckinState } from './auto-checkin-store.ts'
+import { appendActivityEntries, clearActivityLog, readActivityLog } from './activity-log.ts'
 import { resolveCredentialRecovery, createAccountUsabilityProbe, type QoderProbeStore } from './credential-recovery.ts'
 import { writeHostHeartbeat, clearHostHeartbeat } from './host-heartbeat.ts'
 import {
@@ -1045,7 +1046,7 @@ export function apply(ctx: Context, config: Config): void {
    *
    * 同样只在进程内：它描述的是「今天」，重启后由下一次签到重新写入。
    */
-  const checkinSnapshots: Record<QoderRegion, Record<string, { claimed: boolean, refreshAtMs?: number }>> = { cn: {}, global: {} }
+  const checkinSnapshots: Record<QoderRegion, Record<string, { claimed: boolean, refreshAtMs?: number, message?: string }>> = { cn: {}, global: {} }
 
   /**
    * 每区域、每账号的**签到积分批次**（issue #31 建议 3）。
@@ -1417,6 +1418,7 @@ function displayModels(region: QoderRegion): readonly QoderModelInfo[] {
         expiringSoon: view.expiringSoon,
         ...(view.nearestExpiryMs === undefined ? {} : { nearestExpiryMs: view.nearestExpiryMs }),
         ...(view.planExpiresAtMs === undefined ? {} : { planExpiresAtMs: view.planExpiresAtMs }),
+        ...withDedicated(dedicatedPackagesOf(usage)),
       }] as const
     }))
     const map = new Map(entries.filter((entry): entry is NonNullable<typeof entry> => entry !== undefined))
@@ -1555,7 +1557,7 @@ function displayModels(region: QoderRegion): readonly QoderModelInfo[] {
    * 失败**不**写 `refreshAtMs`：这一次没拿到上游的开窗时间，宁可不说，也不把
    * 上一次成功留下的时间当成这次的答案。
    */
-  function applyCheckinRow(region: QoderRegion, row: QoderWebPoolCheckinRow): Promise<void> {
+  async function applyCheckinRow(region: QoderRegion, row: QoderWebPoolCheckinRow): Promise<void> {
     const next = { ...(checkinState[region] ?? {}) }
     const nextSnapshot = { ...(checkinSnapshots[region] ?? {}) }
     if (row.status === 'claimed' || row.status === 'already') {
@@ -1566,10 +1568,27 @@ function displayModels(region: QoderRegion): readonly QoderModelInfo[] {
       }
     } else if (row.status === 'failed') {
       next[row.accountId] = false
-      nextSnapshot[row.accountId] = { claimed: false }
+      // 逐账号原因（含「上游今日没有下发可领取的签到活动」）必须留住：
+      // 否则客户端只能拿区域级 lastError 猜整页，把「无活动」说成「未签到」。
+      nextSnapshot[row.accountId] = {
+        claimed: false,
+        ...(row.message === undefined ? {} : { message: row.message }),
+      }
     }
     checkinState[region] = next
     checkinSnapshots[region] = nextSnapshot
+
+    // 每一条签到结果（手动批与后台自动批同一条路）都落进活动记录：
+    // 后台自动签到此前只写 poolBatches 的在飞进度槽，客户端从不采集，
+    // 用户打开自动签到却永远看不到签到记录。
+    await appendActivityEntries(region, [{
+      atMs: Date.now(),
+      kind: 'checkin',
+      status: row.status,
+      accountName: row.accountName,
+      ...(row.credit === undefined ? {} : { credit: row.credit }),
+      ...(row.message === undefined ? {} : { message: row.message }),
+    }])
 
     // ---- 落盘的两件事（issue #31 建议 3 / #32 第三条）----
     //
@@ -2292,6 +2311,9 @@ function displayModels(region: QoderRegion): readonly QoderModelInfo[] {
       checkin: region => poolFor(region).checkin!(region),
       checkinState: region => checkinState[region],
       checkinSnapshot: region => checkinSnapshots[region],
+      activityLog: region => readActivityLog(region),
+      appendActivity: (region, entries) => appendActivityEntries(region, entries),
+      clearActivity: region => clearActivityLog(region),
       /**
        * 后台签到这一窗的进度（issue #36）。
        *
