@@ -396,7 +396,7 @@ export function ComposerCredits(props: ComposerCreditsProps) {
    * 里池视图的每行余额（composer 拉的是 full 文档，恒带）；**只有当计费账号就是
    * 文档自己的账号时**才退回文档级总额 —— 否则胶囊会显示一个根本没在计费的号的
    * 余额：池接管的瞬间，文档级总额仍是被排除的选中号的读数（用户截图：面板高亮
-   * 「丁晓潇 100」，胶囊却读着已禁用的 ddd 的 773）。拿不到计费号的余额就显示
+   * 「acct-demo 100」，胶囊却读着已禁用的 ddd 的 773）。拿不到计费号的余额就显示
    * 「—」：说不知道，比说一个错的号强。
    */
   const billingCredits =

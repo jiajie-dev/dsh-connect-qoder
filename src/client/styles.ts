@@ -122,8 +122,6 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-credit-position{flex:none;max-width:none;margin-top:0;padding:3px 8px;font-size:12px;line-height:16px;border:1px solid var(--dsw-alias-border-l2,#3a3d45);border-radius:7px;background:var(--dsw-alias-bg-layer-3,#2a2c33);color:var(--dsw-alias-label-primary,#e6e6e6);cursor:pointer}
 .dsm-qoder-credit-position:disabled{cursor:default}
 .dsm-qoder-usage-account-actions{display:flex;gap:8px;margin:10px 0 0}
-.dsm-qoder-account-confirm{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 8px;border:1px solid var(--dsw-alias-border-l2,#36373b);border-radius:8px;background:var(--dsw-alias-bg-layer-3,#2a2c33)}
-.dsm-qoder-account-confirm-text{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,#c6c9d0)}
 .dsm-qoder-tab-off-notice{color:var(--dsw-alias-label-tertiary,#999);font-size:12px;line-height:18px;margin:0 0 4px;padding:8px 10px;background:var(--dsw-alias-bg-layer-3,#2a2c33);border:1px solid var(--dsw-alias-border-l2,#36373b);border-radius:8px}
 /*
  * 分栏 tab 条（账号 / 模型 / 诊断）。
@@ -188,7 +186,6 @@ export const QODER_CARD_CSS = `
  * 显式 margin:0 之后，上下间距才真正由这里与容器的 padding 控制。
  */
 .dsm-qoder-usage-hint{margin:0;padding:6px 0 6px 19px;color:var(--dsw-alias-label-tertiary,#9aa0a8);font-size:12px;line-height:18px}
-.dsm-qoder-account-error{color:var(--dsw-alias-state-error-primary,#ef4444);font-size:12px;line-height:18px;white-space:pre-line}
 .dsm-qoder-usage-select-wrap{position:relative}
 .dsm-qoder-usage-select{appearance:none;width:100%;font:inherit;padding:10px 34px 10px 12px;border:1px solid var(--dsw-alias-border-l2,#3a3d45);border-radius:10px;color:var(--dsw-alias-label-primary,#e6e6e6);background:var(--dsw-alias-bg-layer-3,#2a2c33);cursor:pointer;transition:border-color .15s,box-shadow .15s}
 .dsm-qoder-usage-select:focus-visible{outline:none;border-color:var(--dsw-alias-brand-primary,#5686fe);box-shadow:0 0 0 3px rgba(86,134,254,.22)}
@@ -198,7 +195,6 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-usage-error{margin:0;font-size:14px;line-height:22px;color:var(--dsw-alias-state-error-primary,#ef4444)}
 .dsm-qoder-usage-dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
 .dsm-qoder-models{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--dsw-alias-border-l2,#36373b);padding-top:14px}
-.dsm-qoder-models-fold{display:flex;flex-direction:column;gap:10px}
 .dsm-qoder-models-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .dsm-qoder-models-title-row{display:flex;align-items:center;gap:6px;min-width:0}
 .dsm-qoder-models-title{margin:0;color:var(--dsw-alias-label-primary,#e6e6e6);font-size:14px;font-weight:600;line-height:20px}
@@ -281,7 +277,6 @@ export const QODER_CARD_CSS = `
  * 决定，自己抬到 middle 会跟名字错位。
  */
 .dsm-qoder-model-label-host-badge{display:inline-flex;align-items:center;border-radius:999px;corner-shape:round;padding:1px 8px;font-size:11px;line-height:17px;font-weight:500;white-space:nowrap;vertical-align:baseline;flex:none}
-.dsm-qoder-model-desc{margin:0;color:var(--dsw-alias-label-tertiary,#9aa0a8);font-size:12px;line-height:18px}
 .dsm-qoder-model-meta-tag{padding:1px 7px;border-radius:999px;font-size:11px;line-height:15px;background:rgba(174,179,187,.11);color:var(--dsw-alias-label-secondary,#c6c9d0)}
 /* 上游当前负载图标（照 WorkBuddy 的 busy 小人）：模型名之后、同行。 */
 .dsm-qoder-load{flex:none;display:inline-flex;align-items:center;block-size:12px;color:var(--dsm-qoder-load-color,currentColor);vertical-align:-2px}
@@ -357,9 +352,6 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-models-head-actions{display:flex;align-items:center;gap:8px;flex:none}
 .dsm-qoder-model-probe{flex:none;padding:3px 10px;font-size:11px;line-height:16px}
 .dsm-qoder-model-probe-result{margin:0;font-size:12px;line-height:18px;word-break:break-word}
-.dsm-qoder-model-probe-result-ok{color:var(--dsw-alias-state-success-primary,#22a06b)}
-.dsm-qoder-model-probe-result-warn{color:var(--dsw-alias-state-warn-primary,#f59e0b)}
-.dsm-qoder-model-probe-result-bad{color:var(--dsw-alias-state-error-primary,#ef4444)}
 .dsm-qoder-model-capability-note{margin:0;color:var(--dsw-alias-label-tertiary,#999);font-size:12px;line-height:18px}
 .dsm-qoder-model-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--dsw-alias-border-l2,#36373b);padding-top:12px}
 .dsm-qoder-model-save-error{flex:1;min-width:0;color:var(--dsw-alias-state-error-primary,#ef4444);font-size:12px;line-height:16px;text-align:right}
@@ -381,13 +373,11 @@ export const QODER_CARD_CSS = `
    下拉此前住在下面设置区自己的一行里，于是同一个账号名在标题行、那一行、
    成员表里各出现一次（workbuddy 94c339f 同规）。 */
 .dsm-qoder-pool-head-pick{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px}
-.dsm-qoder-pool-head-pick-label{color:var(--dsw-alias-label-secondary,#c6c9d0);white-space:nowrap}
 /* 积分开关已搬进设置区顶部那两行（形状照 dsh-connect-trae），标题行不再有
    额外的壳——它当初存在只因「开关要和标题挤一行」。 */
 .dsm-qoder-pool-current-badge{margin-left:auto;padding:2px 10px;border-radius:999px;background:rgba(86,134,254,.16);color:var(--dsw-alias-brand-primary,#5686fe);font-size:12px;font-weight:600;line-height:18px;white-space:nowrap}
 /* 池里没有可用账号时的芯片：灰掉，因为它在说「没有人在服务」而不是「是这个号」 */
 .dsm-qoder-pool-current-badge-off{background:rgba(120,120,128,.14);color:var(--dsw-alias-text-secondary,#6b6b70)}
-.dsm-qoder-pool-account-select{min-width:200px}
 .dsm-qoder-pool-title{margin:0;font-size:15px;font-weight:600;color:var(--dsw-alias-label-primary,#e6e6e6)}
 /* 模式条：整页的总开关，紧跟标题。沿用 .dsm-qoder-pool-settings 的带边框
    堆叠样式（组件测试把「启用账号池」定位为它里面的第一个复选框），另加一层
@@ -543,11 +533,6 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-pool-credits b{color:var(--dsw-alias-label-primary,#e6e6e6);font-weight:600}
 .dsm-qoder-pool-probe-main{color:var(--dsw-alias-label-secondary,#c6c9d0)}
 .dsm-qoder-pool-probe-prov{display:flex;align-items:center;gap:5px;font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary,#999);min-width:0;flex-wrap:wrap}
-.dsm-qoder-pool-prov-tag{padding:1px 6px;border-radius:999px;background:var(--dsw-alias-bg-layer-3,#2a2c33);color:var(--dsw-alias-label-tertiary,#999);font-size:10px;font-weight:600;line-height:15px;white-space:nowrap}
-.dsm-qoder-pool-prov-live{background:rgba(245,158,11,.16);color:var(--dsw-alias-state-warn-primary,#f59e0b)}
-.dsm-qoder-pool-prov-unknown{background:var(--dsw-alias-bg-layer-3,#2a2c33);border:1px solid var(--dsw-alias-border-l1,#2c2d31);color:var(--dsw-alias-label-secondary,#c6c9d0)}
-.dsm-qoder-pool-prov-sep{color:var(--dsw-alias-label-dimmed,#9aa0a6);opacity:.7}
-.dsm-qoder-pool-prov-age{color:var(--dsw-alias-label-tertiary,#999);white-space:nowrap}
 /* 成员区是一张**卡片**：卡头（标题 + 已选/全选/全不选）、批量条、表格全在同一个
    边框里（学 dsh-connect-trae 的 .dsm-trae-pool-card）。
    此前是「标题浮在外面 + 表格自己描一圈边」：标题与表格之间隔着一条 gap，读起来
@@ -667,10 +652,7 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-pool-log-row:first-child{border-top:0}
 .dsm-qoder-pool-log-time{flex:none;color:var(--dsw-alias-label-tertiary,#999);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .dsm-qoder-pool-log-text{min-width:0;overflow-wrap:anywhere}
-.dsm-qoder-pool-log-ok{color:var(--dsw-alias-state-success-primary,#22a06b)}
-.dsm-qoder-pool-log-warn{color:var(--dsw-alias-state-warn-primary,#f59e0b)}
 .dsm-qoder-pool-log-error{color:var(--dsw-alias-state-error-primary,#ef4444)}
-.dsm-qoder-pool-log-info{color:var(--dsw-alias-label-secondary,#c6c9d0)}
 .dsm-qoder-pool-log-empty{padding:14px;font-size:12px;color:var(--dsw-alias-label-tertiary,#999)}
 /* 操作列只有 .8fr（约 88px 内容宽），两颗按钮必须**不换行**：中文可以在任意
    两字之间断行，于是「测试」「删除」会被压成竖排的两个字（桌面宽度下实测）。
@@ -908,8 +890,6 @@ export const QODER_CARD_CSS = `
 /* 页脚贴底：状态在左、出口在右，同一排卡片因此共用一条基线。 */
 .dsm-qoder-campaign-row-foot{margin-top:auto;padding-top:2px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 .dsm-qoder-campaign-row-status{padding:1px 6px;border-radius:6px;font-size:11px;font-weight:600;line-height:16px;white-space:nowrap;flex:none}
-.dsm-qoder-campaign-row-status-claimable{background:rgba(34,160,107,.18);color:var(--dsw-alias-state-success-primary,#22a06b)}
-.dsm-qoder-campaign-row-status-claimed{background:var(--dsw-alias-bg-layer-2,#25262b);color:var(--dsw-alias-label-tertiary,#9aa0a8);border:1px solid var(--dsw-alias-border-l2,#36373b)}
 .dsm-qoder-campaign-row-link{font-size:12px;line-height:18px;color:var(--dsw-alias-brand-primary,#5686fe);text-decoration:none;white-space:nowrap;flex:none;margin-left:auto}
 .dsm-qoder-campaign-row-link:hover{text-decoration:underline}
 /* ── Quiet Console：中性玻璃与冷蓝强调（后置覆盖，保留既有规则的结构契约） ──
@@ -1264,11 +1244,7 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-embedded .dsm-qoder-addpat-name,
 .dsm-qoder-embedded .dsm-qoder-credit-position{background:var(--dq-surface-2)}
 .dsm-qoder-embedded .dsm-qoder-pool-save-bar,
-.dsm-qoder-embedded .dsm-qoder-account-confirm,
-.dsm-qoder-embedded .dsm-qoder-tab-off-notice,
-.dsm-qoder-embedded .dsm-qoder-campaign-row-status-claimed,
-.dsm-qoder-embedded .dsm-qoder-pool-prov-tag,
-.dsm-qoder-embedded .dsm-qoder-pool-prov-unknown{background:var(--dq-surface-1)}
+.dsm-qoder-embedded .dsm-qoder-tab-off-notice{background:var(--dq-surface-1)}
 
 /* ── DSH 0.4 内嵌详情页窄列 ──
    列宽由 AccountPool.tsx 按成员卡实测宽度切换（<=720px 走窄列），这里只管
@@ -1412,8 +1388,6 @@ export const QODER_CARD_CSS = `
 .dsm-qoder-pool-probe-main{display:inline-flex;align-items:center;gap:6px}
 .dsm-qoder-pool-status-dot{width:6px;height:6px;border-radius:50%;flex:none;background:#6b6b70}
 .dsm-qoder-pool-probe-ok .dsm-qoder-pool-status-dot{background:#22c55e}
-.dsm-qoder-pool-probe-warn .dsm-qoder-pool-status-dot{background:#f59e0b}
-.dsm-qoder-pool-probe-bad .dsm-qoder-pool-status-dot{background:#ef4444}
 .dsm-qoder-embedded .dsm-qoder-pool-table{border-top:0;box-shadow:none}
 .dsm-qoder-embedded .dsm-qoder-pool-row td{border-top:0}
 .dsm-qoder-embedded .dsm-qoder-pool > .dsm-qoder-pool-note,

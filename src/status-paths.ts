@@ -444,17 +444,6 @@ export interface QoderTransferPreview {
 }
 
 /**
- * The import answer. `imported` counts records merged into the vault (new OR
- * overwritten — both change the stored entry); `skipped` counts what was left
- * out: missing token, a bad index, or a record whose domain does not belong
- * to the addressed region.
- */
-export interface QoderTransferImportAnswer {
-  imported: number
-  skipped: number
-}
-
-/**
  * The shared file format's record shape, subset the importer consumes.
  *
  * Contract kept from the sibling plugin so the same tooling reads both: a
@@ -471,11 +460,6 @@ export interface QoderTransferRecord {
   domain?: string
   /** Token expiry in epoch MILLISECONDS, when known (PATs usually have none). */
   expiresAt?: number
-}
-
-/** The export answer: the records themselves, tokens included. */
-export interface QoderTransferExportAnswer {
-  accounts: QoderTransferRecord[]
 }
 
 // ---------------------------------------------------------------------------
@@ -892,11 +876,6 @@ export interface QoderWebProbeResult {
   }
 }
 
-/** The probe endpoint's answer document. */
-export interface QoderWebProbeAnswer {
-  results: readonly QoderWebProbeResult[]
-}
-
 // ---------------------------------------------------------------------------
 // 账号池
 // ---------------------------------------------------------------------------
@@ -1240,25 +1219,11 @@ export interface QoderWebPoolCheckinRow {
   message?: string
 }
 
-/** The pool endpoint's answer for `action=checkin`. */
-export interface QoderWebPoolCheckinAnswer {
-  action: 'checkin'
-  rows: readonly QoderWebPoolCheckinRow[]
-}
-
 /** One account's test row, as the card renders it. */
 export interface QoderWebPoolTestRow {
   accountId: string
   accountName: string
   result: QoderWebProbeResult
-}
-
-/** The pool endpoint's answer for `action=test`. */
-export interface QoderWebPoolTestAnswer {
-  action: 'test'
-  /** The model actually tested; absent when none could be resolved. */
-  modelId?: string
-  rows: readonly QoderWebPoolTestRow[]
 }
 
 /**
@@ -1273,12 +1238,6 @@ export interface QoderWebPoolBatch {
   action: 'checkin' | 'test'
   /** 已处理完的行，按完成顺序；每行带完成时刻。 */
   done: readonly { atMs: number, row: QoderWebPoolTestRow | QoderWebPoolCheckinRow }[]
-}
-
-/** The pool endpoint's answer for `action=progress`. */
-export interface QoderWebPoolProgressAnswer {
-  action: 'progress'
-  batch?: QoderWebPoolBatch
 }
 
 // ---------------------------------------------------------------------------
@@ -1520,7 +1479,7 @@ function regionsMapOf(value: unknown): Record<string, unknown> {
 }
 
 /** One region's stored slot as a plain object; any other shape reads as empty. */
-function regionSlotOf(value: unknown, region: QoderWebRegion): Record<string, unknown> {
+export function regionSlotOf(value: unknown, region: QoderWebRegion): Record<string, unknown> {
   const slot = regionsMapOf(value)[region]
   return typeof slot === 'object' && slot !== null && !Array.isArray(slot)
     ? slot as Record<string, unknown>
@@ -1583,19 +1542,6 @@ export function nextRegionPool(
     ...regionSlotOf(value, region),
     pool,
   })
-}
-
-/**
- * Build the next `regions` settings value for a provider on/off toggle. ONLY
- * the target region's `enabled` flag changes: every other field of that slot
- * and every other region's slot are carried over verbatim.
- */
-export function nextRegionEnabled(
-  value: unknown,
-  region: QoderWebRegion,
-  enabled: boolean,
-): Record<string, unknown> {
-  return nextRegionSlots(regionsMapOf(value), region, { ...regionSlotOf(value, region), enabled })
 }
 
 /**
@@ -1764,7 +1710,8 @@ export function sidebarPanelEnabledOf(value: unknown): boolean {
 
 /**
  * Build the next `regions` settings value for the composer-credit on/off
- * toggle. Same merge rule as {@link nextRegionEnabled}.
+ * toggle. Same merge rule as {@link nextRegionSlots}: only the target region's
+ * `showCreditsInMainUi` changes; every other field is carried over verbatim.
  */
 export function nextRegionCreditsShown(
   value: unknown,

@@ -19,7 +19,8 @@
  * 全 asar 仅一处定义（已核对；`isQuotaExceededError` 有两份，取第一份即 pi-ai
  * 路由用的那一份）。宿主落在最后一个分支上的 code 是 `PI_AI_ERROR`。
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 interface HostFixture {
@@ -59,7 +60,9 @@ export const hostFixture: HostFixture = JSON.parse(readFileSync(fixturePath, 'ut
 export function verifyFixtureAgainstInstalledHost(): { ok: boolean, reason?: string } | undefined {
   let data: Buffer
   try {
-    data = readFileSync(hostAsarPath)
+    const found = hostAsarPaths.find(path => path !== '' && existsSync(path))
+    if (found === undefined) return undefined // 宿主不在这台机器上：由调用方显式 skip。
+    data = readFileSync(found)
   } catch {
     return undefined // 宿主不在这台机器上：无从核实，跳过而不是失败。
   }
@@ -127,9 +130,19 @@ export function hostRendersOwnCopy(code: HostCode): boolean {
 }
 
 /**
- * 这台机器上宿主 asar 的所在（用于「golden 是否与装机宿主一致」的自检）。
+ * 宿主 asar 的候选路径（用于「golden 是否与装机宿主一致」的自检）。
  *
- * 只读一次、且**允许缺失**：CI 或非 macOS 上没有这个路径，自检退化为跳过，
- * 绝不能让测试因为「宿主没装」而红。
+ * 可用 `DSH_HOST_ASAR_PATH` 覆盖；按顺序探测 macOS / Windows / Linux 常见安装点。
+ * 全部缺失时 `verifyFixtureAgainstInstalledHost()` 返回 `undefined`，调用方必须用
+ * `it.skipIf` 显式跳过，不能用 `if (check !== undefined)` 静默通过。
  */
-export const hostAsarPath = '/Applications/DeepSeek Harness.app/Contents/Resources/app.asar'
+export const hostAsarPaths: readonly string[] = [
+  ...process.env.DSH_HOST_ASAR_PATH === undefined ? [] : [process.env.DSH_HOST_ASAR_PATH],
+  '/Applications/DeepSeek Harness.app/Contents/Resources/app.asar',
+  join(process.env.LOCALAPPDATA ?? '', 'Programs', 'deepseek', 'resources', 'app.asar'),
+  join(process.env.ProgramFiles ?? 'C:\\Program Files', 'deepseek', 'resources', 'app.asar'),
+  join(process.env.HOME ?? '', '.local', 'share', 'deepseek', 'resources', 'app.asar'),
+]
+
+/** 旧导出名，指向默认 macOS 路径；真机自检请用 `hostAsarPaths`。 */
+export const hostAsarPath = hostAsarPaths[1]!

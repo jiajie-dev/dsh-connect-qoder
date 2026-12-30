@@ -3,7 +3,7 @@
  * 现场验证：用一个 PAT 走一遍 cosy 网关的关键链路——**只读**。
  *
  * 参考：dingminhua/dsh-connect-workbuddy（MIT，Copyright (c) 2026 LaoDing）
- *   —— 该项目 `scripts/probe-*.mjs` 的「不依赖宿主、直接对上游验证」思路。
+ *   —— 该项目 `scripts/probes/probe-*.mjs` 的「不依赖宿主、直接对上游验证」思路。
  *   本脚本按 Qoder 的 cosy 协议重写，复用插件自身的实现（不重复造协议）。
  *
  * 用途：网关/协议/额度接口改动后，不必启动 DSH 就能确认四件事：
@@ -13,14 +13,14 @@
  *   4. （可选）对一个模型发一次极小的真实聊天请求
  *
  * 用法：
- *   QODERCN_PERSONAL_ACCESS_TOKEN=pt-... node scripts/probe-cosy.mjs cn
- *   QODER_PERSONAL_ACCESS_TOKEN=pt-...     node scripts/probe-cosy.mjs global [--chat <modelKey>]
+ *   QODERCN_PERSONAL_ACCESS_TOKEN=pt-... node scripts/probes/probe-cosy.mjs cn
+ *   QODER_PERSONAL_ACCESS_TOKEN=pt-...     node scripts/probes/probe-cosy.mjs global [--chat <modelKey>]
  *
  * 凭据只从环境变量读取，绝不落盘；--chat 会**真实消耗**少量额度，默认不跑。
  */
 
-import { QoderUpstreamClient } from '../src/upstream.ts'
-import { probeUserMessage } from '../src/probe.ts'
+import { QoderUpstreamClient } from '../../src/upstream.ts'
+import { probeUserMessage } from '../../src/probe.ts'
 
 const region = process.argv[2] === 'global' ? 'global' : 'cn'
 const chatIndex = process.argv.indexOf('--chat')

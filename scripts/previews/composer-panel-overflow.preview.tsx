@@ -16,7 +16,7 @@
  *   - 超长账号名（账号名那侧只有 ellipsis，它不该反过来把表撑开）
  *
  * 用法：
- *   npx vitest run --config scripts/vitest.preview.config.ts -t 溢出
+ *   npx vitest run --config scripts/previews/vitest.preview.config.ts -t 溢出
  */
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync } from 'node:fs'
@@ -26,9 +26,9 @@ import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react'
 import * as React from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { ComposerCredits } from '../src/client/ComposerCredits.tsx'
-import { QODER_COMPOSER_CSS } from '../src/client/styles.ts'
-import { qoderLocales, render } from '../src/client/locales.ts'
+import { ComposerCredits } from '../../src/client/ComposerCredits.tsx'
+import { QODER_COMPOSER_CSS } from '../../src/client/styles.ts'
+import { qoderLocales, render } from '../../src/client/locales.ts'
 
 declare global {
   // eslint-disable-next-line no-var

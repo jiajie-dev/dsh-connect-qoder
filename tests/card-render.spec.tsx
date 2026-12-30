@@ -2,7 +2,7 @@
 /**
  * 真实渲染 QoderCard 的结构性回归测试。
  *
- * 这两个用例盯的是 0.2.0 实际漏出去过的两类缺陷——它们都通过了 363 个
+ * 这两个用例盯的是 0.2.0 实际漏出去过的两类缺陷——它们都通过了当时的
  * host 侧测试，因为那些测试从不执行组件：
  *
  * 1. **tab 栏结构**：曾把 `dsm-qoder-tab-dot`（7px 圆点样式）拼到 tab 容器上，
@@ -23,23 +23,11 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QoderCard, applyThinkingMode, type QoderDraft } from '../src/client/QoderCard.tsx'
+import { enableActEnvironment, keyPreservingT } from './helpers.tsx'
 
-
-declare global {
-  // eslint-disable-next-line no-var
-  var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
-}
-globalThis.IS_REACT_ACT_ENVIRONMENT = true
-
-/**
- * A key-preserving translator: rendering real locale strings would couple
- * assertions to wording; returning the bare key makes a wrong-key regression
- * show up as the literal key text in the DOM.
- */
-const t: any = (key: string, params?: Record<string, unknown>): string => {
-  if (params === undefined || params === null) return key
-  return [key, ...Object.entries(params).map(([k, v]) => `${k}=${String(v)}`)].join('|')
-}
+enableActEnvironment()
+/** 错键以字面量出现在 DOM 里（见 `tests/helpers.tsx`）。 */
+const t = keyPreservingT
 
 /** One model the way the host's usage route ships it. */
 function modelOf(overrides: Record<string, unknown>): Record<string, unknown> {

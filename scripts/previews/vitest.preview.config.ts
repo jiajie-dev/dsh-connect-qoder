@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vitest/config'
+import { buildDefine } from '../../build-define.mjs'
 
 /**
- * 只给 `scripts/*.preview.tsx` 用的配置：**不进 `pnpm test`**。
+ * 只给 `scripts/previews/*.preview.tsx` 用的配置：**不进 `pnpm test`**。
  *
  * 它存在的原因：视觉复核要跑真实的 `QoderCard.tsx`，而那个文件是 TSX，纯 node
  * 跑不了（`ERR_UNKNOWN_FILE_EXTENSION`）。vitest 手里已经有转换器与 jsdom，
@@ -16,20 +16,13 @@ import { defineConfig } from 'vitest/config'
  *
  * 用法：
  *   pnpm run preview:client
- *   npx vitest run --config scripts/vitest.preview.config.ts -t 滚动
+ *   npx vitest run --config scripts/previews/vitest.preview.config.ts -t 滚动
  */
-const PACKAGE = JSON.parse(
-  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
-) as { name: string, version: string }
-
 export default defineConfig({
-  // 与 `vitest.config.ts` 同一组构建期常量：`version.ts` 与槽位键都读它们。
-  define: {
-    __DSH_QODER_VERSION__: JSON.stringify(PACKAGE.version),
-    __DSH_QODER_PACKAGE_NAME__: JSON.stringify(PACKAGE.name),
-  },
+  // 与 `vitest.config.ts` 同一组构建期常量（唯一来源 `build-define.mjs`）。
+  define: buildDefine,
   test: {
-    include: ['scripts/**/*.preview.tsx'],
+    include: ['scripts/previews/**/*.preview.tsx'],
     environment: 'jsdom',
     testTimeout: 60_000,
     // 截图脚本自己去碰 Chrome，不需要每个用例的 home 隔离。

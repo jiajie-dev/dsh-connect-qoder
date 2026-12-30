@@ -2,12 +2,11 @@
  * 同样的问题，换到 **pi-ai 1.x** 上问一遍 —— 这是宿主 0.2.1-rc.1 实际装着的那一代。
  *
  * 为什么单独一个文件、单独一份 dependency：
- *   本仓库的依赖树被 `pnpm-workspace.yaml` 的 overrides 钉在 pi-ai **0.85.1**
- *   （那是 0.1.7 宿主线要的）。而 0.2.1-rc.1 宿主装的是 pi-ai **1.x**，两代对
- *   上下文的读法不同。要证明「modern 分支在 1.x 上是对的」，就必须真的有一个
- *   1.x 的 api 可跑 —— 所以 `tests/fixtures/pi-ai-modern/` 是一份独立的 1.x
- *   安装（1.3.0，与 0.2.2-rc.1 宿主同代），只在构建请求体时被用到，不参与
- *   本仓库的解析树。
+ *   主树 (`pnpm-workspace.yaml` overrides) 与这份 fixture 都钉在 pi-ai **1.3.0**，
+ *   但 0.85.1（0.1.7 宿主线）与 1.x 两代对上下文的读法不同。独立安装一份
+ *   1.3.0 放在 `tests/fixtures/pi-ai-modern/`，是为了让「真实 1.x api 收到的
+ *   HTTP body」与本仓库的依赖解析树解耦，CI 通过 `fixture:pi-ai-modern`
+ *   显式安装它；未安装时用例显式 skip，不静默算通过。
  *
  * 这一套钉的是 0.2.1-rc.1 回归的**结局**：
  *   - 归一化发生在 pi-ai 的 Models 层（`createModels().stream*` →

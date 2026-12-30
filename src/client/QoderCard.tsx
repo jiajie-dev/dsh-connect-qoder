@@ -44,12 +44,10 @@ import {
   QODER_LOAD_REFRESH_SECONDS_OPTIONS,
   sidebarPanelEnabledOf,
   QODER_USAGE_PATH,
-  toPersistedCatalogEntry,
   withQoderRegion,
   withQoderRegionFastDetail,
 } from '../status-paths.ts'
 import type {
-  QoderPersistedModel,
   QoderCreditPosition,
   QoderPollMinutes,
   QoderLoadRefreshSeconds,
@@ -84,30 +82,37 @@ import type { QoderRegion } from '../upstream.ts'
 import { QODER_PLUGIN_ICON } from './icon.ts'
 import { QODER_CARD_CSS } from './styles.ts'
 import { installPluginStyle } from './style-injector.ts'
-import { imageDefaultFor, modalityKeyOf, nativeModalityOf } from '../native-modality.ts'
+import { imageDefaultFor } from '../native-modality.ts'
 import { promoDisplayAt, displayMultiplierOf } from '../promo.ts'
 import { promoBadgeLabel, promoBadgeTooltip, hostLanguage, rateHint } from './promo-badge.ts'
 import { LoadIcon } from './load-icon.tsx'
 import { configureLoadRefresh, fetchLoadSnapshot, subscribeLoadTick } from './load-snapshot.ts'
 import type { QoderSettingsKey, Translate } from './locales.ts'
+import {
+  PANEL_TAB_LABELS,
+  applyThinkingMode,
+  buildModelsPayload,
+  campaignsShownOf,
+  canWrite,
+  cloneDraft,
+  creditsPositionOf,
+  creditsShownOf,
+  dotStyle,
+  formatCapacity,
+  formatNumber,
+  imageCheckboxHint,
+  isContention,
+  lastQuotaExhaustionOf,
+  regionEnabledOfUsage,
+  regionOnOf,
+  slotWith,
+  type QoderDraft,
+  type QoderPanel,
+} from './QoderCard.helpers.ts'
+export { QoderDraft, applyThinkingMode, buildModelsPayload }
 
 /** Localized copy injected by the browser-plugin registration. */
 /** 卡片正文的分栏。 */
-type QoderPanel = 'accounts' | 'models' | 'diag' | 'capabilities'
-
-/**
- * 每个分栏的标签文案键。
- *
- * 查表而不是嵌套三元：三元在加第四项时必然退化成「其它情况都是诊断」——那一版的
- * 第四栏会顶着「诊断」两个字。表的类型是 `Record<QoderPanel, ...>`，所以以后再加
- * 一栏、忘了配文案，编译就会红。
- */
-const PANEL_TAB_LABELS: Record<QoderPanel, QoderSettingsKey> = {
-  accounts: 'row.panelAccounts',
-  models: 'row.panelModels',
-  diag: 'row.panelDiag',
-  capabilities: 'row.panelCapabilities',
-}
 
 export interface QoderCardInjected {
   t: Translate
@@ -145,60 +150,6 @@ export type QoderCardProps =
  */
 installPluginStyle('dsh-connect-qoder/client.css', QODER_CARD_CSS)
 
-/** One region's unsaved model edits; switching tabs never drops these. */
-export interface QoderDraft {
-  enabledModelKeys: Set<string>
-  offModelKeys: Set<string>
-  supportsImages: Set<string>
-  contextBudgets: Record<string, number>
-  /**
-   * 逐模型保存的思考强度（模型 key → 档位名）。这是一项**设置**：选好之后
-   * 每个请求都会带上它，与 Qoder 客户端的 `reasoning-effort-changed` 同形态。
-   * 缺席表示用模型自己声明的默认档。
-   */
-  thinkingEfforts: Record<string, string>
-}
-
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value)
-}
-
-/**
- * 区域圆点先服从「是否启用」再谈凭据状态：未启用的区域即使 Host 仍读到
- * signed-in 凭据，也不能画绿点（用户实拍：国际版关着、圆点却和国内版一样绿，
- * 与「未启用，模型不再提供」自相矛盾）。停用时与 signed-out 同档灰。
- */
-function dotStyle(status: QoderWebUsage['status'], enabled: boolean): Record<string, string> {
-  const color = !enabled
-    // 未启用是中性浅灰（主文字色），不再用 dimmed 灰：选中 pill 是抬升后的
-    // 冷灰底，dimmed 圆点在其中几乎看不见（用户实拍「对比度太低」）。
-    ? 'var(--dsw-alias-label-primary, #e6e6e6)'
-    : status === 'signed-in'
-    ? 'var(--dsw-alias-state-success-primary, #22a06b)'
-    : status === 'error'
-      ? 'var(--dsw-alias-state-error-primary, #d92d20)'
-      : 'var(--dsw-alias-label-dimmed, #9aa0a6)'
-  return { background: color }
-}
-
-/**
- * 某个模型图片开关的说明文字。
- *
- * 复选框只对**核对表确认 multimodal** 的模型默认勾选，所以另外两种结果必须
- * 说清「为什么没勾」——否则一个确认纯文本的模型和一个未核实的模型，在已经
- * 勾选的兄弟旁边看起来是一样地「坏了」。三种状态各给一句不同的 tooltip。
- *
- * 查表要同时看 `key`（短 id）与 `name`（厂商名）：表的主键是短 id，但别名键
- * 是厂商名，两处都可能命中。只传 `key` 会让每一条都落进 `unknown`，于是每个
- * 开关都写着「未经核实」——那正是 issue #22 的表征之一。
- */
-function imageCheckboxHint(modelKey: string, modelName: string, t: Translate): string {
-  switch (nativeModalityOf(modalityKeyOf(modelKey, modelName))) {
-    case 'multimodal': return t('row.modelImage')
-    case 'text': return t('row.modelImageText')
-    default: return t('row.modelImageUnverified')
-  }
-}
 
 export function QoderCard(props: QoderCardProps): ReactElement {
   const { view, surface, backToConversation } = props
@@ -817,7 +768,7 @@ export function QoderCard(props: QoderCardProps): ReactElement {
         {/* 额度**读不到**时才说话：池行只能显示一个「—」，说不出为什么，而
             `creditsError`（凭据被拒 / 上游未响应）只存在于这份 usage 文档里，
             池行拿不到。成功时这一块什么都不渲染——明细在账号池表格里。
-            「在对话框显示积分」开关本身已移到账号池标题行（见 renderPool）。 */}
+             「在对话框显示积分」开关在设置区顶部两行（见本文件 credits 设置区）。 */}
         {!regionOn || signIn === undefined || signIn.credits !== undefined ? null : (
           <p className="dsm-qoder-usage-text">
             {signIn.creditsError === undefined
@@ -1214,8 +1165,7 @@ export function QoderCard(props: QoderCardProps): ReactElement {
   //   前者的事现在自动发生、且「重新读取授权文件」语义早已过时（凭据走 PAT）；
   //   后者删的是保险库 PAT 记录，与账号池的「移出池成员」是两个不同操作，
   //   「真正要删凭据时用 `dsh-connect-qoder logout`」。
-  // 同名账号的 id 尾号区分逻辑随之搬到 `AccountPool` 的下拉里（见
-  // `poolAccountLabel`）——它是那条下拉唯一还需要的显示规则。
+  // 账号选择已改为直接点表格里的账号名，同名账号由 `accountId` 区分。
 
   function renderModels(): ReactElement {
     // 已启用的模型固定在最上面：启用组按用户当前勾选的先后（先读取保存的
@@ -1849,165 +1799,4 @@ export function QoderCard(props: QoderCardProps): ReactElement {
       />
     )
   }
-}
-
-// ------------------------------- local helpers -------------------------------
-
-/** Whether the injected scope permits edits. */
-function canWrite(scope: QoderAccountScope | undefined): boolean {
-  return scope !== undefined
-}
-
-/** Build the region slot for a write (merge into the current slot). */
-function slotWith(scope: QoderAccountScope, region: QoderWebRegion, patch: Record<string, unknown>): Record<string, unknown> {
-  const root = scope.getSnapshot().value
-  const regions = typeof root === 'object' && root !== null && !Array.isArray(root)
-    ? (root as Record<string, unknown>)['regions']
-    : undefined
-  const map = typeof regions === 'object' && regions !== null && !Array.isArray(regions)
-    ? regions as Record<string, unknown>
-    : {}
-  const prior = typeof map[region] === 'object' && map[region] !== null && !Array.isArray(map[region])
-    ? map[region] as Record<string, unknown>
-    : {}
-  return { ...prior, ...patch }
-}
-
-/** Whether a usage doc's region is switched on (opt-out). */
-function regionEnabledOfUsage(usage: QoderWebUsage | undefined): boolean {
-  if (usage === undefined) return true
-  if (usage.status === 'signed-out') return usage.enabled !== false
-  if (usage.status === 'signed-in') return usage.enabled !== false
-  return true
-}
-
-function regionOnOf(usage: QoderWebUsage | undefined): boolean {
-  return regionEnabledOfUsage(usage)
-}
-
-/**
- * Whether this region's campaign feed is shown.
- *
- * Read from the HOST's answer (`usage.showCampaigns`) rather than the browser
- * settings mirror, for the same measured reason as `creditsShownOf`: on
- * affected deployments that mirror never picks up writes made through the Host
- * save endpoint. Absent (older Host, or an error document) reads as SHOWN —
- * the feed was there before this switch existed.
- */
-function campaignsShownOf(usage: QoderWebUsage | undefined): boolean {
-  if (usage === undefined) return true
-  if (usage.status === 'error') return true
-  return usage.showCampaigns !== false
-}
-
-function creditsShownOf(usage: QoderWebUsage | undefined): boolean {
-  if (usage === undefined) return true
-  if (usage.status === 'signed-out') return usage.showCreditsInMainUi !== false
-  if (usage.status === 'signed-in') return usage.showCreditsInMainUi !== false
-  return true
-}
-
-/**
- * Which seat this region's readout uses, read from the HOST's answer.
- *
- * Read from the usage document rather than the browser settings mirror, for the
- * same measured reason as the switch above: on affected deployments that mirror
- * never picks up writes made through the Host save endpoint, so a control
- * reading it would keep showing the old seat.
- */
-function creditsPositionOf(usage: QoderWebUsage | undefined): QoderCreditPosition {
-  if (usage === undefined) return 'composer'
-  if (usage.status === 'error') return 'composer'
-  return usage.creditPosition === 'stats' ? 'stats' : 'composer'
-}
-
-/** The region's last upstream-asserted quota exhaustion, on either variant. */
-function lastQuotaExhaustionOf(usage: QoderWebUsage | undefined): QoderWebQuotaExhaustion | undefined {
-  if (usage === undefined) return undefined
-  if (usage.status === 'error') return undefined
-  return usage.lastQuotaExhaustion
-}
-
-function cloneDraft(draft: QoderDraft): QoderDraft {
-  return {
-    enabledModelKeys: new Set(draft.enabledModelKeys),
-    offModelKeys: new Set(draft.offModelKeys),
-    supportsImages: new Set(draft.supportsImages),
-    contextBudgets: { ...draft.contextBudgets },
-    thinkingEfforts: { ...draft.thinkingEfforts },
-  }
-}
-
-/**
- * 合并后的思考下拉取值如何落到草稿的两项设置上。导出以便单元测试直接钉住三档
- * 行为，不必通过整卡交互去猜底层集合。
- *
- * - `off`：提供 off 档 + 清掉显式档位（`defaultEffortFor` 会据此默认关）；
- * - 具体档位：记下显式档位，offModelKeys 不动（off 档仍可用，只是不默认用）；
- * - 空（跟随上游默认）：两者都清掉。只清 thinkingEfforts 不够 ——
- *   `canDisableThinking` 仍会让默认值落到 off，与「跟随上游默认」矛盾。
- */
-export function applyThinkingMode(draft: QoderDraft, key: string, value: string): QoderDraft {
-  const d = cloneDraft(draft)
-  if (value === 'off') {
-    d.offModelKeys.add(key)
-    delete d.thinkingEfforts[key]
-  } else if (value === '') {
-    d.offModelKeys.delete(key)
-    delete d.thinkingEfforts[key]
-  } else {
-    d.thinkingEfforts[key] = value
-  }
-  return d
-}
-
-/** Build the `lastCatalog` array + enabled/off/image selections for the save. */
-export function buildModelsPayload(draft: QoderDraft, models: readonly QoderWebModel[]): { lastCatalog: readonly QoderPersistedModel[] } & Record<string, unknown> {
-  // 逐字段投影走 `toPersistedCatalogEntry`（**spread 写法**，照
-  // dsh-connect-workbuddy 的 `toPersistedWorkBuddyModel`），**不在这里手写映射**。
-  //
-  // 这里是同一处缺陷的第二次出诊：workbuddy 的注释写着「omitting it made one
-  // Save silently strip the declaration from every model」—— 手写映射只要漏一个
-  // 字段，那次保存就把该字段从每个模型上抹掉，而且**没有任何东西会报错**。
-  // 本仓库正是这样丢掉 `thinkingEfforts` / `defaultThinkingEffort` 的（用户实拍
-  // 「每次保存都会思考强度不见了」）：读取端 `modelFromStored` 的判据是
-  // `length > 0`，而缺席的声明会被 schema 补成 `[]`，档位选择器整个消失。
-  // 保存的落地校验只比对 `key` 列表（见 `writeRegionModels`），所以字段丢了
-  // 永远不会让保存失败 —— 这正是它长期潜伏的原因。
-  //
-  // 还有一处**看不见的**漂移同轮修掉：旧代码写 `maxTokens`，
-  // 而读取端读的是 `maxOutputTokens` —— 名字对不上，永远读不回、静默回落 32768。
-  // 三对重命名（name/displayName、maxTokens/maxOutputTokens、
-  // creditMultiplier/priceFactor）现在只在投影函数里出现一次，并与读取端逐字对齐。
-  // 投影与 schema 一起被测（tests/persisted-catalog.spec.tsx），漂移即变红。
-  const lastCatalog = models.map(model => toPersistedCatalogEntry(model, {
-    // 图片勾选以**草稿**为准：`supportsImages` 是待保存的用户编辑，而 model
-    // 上带的是上一次保存过的值——用后者会让刚勾的那一下在本次保存中被抹掉。
-    supportsImages: draft.supportsImages.has(model.key),
-  }))
-  return {
-    lastCatalog,
-    enabledModelKeys: [...draft.enabledModelKeys],
-    // 图片勾选以**独立集合**持久化（workbuddy 的 `imageModelIds` 语义）：它不随
-    // lastCatalog 一起被重写，运行时也只从它派生图像能力，不从上游 `is_vl`。
-    imageModelKeys: [...draft.supportsImages],
-    // 这一次保存本身就是「用户选过了」的证据——与集合是否为空无关。没有这个
-    // 标记，取消全部勾选后一刷新就会被核对表种子重新打开（issue #22 的次因）。
-    imageSelectionSaved: true,
-    offModelKeys: [...draft.offModelKeys],
-    contextBudgets: draft.contextBudgets,
-    thinkingEfforts: draft.thinkingEfforts,
-  }
-}
-
-function isContention(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error)
-  return /\b(?:EPERM|EBUSY|EACCES)\b/u.test(message)
-}
-
-function formatCapacity(value: number | undefined, unknown = '—'): string {
-  if (value === undefined) return unknown
-  if (value >= 1_000_000 && value % 1_000_000 === 0) return `${value / 1_000_000}M`
-  if (value >= 1_000 && value % 1_000 === 0) return `${value / 1_000}K`
-  return formatNumber(value)
 }

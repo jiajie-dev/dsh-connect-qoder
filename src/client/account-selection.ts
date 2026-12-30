@@ -29,6 +29,7 @@ import {
   loadRefreshSecondsOf,
   sidebarPanelEnabledOf,
   unwrapVolatileDeep,
+  regionSlotOf,
 } from '../status-paths.ts'
 import type { QoderCreditPosition, QoderPollMinutes, QoderLoadRefreshSeconds, QoderWebRegion } from '../status-paths.ts'
 
@@ -450,21 +451,6 @@ export async function writePoolPreferences(
     // 严重 —— 用户以为开着，实际一次都不会跑。
     return (pool['autoCheckin'] === true) === autoCheckin
   })
-}
-
-/** One region's stored slot as a plain object (node-free source of truth). */
-function regionSlotOf(value: unknown, region: QoderWebRegion): Record<string, unknown> {
-  const unwrapped = unwrapVolatileDeep(value)
-  const regions = typeof unwrapped === 'object' && unwrapped !== null && !Array.isArray(unwrapped)
-    ? (unwrapped as Record<string, unknown>)['regions']
-    : undefined
-  const map = typeof regions === 'object' && regions !== null && !Array.isArray(regions)
-    ? regions as Record<string, unknown>
-    : {}
-  const slot = map[region]
-  return typeof slot === 'object' && slot !== null && !Array.isArray(slot)
-    ? slot as Record<string, unknown>
-    : {}
 }
 
 /**

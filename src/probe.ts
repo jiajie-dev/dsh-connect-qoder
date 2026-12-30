@@ -29,6 +29,9 @@
 
 import type { QoderWebProbeOutcome, QoderWebProbeResult } from './status-paths.ts'
 import type { UpstreamErrorKind } from './upstream.ts'
+import { redactUpstreamText } from './redact.ts'
+
+export { redactUpstreamText }
 
 /** The family's default probe input, in tokens (a realistic conversation size). */
 export const DEFAULT_PROBE_INPUT_TOKENS = 25_000
@@ -264,32 +267,6 @@ export function outcomeOfFailure(error: QoderProbeError): { outcome: QoderProbeO
 /** Whether a probe outcome means the model answered. */
 export function probeSucceeded(outcome: QoderProbeOutcome): boolean {
   return outcome === 'ok'
-}
-
-// ---------------------------------------------------------------------------
-// 文案脱敏
-// ---------------------------------------------------------------------------
-
-/** Max characters of upstream text kept for display, after redaction. */
-const PROBE_MESSAGE_LIMIT = 300
-
-/**
- * Redact token-shaped content out of upstream text before it is stored or sent.
- *
- * Lives here because this module is the one that reads raw failure bodies, so
- * the redaction belongs at the point of capture. Also used by the pool's
- * `recordAccountFailure` path so the two writers cannot drift apart.
- */
-export function redactUpstreamText(text: string): string {
-  return text
-    .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/gu, '[redacted token]')
-    // `key=secret` 形式：保留键名，抹掉值。
-    .replace(/(\b(?:code|token|refresh_token|access_token)=)[^\s&,]+/giu, '$1[redacted]')
-    // 裸 token 形态：Qoder 的 PAT 以 `pt-` 开头。整段替换掉——**只**替换匹配
-    // 本身，绝不把匹配再拼回结果里（早期实现写的是 `'$1[redacted]'`，把密钥
-    // 原样保留了下来，等于没脱敏）。长度下限 6 避免误伤普通词里的 "pt-"。
-    .replace(/\bpt-[A-Za-z0-9_-]{6,}\b/giu, '[redacted credential]')
-    .slice(0, PROBE_MESSAGE_LIMIT)
 }
 
 // ---------------------------------------------------------------------------

@@ -8,7 +8,7 @@
  *     这套结构、也没有哪个组件内的行内样式在偷偷加约束。
  *
  * 用法：
- *   npx vitest run --config scripts/vitest.preview.config.ts -t 滚动
+ *   npx vitest run --config scripts/previews/vitest.preview.config.ts -t 滚动
  *
  * 断言写在 tests 里（见该文件末尾的 describe）：这里先把件数放大到 25 条，
  * 逐层报告 `clientHeight / scrollHeight / overflowY / max-height`。
@@ -21,9 +21,9 @@ import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react'
 import * as React from 'react'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { QoderCard } from '../src/client/QoderCard.tsx'
-import { QODER_CARD_CSS } from '../src/client/styles.ts'
-import { qoderLocales, render } from '../src/client/locales.ts'
+import { QoderCard } from '../../src/client/QoderCard.tsx'
+import { QODER_CARD_CSS } from '../../src/client/styles.ts'
+import { qoderLocales, render } from '../../src/client/locales.ts'
 
 declare global {
   // eslint-disable-next-line no-var

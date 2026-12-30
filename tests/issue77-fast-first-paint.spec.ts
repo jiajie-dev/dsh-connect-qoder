@@ -65,7 +65,6 @@ function spies() {
   return {
     memberCredits: vi.fn(async (_region: QoderRegion, accountIds: readonly string[]) =>
       new Map<string, QoderPoolCredits>(accountIds.map(id => [id, { total: 1200, expiringSoon: 0 }]))),
-    credentialRecovery: vi.fn(async () => ({ reloginRequired: false })),
     refreshUsage: vi.fn(async () => {}),
     cachedMemberCredits: vi.fn((_region: QoderRegion, accountIds: readonly string[]) =>
       new Map<string, QoderPoolCredits>(accountIds.slice(0, 1).map(id => [id, { total: 42, expiringSoon: 0 }]))),
@@ -224,21 +223,6 @@ describe('buildWebUsage({ detail: fast })', () => {
     if (usage.status !== 'signed-in') throw new Error('expected signed-in')
     expect(usage.pool).toBeUndefined()
     expect(s.memberCredits).not.toHaveBeenCalled()
-  })
-
-  it('does not probe other accounts to build a recovery suggestion', async () => {
-    // `credentialRecovery` reads every other account from upstream. The first
-    // paint keeps the old conservative guess instead of paying that.
-    const s = spies()
-    const d = deps({
-      usage: () => ({ atMs: Date.now(), error: 'credential-rejected' }),
-      credentialRecovery: s.credentialRecovery,
-    })
-    const usage = await buildWebUsage(d, 'cn', { detail: 'fast' })
-    if (usage.status !== 'signed-in') throw new Error('expected signed-in')
-    expect(usage.credentialRejected).toBe(true)
-    expect(usage.recovery).toBeDefined()
-    expect(s.credentialRecovery).not.toHaveBeenCalled()
   })
 
   it('still builds the pool for a signed-out region, so the add-PAT entry point exists', async () => {

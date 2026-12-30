@@ -17,9 +17,9 @@
  * ## 用法
  *
  * ```bash
- * node scripts/extract-host-classifier.mjs            # 从默认安装路径提取
- * node scripts/extract-host-classifier.mjs --check    # 只比对，不写文件
- * node scripts/extract-host-classifier.mjs --asar /path/to/app.asar
+ * node scripts/probes/extract-host-classifier.mjs            # 从默认安装路径提取
+ * node scripts/probes/extract-host-classifier.mjs --check    # 只比对，不写文件
+ * node scripts/probes/extract-host-classifier.mjs --asar /path/to/app.asar
  * ```
  *
  * 写完请跑 `pnpm exec vitest run tests/shim.spec.ts` —— 里面的自检会把这份夹具
@@ -153,7 +153,7 @@ function main(argv) {
   // 字节替换成 U+FFFD，于是「逐字比对」这条前提本身就不成立了。
   const raw = bytes.toString('latin1')
 
-  const fixturePath = fileURLToPath(new URL('../tests/fixtures/host-piai-classifier.json', import.meta.url))
+  const fixturePath = fileURLToPath(new URL('../../tests/fixtures/host-piai-classifier.json', import.meta.url))
   const existing = JSON.parse(readFileSync(fixturePath, 'utf8'))
 
   const extracted = {}
@@ -173,7 +173,7 @@ function main(argv) {
     // 「提取脚本见 source 字段」，而 `source` 里从来没有那个字段 —— 那是本仓库
     // 明令禁止的悬空引用（`RELEASE_EXISTING` 那次就是这么来的）。所以把命令本身
     // 落进夹具：谁读到这份文件，都能在下一次宿主升级时重跑它。
-    _refresh: 'node scripts/extract-host-classifier.mjs（--check 只比对不写）',
+    _refresh: 'node scripts/probes/extract-host-classifier.mjs（--check 只比对不写）',
     source: {
       app: APP_LABEL,
       dshVersion: dshVersion(raw) ?? existing.source.dshVersion,

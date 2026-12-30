@@ -19,16 +19,16 @@
  * 只读、不写设置、不落盘凭据。默认用倍率为 0 的免费模型，尽量不花积分。
  *
  * 用法：
- *   node scripts/probe-cache-usage.mjs cn            # 默认 qfmodel（免费）
- *   node scripts/probe-cache-usage.mjs cn qmodel_38max
- *   node scripts/probe-cache-usage.mjs global
+ *   node scripts/probes/probe-cache-usage.mjs cn            # 默认 qfmodel（免费）
+ *   node scripts/probes/probe-cache-usage.mjs cn qmodel_38max
+ *   node scripts/probes/probe-cache-usage.mjs global
  *
  * 让缓存有机会命中：脚本会发**两轮**请求，第二轮带着第一轮的长前缀 ——
  * 隐式缓存若生效，第二轮才可能命中。
  */
 
-import { QoderUpstreamClient } from '../src/upstream.ts'
-import { QoderAccountStore } from '../src/accounts.ts'
+import { QoderUpstreamClient } from '../../src/upstream.ts'
+import { QoderAccountStore } from '../../src/accounts.ts'
 
 const region = process.argv[2] === 'global' ? 'global' : 'cn'
 const modelKey = process.argv[3] ?? 'qfmodel'

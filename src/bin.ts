@@ -16,7 +16,7 @@
  */
 
 import { QoderUpstreamClient, isQoderUpstreamError, QODER_REGIONS } from './upstream.ts'
-import type { QoderRegion, QoderUsage } from './upstream.ts'
+import type { QoderRegion } from './upstream.ts'
 import { deriveFingerprint } from './cosy.ts'
 import { QODER_PAT_ENV_VARS, patFromEnv } from './credentials.ts'
 import { qoderAccountsPath, QoderAccountStore } from './accounts.ts'
@@ -24,36 +24,16 @@ import { qoderPoolStorePath } from './account-pool-store.ts'
 import { piAiRuntimeInfo } from './pi-ai-runtime.ts'
 import { readHostHeartbeat, isHeartbeatProcessAlive, qoderHostHeartbeatPath } from './host-heartbeat.ts'
 import { rm } from 'node:fs/promises'
+import { redactErrorText } from './redact.ts'
+import { creditsTotalOf } from './credits-of.ts'
 
 const JSON_SCHEMA_VERSION = 2
 const REGION_KEYS: readonly QoderRegion[] = ['cn', 'global']
 
 /** Remove token-like strings from an unexpected diagnostic message. */
-function safeMessage(error: unknown): string {
-  return (error instanceof Error ? error.message : String(error))
-    .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/gu, '[redacted token]')
-    .replace(/(\b(?:code|token|refresh_token|access_token)=)[^&\s]+/giu, '$1[redacted]')
-}
+const safeMessage = redactErrorText
 
-/** One region's total remaining credits from a usage read (secret-free). */
-function creditsTotal(usage: QoderUsage | undefined): number | undefined {
-  if (usage === undefined) return undefined
-  let total = 0
-  let seen = false
-  const userQuota = usage.userQuota
-  if (userQuota !== undefined && typeof userQuota.total === 'number') {
-    total += Math.max(userQuota.total - (userQuota.used ?? 0), 0); seen = true
-  }
-  const addOnQuota = usage.addOnQuota
-  if (addOnQuota !== undefined && typeof addOnQuota.total === 'number') {
-    total += Math.max(addOnQuota.total - (addOnQuota.used ?? 0), 0); seen = true
-  }
-  const org = usage.orgResourcePackage
-  if (org !== undefined && typeof org.cap === 'number') {
-    total += Math.max(org.cap - (org.used ?? 0), 0); seen = true
-  }
-  return seen ? total : undefined
-}
+const creditsTotal = creditsTotalOf
 
 function printHelp(): void {
   process.stdout.write([

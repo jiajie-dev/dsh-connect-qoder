@@ -2,7 +2,8 @@
  * The pool's batch action: test every account, one at a time.
  *
  * 参考：dingminhua/dsh-connect-workbuddy（MIT）的 `src/account-pool-run.ts`。
- * 改动：Qoder 没有 daily check-in，所以本模块只留 `testAllAccounts` 一支，
+ * 改动：Qoder 的批量动作除测试外还有签到（走 campaigns 端点），但那支在
+ *   `web-status.ts` 逐行落盘并在飞进度；本模块只留 `testAllAccounts` 一支，
  *   删掉 `checkinAllAccounts` / `fetchCheckinStatus` / `claimDailyCheckin`
  *   依赖；其余三条规则原样保留 ——
  *

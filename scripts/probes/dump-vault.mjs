@@ -3,7 +3,7 @@
  * 现场验证：dump 本插件的本地 vault 与账号池测量文件（**只读，绝不打印 PAT**）。
  *
  * 参考：dingminhua/dsh-connect-workbuddy（MIT，Copyright (c) 2026 LaoDing）
- *   —— 该项目 `scripts/probe-accounts.mjs` 的「直接读本地存储、按区域分组
+ *   —— 该项目 `scripts/probes/probe-accounts.mjs` 的「直接读本地存储、按区域分组
  *   汇报」思路。本脚本按 Qoder 的 vault / pool 文件重写。
  *
  * 用途：账号池「为什么换了/没换账号」这类问题，需要看到两份落盘事实：
@@ -12,8 +12,8 @@
  * 两者都由插件在运行期写入，本脚本只读。
  *
  * 用法：
- *   node scripts/dump-vault.mjs            # 两个区域都看
- *   node scripts/dump-vault.mjs cn         # 只看一个区域
+ *   node scripts/probes/dump-vault.mjs            # 两个区域都看
+ *   node scripts/probes/dump-vault.mjs cn         # 只看一个区域
  *
  * 安全：PAT 只显示掩码（前 6 位 + 长度），绝不输出完整 token。
  */

@@ -21,23 +21,13 @@
  */
 import * as React from 'react'
 import { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QoderCard } from '../src/client/QoderCard.tsx'
 import { QODER_UPSTREAM_DOMAIN } from '../src/status-paths.ts'
+import { enableActEnvironment, keyPreservingT, mountReact } from './helpers.tsx'
 
-
-declare global {
-  // eslint-disable-next-line no-var
-  var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
-}
-globalThis.IS_REACT_ACT_ENVIRONMENT = true
-
-/** Key-preserving translator: a wrong key shows up as the literal key text. */
-const t: any = (key: string, params?: Record<string, unknown>): string => {
-  if (params === undefined || params === null) return key
-  return [key, ...Object.entries(params).map(([k, v]) => `${k}=${String(v)}`)].join('|')
-}
+enableActEnvironment()
+const t = keyPreservingT
 
 const USAGE_PATH = '/plugins/dsh-connect-qoder/usage'
 
@@ -85,19 +75,7 @@ function stubUsage(doc: Record<string, unknown>): void {
 }
 
 async function mountCard(): Promise<{ container: HTMLDivElement, unmount: () => Promise<void> }> {
-  const container = document.createElement('div')
-  document.body.appendChild(container)
-  const root: Root = createRoot(container)
-  await act(async () => {
-    root.render(React.createElement(QoderCard, { t, view: 'page', settingsScope: writableScope() }))
-  })
-  return {
-    container,
-    async unmount() {
-      await act(async () => { root.unmount() })
-      container.remove()
-    },
-  }
+  return mountReact(React.createElement(QoderCard, { t, view: 'page', settingsScope: writableScope() }))
 }
 
 /**

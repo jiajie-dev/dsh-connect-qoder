@@ -10,7 +10,7 @@
  * 不属于「每次提交都必须跑」的东西。文件名后缀 `.preview.tsx` 让它落在主
  * `vitest.config.ts` 的 `include`（`tests/**`）之外，跑它得显式指定配置：
  *
- *   npx vitest run --config scripts/vitest.preview.config.ts
+ *   npx vitest run --config scripts/previews/vitest.preview.config.ts
  *
  * 断言的是「结构对了」而不是像素：像素会随字体/主题漂移，结构不会。截图留在
  * 系统临时目录，需要时人工看。
@@ -23,10 +23,10 @@ import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react'
 import * as React from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { QoderCard } from '../src/client/QoderCard.tsx'
-import { QODER_CARD_CSS } from '../src/client/styles.ts'
-import { QODER_UPSTREAM_DOMAIN } from '../src/status-paths.ts'
-import { qoderLocales, render } from '../src/client/locales.ts'
+import { QoderCard } from '../../src/client/QoderCard.tsx'
+import { QODER_CARD_CSS } from '../../src/client/styles.ts'
+import { QODER_UPSTREAM_DOMAIN } from '../../src/status-paths.ts'
+import { qoderLocales, render } from '../../src/client/locales.ts'
 
 declare global {
   // eslint-disable-next-line no-var

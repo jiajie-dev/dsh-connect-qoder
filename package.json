@@ -68,12 +68,12 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.client.json",
     "check": "pnpm run typecheck && pnpm run test && pnpm run build",
-    "probe:cosy": "node scripts/probe-cosy.mjs",
-    "probe:vault": "node scripts/dump-vault.mjs",
-    "probe:cache": "node scripts/probe-cache-usage.mjs",
-    "fixture:host-classifier": "node scripts/extract-host-classifier.mjs",
+    "probe:cosy": "node scripts/probes/probe-cosy.mjs",
+    "probe:vault": "node scripts/probes/dump-vault.mjs",
+    "probe:cache": "node scripts/probes/probe-cache-usage.mjs",
+    "fixture:host-classifier": "node scripts/probes/extract-host-classifier.mjs",
     "fixture:pi-ai-modern": "npm install --prefix tests/fixtures/pi-ai-modern --no-audit --no-fund",
-    "preview:client": "vitest run --config scripts/vitest.preview.config.ts"
+    "preview:client": "vitest run --config scripts/previews/vitest.preview.config.ts"
   },
   "dsh": {
     "bundle": {

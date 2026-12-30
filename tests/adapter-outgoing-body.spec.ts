@@ -197,9 +197,9 @@ function expectPromptAndTools(captured: Captured): void {
  * 跳过时用例名里带着原因，而不是静默通过。modern 那一格由
  * `tests/fixtures/pi-ai-modern/` 用**真实的** 1.x createModels + api 钉住。
  *
- * ⚠️ 已知缺口：迁线之后，legacy 分支在本仓库**没有活的覆盖**（要覆盖得再立一份
- * 0.85.1 的 fixture，像 modern 那样）。0.1.7 宿主线仍受支持，这条缺口记在
- * `docs/DSH-0.2.2-RC1-FOLLOWUP.md`。
+ * ⚠️ 已知缺口：主树与 fixture 均在 pi-ai 1.3.0 上，legacy(0.85) 分支在本仓库
+ * **没有活的覆盖**（要覆盖得再立一份 0.85.1 fixture，像 modern 那样）。
+ * 0.1.7 宿主线仍受支持；这组 legacy 用例在 CI 上显式 skip，不静默算通过。
  */
 const INSTALLED_GENERATION = piAiRuntimeInfo()?.generation ?? 'legacy'
 

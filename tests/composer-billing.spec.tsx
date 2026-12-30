@@ -2,7 +2,7 @@
 /**
  * 胶囊的数字必须跟着**此刻在计费的号**走，而不是跟着文档级总额走。
  *
- * 用户截图（2026-10-24）：面板高亮「当前选用 丁晓潇 100」，胶囊却读
+ * 用户截图（2026-10-24）：面板高亮「当前选用 acct-demo 100」，胶囊却读
  * 「QD AI · 773」——773 是已用量上限的 `ddd`（选中号）的余额。根因是胶囊读
  * usage 文档的文档级 `credits`，而那份文档是 `refreshUsage` 用**第一发目标**
  * （选中号）读上来的；池接管时真正计费的号另有其人，两个数必然分叉。
@@ -34,7 +34,7 @@ const t: any = (key: string, params?: Record<string, unknown>): string => {
   return [key, ...Object.entries(params).map(([k, v]) => `${k}=${String(v)}`)].join('|')
 }
 
-/** 截图同款现场：ddd 被排除（773）、丁晓潇接管（100）。 */
+/** 截图同款现场：ddd 被排除（773）、acct-demo接管（100）。 */
 function takenOverDoc(poolAccounts: Array<Record<string, unknown>> | undefined): Record<string, unknown> {
   return {
     status: 'signed-in',
@@ -44,7 +44,7 @@ function takenOverDoc(poolAccounts: Array<Record<string, unknown>> | undefined):
     creditsAtMs: Date.now(),
     accounts: [
       { id: 'ddd', accountName: 'ddd', selected: true },
-      { id: 'ding', accountName: '丁晓潇', selected: false },
+      { id: 'ding', accountName: 'acct-demo', selected: false },
     ],
     ...poolAccounts === undefined ? {} : { pool: { enabled: true, accounts: poolAccounts } },
     models: [],
@@ -133,18 +133,18 @@ describe('胶囊数字跟着计费号走', () => {
     stubFetch({
       table: [
         { id: 'ddd', accountName: 'ddd', selected: true, current: false, credits: 773, excludedBy: 'out-of-credit' },
-        { id: 'ding', accountName: '丁晓潇', selected: false, current: true, credits: 100 },
+        { id: 'ding', accountName: 'acct-demo', selected: false, current: true, credits: 100 },
       ],
       doc: takenOverDoc([
         { accountId: 'ddd', accountName: 'ddd', current: false, credits: 773 },
-        { accountId: 'ding', accountName: '丁晓潇', current: true, credits: 100 },
+        { accountId: 'ding', accountName: 'acct-demo', current: true, credits: 100 },
       ]),
     })
     const { text, title, unmount } = await mountTrigger()
     expect(text).toContain('100')
     expect(text).not.toContain('773')
     // 悬停说清 100 是谁的 —— 接管时「QD AI · 100」本身不说归属。
-    expect(title).toContain('丁晓潇')
+    expect(title).toContain('acct-demo')
     await unmount()
   })
 
@@ -153,7 +153,7 @@ describe('胶囊数字跟着计费号走', () => {
       table: 'none',
       doc: takenOverDoc([
         { accountId: 'ddd', accountName: 'ddd', current: false, credits: 773 },
-        { accountId: 'ding', accountName: '丁晓潇', current: true, credits: 100 },
+        { accountId: 'ding', accountName: 'acct-demo', current: true, credits: 100 },
       ]),
     })
     const { text, unmount } = await mountTrigger()
@@ -168,7 +168,7 @@ describe('胶囊数字跟着计费号走', () => {
       doc: takenOverDoc([
         { accountId: 'ddd', accountName: 'ddd', current: false, credits: 773 },
         // current 行没有 credits（逐号读失败）—— 文档总额是 ddd 的，不能拿来顶。
-        { accountId: 'ding', accountName: '丁晓潇', current: true },
+        { accountId: 'ding', accountName: 'acct-demo', current: true },
       ]),
     })
     const { text, unmount } = await mountTrigger()
@@ -191,11 +191,11 @@ describe('胶囊数字跟着计费号走', () => {
     const { triggerText, unmount } = await mountOpen({
       table: [
         { id: 'ddd', accountName: 'ddd', selected: true, current: false, credits: 773, excludedBy: 'out-of-credit' },
-        { id: 'ding', accountName: '丁晓潇', selected: false, current: true, credits: 100 },
+        { id: 'ding', accountName: 'acct-demo', selected: false, current: true, credits: 100 },
       ],
       doc: takenOverDoc([
         { accountId: 'ddd', accountName: 'ddd', current: false, credits: 773 },
-        { accountId: 'ding', accountName: '丁晓潇', current: true, credits: 100 },
+        { accountId: 'ding', accountName: 'acct-demo', current: true, credits: 100 },
       ]),
     })
     expect(triggerText).toContain('100')
@@ -208,11 +208,11 @@ describe('胶囊数字跟着计费号走', () => {
       // 表格只给身份不给余额：回填必须走文档总额（ddd 自己的 773）。
       table: [
         { id: 'ddd', accountName: 'ddd', selected: true, current: false },
-        { id: 'ding', accountName: '丁晓潇', selected: false, current: true },
+        { id: 'ding', accountName: 'acct-demo', selected: false, current: true },
       ],
       doc: takenOverDoc([
         { accountId: 'ddd', accountName: 'ddd', current: false, credits: 773 },
-        { accountId: 'ding', accountName: '丁晓潇', current: true, credits: 100 },
+        { accountId: 'ding', accountName: 'acct-demo', current: true, credits: 100 },
       ]),
     })
     expect(rowCredits.get('ddd')).toContain('773')
@@ -225,7 +225,7 @@ describe('胶囊数字跟着计费号走', () => {
       table: 'none',
       doc: takenOverDoc([
         { accountId: 'ddd', accountName: 'ddd', current: true, credits: 773 },
-        { accountId: 'ding', accountName: '丁晓潇', current: false, credits: 100 },
+        { accountId: 'ding', accountName: 'acct-demo', current: false, credits: 100 },
       ]),
     })
     const { text, unmount } = await mountTrigger()

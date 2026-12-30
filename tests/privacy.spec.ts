@@ -9,7 +9,8 @@
  *   · 挡：真实邮箱、上游昵称、凭据指纹（`pat-<16 hex>`）、本机绝对路径、
  *     凭据库键名、凭据本体（`pt-…`、`ghp_…`、私钥块）。
  *   · 不挡：`dingminhua` 与 `@dmh2002/` —— 它们是**公开身份**（GitHub 仓库地址、
- *     npm 作用域、MIT 版权人），必须留在仓库里。脱敏规则针对的是账号数据。
+ *     历史 npm 作用域、MIT 版权人），必须留在仓库里；现行 npm 作用域是 `@jiajie-dev/`。
+ *     脱敏规则针对的是账号数据。
  *
  * 它**读不了图片内容**。`docs/assets/` 下的截图只能靠人打开看，本测试只能保证
  * 文件名、清单与文本层没有漏项（见 `docs/PRIVACY.md` §2）。
@@ -126,6 +127,19 @@ const RULES: Rule[] = [
     pattern: new RegExp(`${'ni'}ck\\d{4,}`),
     why: '上游真实账号昵称（形如 nick + 数字）',
     allow: match => /^nick(0{4,}|1234|12345|123456)$/.test(match),
+  },
+  {
+    // 拆开写以免规则本身成为泄露样例：中文真实昵称曾在注释、CHANGELOG 与测试夹具里
+    // 出现过，而上面只认 nick+数字，完全漏检（1.28.9 复核时抓到）。
+    pattern: new RegExp(`${'丁'}${'晓潇'}`),
+    why: '上游真实中文账号昵称；示例一律用 acct-demo',
+  },
+  {
+    // 面向未来的通用形态：字段里的中文显示名只可能是真实昵称或未经脱敏的夹具，
+    // 只盯 accountName / nickname 赋值，避免误伤中文正文。
+    pattern: /(?:accountName|nickname)\s*[:=]\s*['"`][\u4e00-\u9fa5]{2,6}['"`]/,
+    why: '账号显示名/昵称字段里的中文真实值；示例一律用 acct-demo',
+    allow: match => /['"`](阿九|公司号|小明)['"`]/.test(match), // 测试里已明确标注的假名
   },
   {
     // 不限域名：早期只列了 5 个常见域，`@outlook.com` / `@foxmail.com` 一律漏检，
@@ -374,9 +388,9 @@ describe('发布清单不会把内部文件带出去', () => {
     files?: string[]
   }
 
-  it('tests / scripts / docs/audit 不在 files 白名单里', () => {
+  it('tests / scripts / docs/archive 不在 files 白名单里', () => {
     const listed = pkg.files ?? []
-    for (const bad of ['tests', 'scripts', 'docs/audit']) {
+    for (const bad of ['tests', 'scripts', 'docs/archive']) {
       expect(listed, `${bad} 不该出现在 files 里`).not.toContain(bad)
     }
   })

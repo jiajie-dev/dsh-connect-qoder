@@ -7,7 +7,7 @@
 // docs/PROMO_BADGE.md §5）。这里用 cosy 签名直接读目录——与客户端同一条路径，
 // 拿到的仍是同一份文档，所以后面的解析/判定跑的都是生产代码。
 //
-//   node --experimental-transform-types scripts/probe-promo.mjs [账号键名] [--shifts]
+//   node --experimental-transform-types scripts/probes/probe-promo.mjs [账号键名] [--shifts]
 //
 // `--shifts` 把时钟推到 +6/+12/+24/+36 小时再判定一次，用来证明「徽标随窗口
 // 出现/消失，而不是被冻结在解析结果里」。
@@ -17,11 +17,11 @@ import { join } from 'node:path'
 import {
   buildPayloadB64, composeBearer, deriveFingerprint,
   newCosySession, pathSigFrom, signRequest,
-} from '../src/cosy.ts'
-import { parseUpstreamModel } from '../src/catalog.ts'
-import { promoLiveAt } from '../src/promo.ts'
-import { promoBadgeLabel } from '../src/client/promo-badge.ts'
-import { QODER_REGIONS } from '../src/upstream.ts'
+} from '../../src/cosy.ts'
+import { parseUpstreamModel } from '../../src/catalog.ts'
+import { promoLiveAt } from '../../src/promo.ts'
+import { promoBadgeLabel } from '../../src/client/promo-badge.ts'
+import { QODER_REGIONS } from '../../src/upstream.ts'
 
 const DEFAULT_ACCOUNT = 'QODERCN_ACCOUNT_EXAMPLE'
 

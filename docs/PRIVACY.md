@@ -27,9 +27,9 @@
 | 凭据库键名 | `~/.dsh/.credentials.yaml` 里的 `QODERCN_ACCOUNT_<id>` 之类 | 指向真实凭据条目 |
 | 设备标识 | UMID、machineId、machineToken、序列号、`MachineGuid` | 设备可被唯一识别 |
 
-> 注意：**`dingminhua` 与 `@dmh2002/` 这两个是公开身份**（GitHub 仓库地址、npm
-> 包作用域、MIT 版权人），它们必须留在仓库里，脱敏规则不针对它们。要挡的是
-> **它们之外**的账号数据。
+> 注意：**`dingminhua` 与 `@dmh2002/` 这两个是公开身份**（GitHub 仓库地址、历史 npm
+> 包作用域、MIT 版权人），它们必须留在仓库里，脱敏规则不针对它们。`@dmh2002/` 仅见于
+> 历史记录与 `docs/archive/`；现行 npm 作用域是 `@jiajie-dev/`。要挡的是**它们之外**的账号数据。
 
 ## 2. 截图规则（本项目最容易出事的地方）
 
@@ -60,7 +60,7 @@ Markdown 里的 alt 文字。alt 是写给读者的，不是写给你自己核�
 - 代码注释同样适用。`src/` 的注释会被打进 `lib/`，随 npm 包分发，等于公开。
 - CHANGELOG 里的历史条目**不回改语义**，只做标识符替换；不要因为脱敏把当时的
   技术结论改掉。
-- 日志、错误消息、`doctor` 输出已经统一走 `redactUpstreamText`（`src/probe.ts`）
+- 日志、错误消息、`doctor` 输出已经统一走 `redactUpstreamText`（`src/redact.ts`，唯一实现）
   脱敏 `token=…` 一类的参数；新增日志路径时沿用同一个函数，不要自己拼字符串。
 
 ## 4. 提交前自检（30 秒）

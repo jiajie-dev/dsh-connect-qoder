@@ -36,6 +36,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Install pi-ai modern fixture
+        # 4 条真实请求体断言依赖 1.x 的 createModels + api；不装就静默 skip。
+        run: pnpm run fixture:pi-ai-modern
+
       - name: Typecheck
         run: pnpm run typecheck
 

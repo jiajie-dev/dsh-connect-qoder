@@ -736,7 +736,8 @@ describe('Qoder shim pool failover', () => {
 // ==========================================================================
 describe('写给宿主的失败文案：宿主正则分类器必须读对', () => {
 
-  it('golden 分类器仍与装机宿主逐字一致（宿主升级即变红，提示重新提取）', () => {
+  it.skipIf(verifyFixtureAgainstInstalledHost() === undefined)(
+    'golden 分类器仍与装机宿主逐字一致（宿主升级即变红，提示重新提取）', () => {
     // 这些用例的执行体是 app.asar 提取出来的原文，而 asar 不在仓库里 —— 所以
     // 自检直接读装机 asar 逐字比对。宿主没装（CI）时返回 undefined，跳过即可。
     const check = verifyFixtureAgainstInstalledHost()

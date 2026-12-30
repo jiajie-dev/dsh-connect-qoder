@@ -6,8 +6,8 @@
  * 本模块不 import React、不碰网络，纯函数、全函数，规则本身可被单测直接钉住。
  *
  * 改动（按 Qoder 现实）：
- *   1. 池的批量动作只有 test / remove，没有 checkin——`poolErrNoCheckin` 键保留
- *      以维持家族形状，但 host 永远不会给 checkin-unsupported 的 reason；
+ *   1. 池的批量动作是 checkin / test（单条删除走 remove）——`poolErrNoCheckin`
+ *      只在 host 回 `checkin-unsupported` 时出现在错误文案里；
  *   2. `poolFailureText` / `poolErrorText` 沿用，供池路由失败时给出结构化文案。
  *
  * @module dsh-connect-qoder/client/pool-state

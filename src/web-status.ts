@@ -72,6 +72,10 @@ import type { QoderPoolCredits, QoderPoolModel, QoderPoolProbe } from './account
 import type { QoderStoredAccount } from './accounts.ts'
 import { isQoderAccountId } from './credentials.ts'
 import { parseActivityEntry, type QoderActivityEntry } from './activity-log.ts'
+import { redactErrorText, redactUpstreamText } from './redact.ts'
+
+/** 兼容旧导出名：统一脱敏实现见 `src/redact.ts`。 */
+export const redactQoderText = redactUpstreamText
 
 // ---------------------------------------------------------------------------
 // 构件类型（Host 端注入给路由层）
@@ -362,14 +366,6 @@ export interface QoderWebRouteDeps {
    * still a complete card, just without the upstream's current promotions.
    */
   campaigns?(region: QoderRegion, signal?: AbortSignal): Promise<QoderCampaignFeed>
-  /**
-   * What to tell the user after the upstream refused this region's credential.
-   *
-   * Probes the OTHER stored accounts and promises a switch only to one that
-   * actually answered — the alternative (guessing from the account count) says
-   * "try switching" about an account that may be just as expired.
-   */
-  credentialRecovery?(region: QoderRegion, rejectedAccountId: string): Promise<QoderWebRecovery>
   pool?: QoderPoolDeps
   transfer?: QoderTransferDeps
   accountValidation?: QoderAccountValidationDeps
@@ -388,9 +384,7 @@ function json(res: ServerResponse, status: number, body: unknown): void {
   res.end(text)
 }
 
-function safeMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
+const safeMessage = redactErrorText
 
 /**
  * issue #47：「没有可用凭据」不是上游故障，是「这个区域还没登录」的正常状态。
@@ -481,15 +475,6 @@ export function webModelOf(m: QoderModelInfo): QoderWebModel {
     // 当前负载档位（上游 `model/list` 的 `status`）。只在实时目录里带；不落盘。
     ...(m.loadStatus === undefined ? {} : { loadStatus: m.loadStatus }),
   }
-}
-
-/** Redact upstream failure text for safe display/storage. */
-export function redactQoderText(text: string): string {
-  // eslint-disable-next-line no-useless-escape
-  return text
-    .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/gu, '[redacted token]')
-    .replace(/\b(pt-|eyJ)[A-Za-z0-9_\-]{6,}\b/giu, '[redacted credential]')
-    .slice(0, 300)
 }
 
 /** Project one model into the pool's target picker shape. */
@@ -1087,21 +1072,11 @@ export async function buildWebUsage(
   const offModelKeys = catalog.filter(m => offKeysRaw.includes(m.key)).map(m => m.key)
 
   const credentialRejected = usageEntry?.error === 'credential-rejected'
-  // 恢复建议必须建立在**实测**上：把「本区域还有其他账号，但刚才都没能通过
-  // 上游校验」这句话说出口之前，得真的去问过那些账号。此前这里是
-  // `accounts.length <= 1` 的猜测——只要存在第二条记录就宣称「可以切换一个
-  // 试试」，而那条记录可能同样过期（用户实拍：两条同名记录、一条已过期，卡片
-  // 却说「试试上面那个」）。`credentialRecovery` 逐个探测其余账号，只把真正
-  // 答过话的那个承诺给用户；dep 缺席（旧宿主）时退回原来的保守猜测。
-  let recovery: QoderWebRecovery | undefined
-  if (credentialRejected) {
-    // 首屏同样不探测：`credentialRecovery` 会为每个其余账号打一次上游。用原来
-    // 那条保守猜测（没有实测就只说「可能需要重新登录」），完整文档随后照常
-    // 实测并给出真正的建议。
-    recovery = deps.credentialRecovery === undefined || fast
-      ? { reloginRequired: accounts.length <= 1 }
-      : await deps.credentialRecovery(region, serving.id)
-  }
+  // 保守猜测：只有一条记录时明确要求重新登录，多条时提示可能需要重新登录。
+  // 不逐个探测其余账号（那会为每次首屏多打多次上游），也不承诺「切换某个账号就能用」。
+  const recovery: QoderWebRecovery | undefined = credentialRejected
+    ? { reloginRequired: accounts.length <= 1 }
+    : undefined
 
   let pool: QoderWebPool | undefined
   if (deps.pool !== undefined) {

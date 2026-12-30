@@ -30,8 +30,9 @@
 **截图必须先造数据再拍**，遮挡一律用不透明白块或直接换成假值；
 **模糊 / 马赛克 / 半透明色块都不算脱敏**——它们保留了字符宽度与亮暗分布。
 
-> 例外：`dingminhua` 与 `@dmh2002/` 是**公开身份**（GitHub 仓库、npm 作用域、
-> MIT 版权人），必须留在仓库里。规则挡的是「它们之外」的账号数据。
+> 例外：`dingminhua` 与 `@dmh2002/` 是**公开身份**（GitHub 仓库、历史 npm 作用域、
+> MIT 版权人），必须留在仓库里；`@dmh2002/` 只出现在历史记录与归档里，现行 npm 作用域
+> 是 `@jiajie-dev/`。规则挡的是「它们之外」的账号数据。
 
 **提交前跑**：`pnpm vitest run tests/privacy.spec.ts`（CI 也会跑）。
 它挡住的是「又把一个真实邮箱写进 CHANGELOG」这类回退；图片内容它读不了，
@@ -62,4 +63,33 @@
    （2FA 授权窗口只有约 5 分钟，转述链路必然赶不上）。AI 负责跑检查、改版本号、
    写 CHANGELOG、commit、打 tag、push、核验结果。
 2. **发包前必须有人（或一次独立的代理审查）把「本次 diff 里有没有私货」过一遍**，
-   并且核验 `npm pack --dry-run` 的清单里没有 `tests/`、`scripts/`、`docs/audit/`。
+   并且核验 `npm pack --dry-run` 的清单里没有 `tests/`、`scripts/`、`docs/archive/audit/`。
+
+## 五、目录速查与规则单一来源
+
+| 目录 / 文件 | 职责 |
+| --- | --- |
+| `src/` | Host 侧运行时（入口 `index.ts`、上游、浏览器路由、账号池逻辑） |
+| `src/client/` | 浏览器客户端组件与样式；`locales.ts` 是 **UI 文案** |
+| `locale/*.json` | **宿主包元数据**（`meta.title` / `meta.detail`），不是 UI 文案 |
+| `lib/` | `pnpm run build` 生成的**只读产物**，不要手改；注释会随包发布 |
+| `tests/` | Vitest 规格与夹具；`tests/fixtures/pi-ai-modern/` 需 `fixture:pi-ai-modern` |
+| `scripts/probes/` | 上游探针与夹具提取工具（`*.mjs`），不进发布包 |
+| `scripts/previews/` | 视觉预览（`*.preview.tsx`）及其 vitest 配置，不进发布包 |
+| `docs/` | 用户文档；`docs/archive/` 是历史底稿，**不随包发布** |
+| `icons/` `screenshots.json` | 插件图标与商店截图清单 |
+| `market/` | dsh-market 收录用的插件元数据（`jiajie-dev__dsh-connect-qoder.yml`） |
+
+**规则的单一来源**（改规则只改这一处，别在别处再抄一份）：
+
+| 规则 | 权威位置 |
+| --- | --- |
+| 隐私与脱敏 | `docs/PRIVACY.md` + `tests/privacy.spec.ts`（唯一脱敏实现 `src/redact.ts`） |
+| 发布流程 / Release 格式 | `RELEASING.md` §9 |
+| 宿主兼容范围 | `package.json` 的 `engines.dsh` + `peerDependencies`，由 `tests/dsh-line.spec.ts` 钉住 |
+| 打包内容 | `package.json` 的 `files`（不要用手写清单） |
+| 界面设计与交互 | `docs/DESIGN.md` |
+| 变更记录 | `CHANGELOG.md`（新版本统一 `### 变更` / `### 验证`，历史不回改） |
+
+> **两个容易混淆的版本号**：本地 typecheck 的宿主基线停在 `0.2.2-rc.5`（见 `pnpm-workspace.yaml`），
+> 而 `package.json` 的 `engines.dsh` 放行 `0.4` 整条线；前者只是类型检查用依赖版本，不是兼容上界。

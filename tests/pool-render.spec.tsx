@@ -9,22 +9,12 @@
  */
 import * as React from 'react'
 import { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AccountPool } from '../src/client/AccountPool.tsx'
+import { enableActEnvironment, keyPreservingT, mountReact } from './helpers.tsx'
 
-
-declare global {
-  // eslint-disable-next-line no-var
-  var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
-}
-globalThis.IS_REACT_ACT_ENVIRONMENT = true
-
-/** Key-preserving translator: a wrong key shows up as the literal key text. */
-const t: any = (key: string, params?: Record<string, unknown>): string => {
-  if (params === undefined || params === null) return key
-  return [key, ...Object.entries(params).map(([k, v]) => `${k}=${String(v)}`)].join('|')
-}
+enableActEnvironment()
+const t = keyPreservingT
 
 /** A minimal writable settings scope (the pool edits need one). */
 const scope = { getSnapshot: () => ({ value: {} }), set: async () => true }
@@ -72,11 +62,7 @@ function poolFixture(): Record<string, unknown> {
 }
 
 async function mountPool(overrides: Record<string, unknown> = {}): Promise<{ container: HTMLDivElement, unmount: () => Promise<void> }> {
-  const container = document.createElement('div')
-  document.body.appendChild(container)
-  const root: Root = createRoot(container)
-  await act(async () => {
-    root.render(React.createElement(AccountPool as any, {
+  return mountReact(React.createElement(AccountPool as any, {
       t,
       region: 'cn',
       pool: poolFixture(),
@@ -84,14 +70,6 @@ async function mountPool(overrides: Record<string, unknown> = {}): Promise<{ con
       canWrite: true,
       ...overrides,
     }))
-  })
-  return {
-    container,
-    async unmount() {
-      await act(async () => { root.unmount() })
-      container.remove()
-    },
-  }
 }
 
 /**

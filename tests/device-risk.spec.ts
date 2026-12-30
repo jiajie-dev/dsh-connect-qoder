@@ -63,11 +63,10 @@ describe('readDeviceRisk', () => {
     if (found !== undefined) expect(found).not.toBe('/nonexistent/umid/runtime-info')
   })
 
-  it('本机确实没有任何组件时才报错（用不存在的区域路径模拟）', async () => {
+  it.skipIf(globalComponentAvailable)('本机确实没有任何组件时才报错（用不存在的区域路径模拟）', async () => {
     // 直接验证「找不到组件」这条分支的文案与行为：候选表是模块常量，没法 monkey-patch，
     // 所以用与生产同一条判定（快速路径 + Windows 注册表）决定是否跳过 —— 有组件时这条
     // 分支的行为已由上一条覆盖，没组件时它自然被覆盖。
-    if (globalComponentAvailable) return
     await expect(readDeviceRisk('global')).rejects.toThrow(/未找到 Qoder 设备风控组件/u)
   })
 
@@ -124,9 +123,8 @@ describe('sash 请求头按区域附加', () => {
     expect(headers[0]!['cosy-clienttype']).toBe('10')
   })
 
-  it('国际版带齐三个 machine 头', async () => {
+  it.runIf(globalComponentAvailable)('国际版带齐三个 machine 头', async () => {
     // 这台机器上有组件时才能验证（CI 上可能没有）—— 用 skipIf 保证诚实。
-    if (!globalComponentAvailable) return
     const { headers, client } = capture('global')
     await client.fetchCampaigns('pt-x')
     const sent = headers[0]!
@@ -166,8 +164,7 @@ describe('用量查询的 sash 头按区域附加', () => {
     return { headers, client: new QoderUpstreamClient(region, { fetch: fetchImpl }) }
   }
 
-  it('国际版的用量查询带齐三个 machine 头', async () => {
-    if (!globalComponentAvailable) return
+  it.runIf(globalComponentAvailable)('国际版的用量查询带齐三个 machine 头', async () => {
     const { headers, client } = captureUsage('global')
     await client.fetchUsage('pt-x')
     expect(headers.length).toBeGreaterThan(0)
@@ -184,8 +181,7 @@ describe('用量查询的 sash 头按区域附加', () => {
     expect(headers[0]!['cosy-machinetoken']).toBeUndefined()
   }, 30_000)
 
-  it('国际版的直连回退路径也带齐三个 machine 头', async () => {
-    if (!globalComponentAvailable) return
+  it.runIf(globalComponentAvailable)('国际版的直连回退路径也带齐三个 machine 头', async () => {
     const seen: Array<Record<string, string>> = []
     const fetchImpl = (async (url: string | URL, init?: RequestInit) => {
       const target = String(url)

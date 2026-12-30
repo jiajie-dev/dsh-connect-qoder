@@ -24,12 +24,7 @@ export const en = {
   'row.expand': 'Expand',
   'row.collapse': 'Collapse',
 
-  // ---- Settings page (settings.section) ----
-  // The nav-rail label doubles as the DOM anchor the composer's Settings button
-  // looks for (see `settings-jump.ts`), so it must equal what the shell renders
-  // — which is exactly this key. Two languages are both ours, so the search
-  // string cannot drift from the registered one.
-  'section.label': 'Qoder',
+  // ---- 插件详情页内嵌设置卡 ----
   'section.title': 'Qoder (Lingma) accounts, credits & models',
   'row.tabCn': 'CN',
   'row.tabGlobal': 'Global',
@@ -38,10 +33,7 @@ export const en = {
   'row.tabSwitchAria': 'Offer the {region} provider to DSH',
   'row.tabEnableLabel': 'Enable',
   'row.tabOffNotice': 'Off — enable this region to add a PAT and restore service.',
-  'row.regionEnableLabel': 'Enable {region}',
   'row.regionEnableShort': 'Enable',
-  'row.regionEnabled': 'Enabled',
-  'row.regionDisabled': 'Disabled',
 
   // ---- Card sections (accounts / models / diagnostics) ----
   // The card carries two unrelated jobs — running an account (who serves, how much
@@ -56,7 +48,6 @@ export const en = {
   'row.panelAria': 'Card sections',
   // The section heading above the settings card on the bundle page. The Host
   // already uses h4 section titles for its own Components / Source sections.
-  'row.settingsTitle': 'Settings',
   'row.diagHint': 'What this page read. Read-only.',
   'row.diagRegion': 'Region',
   'row.diagDomain': 'Upstream domain',
@@ -72,14 +63,6 @@ export const en = {
   'row.diagNoFailures': 'Nothing reported.',
 
   // ---- PAT / account list ----
-  'row.patLabel': 'PAT (Personal Access Token)',
-  'row.patPlaceholder': 'pt-… paste here; empty reads the environment variable',
-  'row.patHint': 'Stored locally in the plugin configuration only. Takes precedence over the environment variable.',
-  'row.patEnvHint': 'You may also set the environment variable {var}',
-  'row.accountsHint': 'Account serving this region (settings → env → vault).',
-  'row.accountSelectLabel': 'Account in effect',
-  'row.accountSelectAuto': 'Auto — settings, then env, then vault',
-  'row.accountSelectAria': 'Choose which account serves this region',
   'row.accountsScanning': 'Re-reading…',
   // 首次加载的一瞬。此前这段时间渲染的是「未登录 / 请填写 PAT」的引导，
   // 而实际上账号正在飞回来的路上——用户看到的第一屏是错的（issue #77 同族）。
@@ -88,10 +71,7 @@ export const en = {
   'row.accountSourceEnv': 'environment PAT',
   'row.accountSourceVault': 'vault',
   'row.accountUnnamed': 'Unnamed account',
-  'row.accountRemoving': 'Removing the account…',
-  'row.accountsWriteFailed': 'The account change was not saved: {message}',
   'row.selectionLostHint': 'The saved account no longer exists among the available PATs.',
-  'row.selectionLostMessage': 'Saved account is gone. Pick a current one above; adding a PAT alone won\'t restore it.',
 
   // ---- Credential rejected ----
   'row.credentialRejectedTitle': 'Qoder refused this account\'s PAT',
@@ -111,7 +91,6 @@ export const en = {
   'row.transferExported': 'Exported {count} account(s) to {fileName}.',
   'row.transferImport': 'Import accounts',
   'row.transferImporting': 'Importing…',
-  'row.transferPreviewing': 'Reading the file…',
   'row.transferPreviewTotal': '{total} account(s) in the file — untick what should stay out. Accounts already stored here are overwritten by the import.',
   'row.transferImportConfirm': 'Import {count} account(s)',
   'row.transferImported': 'Imported {imported} account(s); {skipped} skipped (no token, or belongs to the other region).',
@@ -144,7 +123,6 @@ export const en = {
 
   // ---- Credits ----
   'row.creditsError': 'Credit query unavailable: {message}',
-  'row.usageTitle': 'Credits',
   'row.usageUnavailable': 'Credits unavailable (no PAT added, or Qoder did not respond).',
   // ---- Campaigns (活动) ----
   'row.campaignsTitle': 'Campaigns',
@@ -160,15 +138,9 @@ export const en = {
   'row.campaignDetails': 'View details',
   'row.campaignClaimable': 'Claimable',
   'row.campaignClaimed': 'Claimed',
-  'row.usageBucketBase': 'Base quota',
   'row.usageBucketAddon': 'Add-on quota',
-  'row.usageBucketOrg': 'Org quota',
-  'row.usageUsed': 'used',
   'row.usageTotal': 'total',
   'row.usageExpiresAt': 'expires {at}',
-  'row.usageExpired': 'expired',
-  'row.refreshUsage': 'Refresh credits',
-  'row.refreshingUsage': 'Refreshing credits…',
 
   // ---- Models ----
   'row.modelsTitle': 'Models',
@@ -189,9 +161,7 @@ export const en = {
   // "Can disable thinking" checkbox as one of the selectable levels.
   'row.modelReasoningOff': 'Off',
   'row.modelReasoningFollowUpstream': 'Upstream default',
-  'row.modelReasoningFollowUpstreamNamed': '{effort} (upstream default)',
 
-  'row.modelMultimodal': 'Multimodal',
   'row.modelFree': 'Free',
   // 「免费」徽标的悬停：上游对这个徽标只给一个 `is_free` 布尔量，没有 description /
   // 时段 / 链接可引用，所以这句是插件自己写的解释。判据仍是上游的（倍率 0），
@@ -206,9 +176,6 @@ export const en = {
   'row.modelImage': 'Image',
   'row.modelImageText': 'This model is documented as text-only — it does not accept image input',
   'row.modelImageUnverified': 'Native multimodal support is not verified for this model; leave it off unless you know it accepts images',
-  'row.modelOff': 'Can disable thinking',
-  'row.modelOffHint': 'Offer the off thinking level',
-  'row.modelFallback': 'Built-in catalog (upstream unreachable)',
   // 负载档位（上游 model/list 的 status），照 workbuddy 的 busy 图标五档；
   // 悬停是这五个词，图标颜色与档位一一对应。
   'row.loadIdle': 'Idle',
@@ -216,7 +183,6 @@ export const en = {
   'row.loadBusy': 'Slightly congested',
   'row.loadCongested': 'Extremely congested',
   'row.loadUnavailable': 'Unavailable',
-  'row.modelNoProbe': 'Test',
   'row.modelUnknown': 'Unknown',
   'row.modelCapabilityPending': 'Only capabilities advertised by Qoder are shown.',
   'row.probe': 'Test',
@@ -245,7 +211,6 @@ export const en = {
   'row.probeUnavailable': '✗ Qoder did not respond',
   'row.probeFailed': '✗ Test failed',
   'row.probeFailedStatus': '✗ Test failed (HTTP {status})',
-  'row.probeError': 'Could not run the test: {message}',
   'row.cheer': 'Star on GitHub',
   'row.docsHint': 'How to create a PAT?',
 
@@ -272,9 +237,6 @@ export const en = {
   'row.poolLogCheckinDone': 'Check-in finished',
   'row.poolTesting': 'Testing…',
   'row.poolBusyHint': 'Testing accounts one by one…',
-  'row.poolTargetAuto': 'Auto',
-  'row.poolTargetFree': 'Auto-picked free model: {model}',
-  'row.poolTargetPreferred': 'Your chosen model: {model}',
   'row.poolTargetCurrentPreferred': 'Current: {model} (your choice).',
   'row.poolTargetCurrentFree': 'Current: {model} (auto-picked free model).',
   'row.poolTargetNone': 'No zero-multiplier model to test with in this region.',
@@ -291,8 +253,6 @@ export const en = {
   'row.poolTargetStale': 'The target model you saved is no longer offered: {model}',
   'row.poolTargetStaleHint': 'Target model is gone from the catalog. Pick another or use Auto.',
   'row.poolTargetStaleClear': 'Switch back to automatic',
-  'row.poolTargetStaleShort': 'target model unavailable',
-  'row.poolTargetNoneShort': 'no free model',
   'row.poolColumnAccount': 'Account',
   'row.poolColumnCredits': 'Credits',
   'row.poolColumnProbe': 'Status',
@@ -348,7 +308,6 @@ export const en = {
   'row.poolProbeSourceUnknown': 'unknown source',
   'row.poolProbeReason': 'Reason: {message}',
   'row.poolProbeOtherModel': 'tested on {model}',
-  'row.poolProbeOtherModelHint': 'This result is about a different model — it says nothing about the currently selected one. Qoder rate-limits per model, so the same account can be fine on one and throttled on another.',
   'row.poolEnabled': 'Enable the account pool',
   'row.poolEnabledHint': 'On: automatic failover. Off: use the selected account only.',
   'row.poolModeAuto': 'Auto switch',
@@ -365,8 +324,6 @@ export const en = {
   'row.poolAutoCheckinPending': '{count} still to retry',
   'row.poolAutoCheckinFailed': 'Last failed: {message}',
   'row.poolAutoCheckinLastResult': 'Last result: {message}',
-  'row.poolManualAccountLabel': 'Which account to use',
-  'row.poolManualAccountNone': 'No account in effect',
   'row.poolTargetLabel': 'Test model (shared by all accounts)',
   'row.poolTargetHint': 'All accounts use one test model; "Auto" picks a free model.',
   'row.poolTargetAutoOption': 'Auto (free model)',
@@ -378,7 +335,6 @@ export const en = {
   'row.poolSaved': 'Save',
   'row.poolSaving': 'Saving…',
   'row.poolSaveFailed': 'Could not save: {message}',
-  'row.poolSavedStaleRefresh': 'Saved, but the panel could not re-read it. The value is stored; the next refresh will show it.',
   'row.poolDiscard': 'Discard changes',
   'row.poolDirty': '● Unsaved changes',
   'row.poolLogTitle': 'Activity',
@@ -397,8 +353,6 @@ export const en = {
   // 「本区域没有免费模型」，于是用户去翻模型目录，而实际可能只是成员都没有
   // 可用的 PAT（幽灵 id 被跳过）。
   'row.poolLogTestNoneRan': 'Nothing was tested: no checked account in this pool has a usable PAT right now.',
-  'row.poolMembersTitle': 'Account list',
-  'row.poolMembersHint': 'Only ticked accounts take part in automatic switching, check-in and testing.',
   'row.poolSelectAll': 'Select all',
   'row.poolSelectNone': 'Clear all',
   'row.poolSelectedCount': '{count} of {total} selected',
@@ -447,7 +401,6 @@ export const en = {
   // which otherwise told the user "confirm the plugin is up to date" while the
   // plugin was already current.)
   'row.poolErrRouteMissing': 'This app build does not support the batch API. Restart the app; do not reinstall or upgrade the plugin.',
-  'row.requestFailed': 'Request failed',
   'row.requestFailedHint': 'Refresh failed — showing the last loaded data: {message}',
 
   // ---- Composer credits ----
@@ -542,11 +495,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.expand': '展开',
   'row.collapse': '收起',
 
-  // ---- 设置页（settings.section）----
-  // 导航标签同时是 composer 那颗「设置」按钮在 DOM 里要找的锚点
-  // （见 `settings-jump.ts`）：外壳渲染的就是这个键的值，而两个语种都在本仓库里，
-  // 所以「找的」与「注册的」不可能漂移。
-  'section.label': 'Qoder',
+  // ---- 插件详情页内嵌设置卡 ----
   'section.title': 'Qoder（通义灵码）账号、积分与模型',
   'row.tabCn': '国内版',
   'row.tabGlobal': '国际版',
@@ -555,10 +504,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.tabSwitchAria': '是否向 DSH 提供{region}供应商',
   'row.tabEnableLabel': '启用',
   'row.tabOffNotice': '未启用，模型不再提供；启用后可添加 PAT 并恢复服务。',
-  'row.regionEnableLabel': '启用{region}',
   'row.regionEnableShort': '启用',
-  'row.regionEnabled': '已启用',
-  'row.regionDisabled': '未启用',
 
   // ---- 卡片分栏（账号 / 模型 / 诊断） ----
   // 卡片上并着两件互不相干的事：运维账号（谁在服务、剩多少、池里哪几个）与编辑
@@ -570,7 +516,6 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.panelCapabilities': '能力',
   'row.panelDiag': '诊断',
   'row.panelAria': '卡片分区',
-  'row.settingsTitle': '设置',
   'row.diagHint': '本页实际读到的数据，只读。',
   'row.diagRegion': '区域',
   'row.diagDomain': '上游域名',
@@ -586,24 +531,13 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.diagNoFailures': '没有报错。',
 
   // ---- PAT / 账号列表 ----
-  'row.patLabel': 'PAT（Personal Access Token）',
-  'row.patPlaceholder': 'pt-… 粘贴到这里；留空则读环境变量',
-  'row.patHint': '只在本地保存到插件配置。优先于环境变量。',
-  'row.patEnvHint': '也可设置环境变量 {var}',
-  'row.accountsHint': '本区域生效账号（设置 → 环境变量 → 保险库）。',
-  'row.accountSelectLabel': '生效账号',
-  'row.accountSelectAuto': '自动 —— 设置 → 环境变量 → 保险库',
-  'row.accountSelectAria': '选择哪个账号服务本区域',
   'row.accountsScanning': '正在读取…',
   'row.accountsLoading': '正在加载账号…',
   'row.accountSourceSettings': '设置 PAT',
   'row.accountSourceEnv': '环境变量 PAT',
   'row.accountSourceVault': '保险库',
   'row.accountUnnamed': '未命名账号',
-  'row.accountRemoving': '正在删除账号…',
-  'row.accountsWriteFailed': '账号改动未保存：{message}',
   'row.selectionLostHint': '已保存的账号已不在可用的 PAT 之中。',
-  'row.selectionLostMessage': '已保存账号不存在，请在上方重选；只加 PAT 不会恢复。',
 
   // ---- 凭据被拒 ----
   'row.credentialRejectedTitle': 'Qoder 拒绝了这个账号的 PAT',
@@ -623,7 +557,6 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.transferExported': '已导出 {count} 个账号到 {fileName}。',
   'row.transferImport': '导入账号',
   'row.transferImporting': '正在导入…',
-  'row.transferPreviewing': '正在读取文件…',
   'row.transferPreviewTotal': '文件中共 {total} 个账号——不需要的请取消勾选。导入会覆盖这里已存储的同名账号。',
   'row.transferImportConfirm': '导入 {count} 个账号',
   'row.transferImported': '已导入 {imported} 个账号；跳过 {skipped} 个（缺 token，或属于另一个区域）。',
@@ -651,7 +584,6 @@ export const zh: Record<QoderSettingsKey, string> = {
 
   // ---- 积分 ----
   'row.creditsError': '积分查询失败：{message}',
-  'row.usageTitle': '额度',
   'row.usageUnavailable': '额度暂不可用（未添加 PAT，或 Qoder 未响应）。',
   // ---- 活动 ----
   'row.campaignsTitle': '活动',
@@ -667,15 +599,9 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.campaignDetails': '查看详情',
   'row.campaignClaimable': '可领取',
   'row.campaignClaimed': '已领取',
-  'row.usageBucketBase': '基础额度',
   'row.usageBucketAddon': '附加额度',
-  'row.usageBucketOrg': '组织额度',
-  'row.usageUsed': '已用',
   'row.usageTotal': '总量',
   'row.usageExpiresAt': '{at} 到期',
-  'row.usageExpired': '已到期',
-  'row.refreshUsage': '刷新额度',
-  'row.refreshingUsage': '正在刷新额度…',
 
   // ---- 模型 ----
   'row.modelsTitle': '模型',
@@ -694,9 +620,7 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.modelReasoningLabel': '思考强度',
   'row.modelReasoningOff': '关闭思考',
   'row.modelReasoningFollowUpstream': '跟随上游默认',
-  'row.modelReasoningFollowUpstreamNamed': '{effort}（上游默认）',
 
-  'row.modelMultimodal': '多模态',
   'row.modelFree': '免费',
   // 见 en 侧同名注释：上游只给 `is_free` 布尔量，这句解释由插件自己写。
   'row.modelFreeHint': '倍率为 0，不消耗积分',
@@ -707,16 +631,12 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.modelImage': '图片',
   'row.modelImageText': '厂商文档标注该模型为纯文本，不接收图片输入',
   'row.modelImageUnverified': '该模型的原生多模态能力未经核实；除非你确定它能读图，否则请保持关闭',
-  'row.modelOff': '可关闭思考',
-  'row.modelOffHint': '为该模型提供「关闭思考」档位',
-  'row.modelFallback': '内置目录（上游暂不可达）',
   // 负载档位悬停（见 en 侧同名注释）。
   'row.loadIdle': '空闲',
   'row.loadNormal': '正常',
   'row.loadBusy': '轻微拥堵',
   'row.loadCongested': '极度拥堵',
   'row.loadUnavailable': '不可用',
-  'row.modelNoProbe': '测试',
   'row.modelUnknown': '未知',
   'row.modelCapabilityPending': '仅展示 Qoder 接口明确公布的模型能力。',
   'row.probe': '测试',
@@ -745,7 +665,6 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.probeUnavailable': '✗ Qoder 未正常响应',
   'row.probeFailed': '✗ 测试失败',
   'row.probeFailedStatus': '✗ 测试失败（HTTP {status}）',
-  'row.probeError': '无法执行测试：{message}',
   'row.cheer': '鼓励一下',
   'row.docsHint': '如何创建 PAT？',
 
@@ -768,9 +687,6 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.poolLogCheckinDone': '签到完成',
   'row.poolTesting': '测试中…',
   'row.poolBusyHint': '正在逐个测试账号…',
-  'row.poolTargetAuto': '自动',
-  'row.poolTargetFree': '自动选中的免费模型：{model}',
-  'row.poolTargetPreferred': '你指定的模型：{model}',
   'row.poolTargetCurrentPreferred': '当前：{model}（你指定）。',
   'row.poolTargetCurrentFree': '当前：{model}（自动挑选的免费模型）。',
   'row.poolTargetNone': '本区域没有可用来测试的倍率为 0 的免费模型。',
@@ -787,8 +703,6 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.poolTargetStale': '你保存的目标模型已不在目录中：{model}',
   'row.poolTargetStaleHint': '目标模型已不在目录，请改选或切回自动。',
   'row.poolTargetStaleClear': '切回自动',
-  'row.poolTargetStaleShort': '目标模型已失效',
-  'row.poolTargetNoneShort': '无免费模型',
   'row.poolColumnAccount': '账号',
   'row.poolColumnCredits': '积分',
   'row.poolColumnProbe': '状态',
@@ -842,7 +756,6 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.poolProbeSourceUnknown': '检测（来源未知）',
   'row.poolProbeReason': '原因：{message}',
   'row.poolProbeOtherModel': '测的是 {model}',
-  'row.poolProbeOtherModelHint': '这条结论是针对另一个模型的，对当前选中的模型不作数。Qoder 按模型限流，同一个账号可能在一个模型上正常、在另一个上被限。',
   'row.poolEnabled': '启用账号池',
   'row.poolEnabledHint': '开：失败自动切换；关：固定使用所选账号。',
   'row.poolModeAuto': '自动换号',
@@ -856,8 +769,6 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.poolAutoCheckinPending': '待重试 {count} 个',
   'row.poolAutoCheckinFailed': '上次失败：{message}',
   'row.poolAutoCheckinLastResult': '上次结果：{message}',
-  'row.poolManualAccountLabel': '使用哪个账号',
-  'row.poolManualAccountNone': '当前没有生效的账号',
   'row.poolTargetLabel': '测试模型（所有账号共用）',
   'row.poolTargetHint': '所有账号共用同一测试模型；「自动」会选免费模型。',
   'row.poolTargetAutoOption': '自动（选免费模型）',
@@ -869,7 +780,6 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.poolSaved': '保存',
   'row.poolSaving': '保存中…',
   'row.poolSaveFailed': '保存失败：{message}',
-  'row.poolSavedStaleRefresh': '已保存，但面板未能重新读取。设置已写入；下次刷新后会显示。',
   'row.poolDiscard': '放弃修改',
   'row.poolDirty': '● 有未保存的修改',
   'row.poolLogTitle': '活动记录',
@@ -885,8 +795,6 @@ export const zh: Record<QoderSettingsKey, string> = {
   'row.poolLogBatchFailed': '批量操作失败 —— 没有执行：{message}',
   // 同英文侧：这一行没结果 ≠ 整批没有目标。
   'row.poolLogTestNoneRan': '没有测任何账号：本池勾选的账号当前都没有可用的 PAT。',
-  'row.poolMembersTitle': '账号名单',
-  'row.poolMembersHint': '仅勾选的账号参与自动换号、签到与测试。',
   'row.poolSelectAll': '全选',
   'row.poolSelectNone': '全不选',
   'row.poolSelectedCount': '已选 {count} / {total}',
@@ -937,7 +845,6 @@ export const zh: Record<QoderSettingsKey, string> = {
   // 而不是重装或升级本插件。（对应 workbuddy 对 #86 的修复，否则会误导用户
   // "请确认插件是最新版本"，而插件其实已经是最新的。）
   'row.poolErrRouteMissing': '应用版本不支持该接口，请重启应用；不要重装或升级插件。',
-  'row.requestFailed': '请求失败',
   'row.requestFailedHint': '刷新失败——下方为上次加载的数据：{message}',
 
   // ---- 对话框积分 ----

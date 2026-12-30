@@ -7,7 +7,7 @@ import { QODER_REGIONS, QoderUpstreamClient } from '../src/upstream.ts'
 /**
  * 这个文件会**打真实上游**，所以默认不参与 `pnpm test`。
  *
- * 其余 500 条测试都跑在隔离的 `DSH_HOME` 里且不发一个网络请求；这里不一样，
+ * 其余测试都跑在隔离的 `DSH_HOME` 里且不发一个网络请求；这里不一样，
  * 它验证的是「国际版的 sash 面到底通不通」—— 那个事实只能问上游。
  *
  * 跑法：
@@ -62,40 +62,30 @@ function vaultPat(region: 'cn' | 'global'): string | undefined {
 const REGIONS = ['cn', 'global'] as const
 
 describe.skipIf(!LIVE)('两族令牌：chat 用旧的，sash 用新的（需要真实凭据与网络）', () => {
-  it.each(REGIONS)('%s —— 积分读得到（sash 面）', async region => {
+  describe.each(REGIONS)('%s', region => {
     const pat = vaultPat(region)
-    if (pat === undefined) {
-      // This machine has no credential for the region; nothing to assert. Skipping
-      // is honest here — inventing a PAT would make the test lie.
-      expect(pat).toBeUndefined()
-      return
-    }
-    const usage = await new QoderUpstreamClient(region).fetchUsage(pat)
+
+    // 无该区域凭据时显式 skip，不把「没测」记成通过。
+    it.skipIf(pat === undefined)('积分读得到（sash 面）', async () => {
+    const token = vaultPat(region) ?? ''
+    const usage = await new QoderUpstreamClient(region).fetchUsage(token)
     // 国际版此前恒为 undefined / 抛 401。`userQuota` 是 creditsOf 读的那一份。
     expect(usage).toBeDefined()
     expect(usage?.userQuota).toBeDefined()
-  }, 60_000)
+    }, 60_000)
 
-  it.each(REGIONS)('%s —— 签到活动读得到（sash 面）', async region => {
-    const pat = vaultPat(region)
-    if (pat === undefined) {
-      expect(pat).toBeUndefined()
-      return
-    }
-    const campaigns = await new QoderUpstreamClient(region).fetchCampaigns(pat)
+    it.skipIf(pat === undefined)('签到活动读得到（sash 面）', async () => {
+    const token = vaultPat(region) ?? ''
+    const campaigns = await new QoderUpstreamClient(region).fetchCampaigns(token)
     // 国际版此前恒为 401。每日活动是 CLAIM_BENEFIT 那一条（VIEW_DETAILS 是纯展示）。
     expect(campaigns.some(c => c.actionType === 'CLAIM_BENEFIT')).toBe(true)
-  }, 60_000)
+    }, 60_000)
 
-  it.each(REGIONS)('%s —— 对话仍然可用（chat/cosy 面没被换令牌打断）', async region => {
-    const pat = vaultPat(region)
-    if (pat === undefined) {
-      expect(pat).toBeUndefined()
-      return
-    }
+    it.skipIf(pat === undefined)('对话仍然可用（chat/cosy 面没被换令牌打断）', async () => {
+    const token = vaultPat(region) ?? ''
     let gotDelta = false
     await new QoderUpstreamClient(region).chatStream(
-      pat,
+      token,
       'qfmodel',
       [{ role: 'system', content: 'say ok' }, { role: 'user', content: 'hi' }],
       {
@@ -106,7 +96,8 @@ describe.skipIf(!LIVE)('两族令牌：chat 用旧的，sash 用新的（需要�
       },
     )
     expect(gotDelta).toBe(true)
-  }, 60_000)
+    }, 60_000)
+  })
 
   it('两个区域各自用自己的网关与 openapi（不共用）', () => {
     // 纯断言，防止将来把某区域的 baseUrl 写成另一个区域的。

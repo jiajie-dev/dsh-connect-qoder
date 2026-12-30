@@ -1,13 +1,11 @@
-import { readFileSync } from 'node:fs'
 import type { UserConfig } from 'tsdown'
+import { buildDefine, packageIdentity } from './build-define.mjs'
 
 /**
  * Read the package identity once. Both the browser bundle's module id and the
  * injected version derive from it, so a rename cannot leave one of them behind.
  */
-const PACKAGE = JSON.parse(
-  readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
-) as { name: string, version: string }
+const PACKAGE = packageIdentity as { name: string, version: string }
 
 /**
  * The browser bundle's `window.__ModuleLoader__` id.
@@ -28,25 +26,16 @@ const PACKAGE = JSON.parse(
  * stable identifier: it backs the settings namespace and the `/plugins/<id>/…`
  * routes, and is not this value.
  */
-export const PLUGIN_ID = PACKAGE.name
+export const PLUGIN_ID: string = PACKAGE.name
 
 /** The npm version, injected into `src/version.ts` at build time. */
 const PACKAGE_VERSION = PACKAGE.version
 
 /**
- * Build-time constants injected into the source (`src/version.ts`).
- *
- * The **package name** is injected alongside the version because the browser
- * half needs it as a runtime string: it addresses the bundle by installed
- * package name (model-picker label, and the plugin-market fallback used when the
- * settings jump cannot find its nav row). The configuration page itself is a
- * `settings.section` keyed by `id` since 1.18.0 — it no longer depends on
- * `plugins.bundle.config` / `plugins.row.config` keying.
+ * Build-time constants injected into the source (`src/version.ts`), shared by
+ * all three configs via `build-define.mjs`.
  */
-const BUILD_DEFINE = {
-  __DSH_QODER_VERSION__: JSON.stringify(PACKAGE_VERSION),
-  __DSH_QODER_PACKAGE_NAME__: JSON.stringify(PLUGIN_ID),
-}
+const BUILD_DEFINE = buildDefine
 
 /**
  * Client-side packages must stay external: the shell registers them in its

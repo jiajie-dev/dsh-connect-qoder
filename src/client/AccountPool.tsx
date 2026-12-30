@@ -60,14 +60,6 @@ import { probeLabelOf, probeResultView } from './probe-label.ts'
 import { probeAgeText, probeSourceText } from './probe-age.ts'
 import { PROBE_INPUT_TOKEN_CHOICES } from '../probe.ts'
 import { remainingText, todayCheckinOpenMs, nextCheckinTime } from './remaining.ts'
-import type { QoderActivityCheckinEntry } from '../activity-log.ts'
-
-/** 池日志行的时间戳：只要时钟（日志是「刚刚/刚才」的语境，不需要日期）。 */
-function formatClock(atMs: number): string {
-  const d = new Date(atMs)
-  const pad = (n: number): string => String(n).padStart(2, '0')
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
-}
 import {
   draftBaseFor,
   effectiveMemberIds,
@@ -77,28 +69,10 @@ import {
 import { isFileContentionWriteError, writePoolPreferences } from './account-selection.ts'
 import type { QoderAccountScope } from './account-selection.ts'
 
-/** 客户端写进落盘活动记录的文本行。 */
-interface PoolLogTextEntry {
-  atMs: number
-  text: string
-  tone: 'ok' | 'warn' | 'error' | 'info'
-}
-
-/** 一行活动记录：客户端文本行，或宿主写的签到事实（渲染时按语种翻译）。 */
-type PoolLogEntry = PoolLogTextEntry | QoderActivityCheckinEntry
+import { PoolLog, type PoolLogEntry, type PoolLogTextEntry } from './PoolLog.tsx'
 
 /** 活动日志条数上限（超出裁最旧）。 */
 const LOG_LIMIT = 50
-
-/**
- * 「使用哪个账号」下拉里代表「当前没有任何账号在生效」的哨兵值。
- *
- * 不能用 `''`：那正是「自动（设置 → 环境变量 → 保险库）」这个**真实选项**的
- * 值。共用会让下拉在没有生效账号时显示成「自动」，等于替用户宣称了一个他没做
- * 过的选择——而这正是这个控件存在的意义所在（不显示看起来正常、实际没在跑的
- * 东西）。哨兵带下划线前缀，不可能与真实账号 id 撞上（id 形如 `pat-<hex>`）。
- */
-const MANUAL_ACCOUNT_NONE = '__none__'
 
 /** The preferences the card edits as a draft. */
 export interface PoolPreferences {
@@ -917,22 +891,6 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
    * 反复防的「显示 A、实际记 B」。
    */
   const poolRunning = saved.enabled
-  // 同名计数只依赖账号列表，整块算一次即可（每次 map 里重算就是 O(n²)）。
-  const accountCounts = nameCountsOf(pool?.accounts ?? [])
-  /**
-   * 「谁在服务」这一槽：池关着时是选号下拉，池开着时是「当前使用」芯片。
-   *
-   * 两者是同一个问题的两半，所以共用一个位置。此前下拉在设置区里独占一行，
-   * 于是同一个账号名在一屏上出现三次（标题芯片、那一行、成员表），读起来像
-   * 机器拼的而不是设计出来的。
-   *
-   * workbuddy 同构（94c339f）。qoder 的差异保留：下拉里有「自动」这个真实
-   * 第三态（设置 → 环境变量 → 保险库三级回退），不能照抄 workbuddy 那个没有
-   * 自动项的下拉。
-   */
-  // 「使用哪个账号」已去掉：改为直接点表格里的账号名选中（见下方 row click）。
-  const manualPicker = null
-
   /**
    * 「在用」与「在池里」是正交的两件事。
    *
@@ -974,15 +932,11 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
         {/* 积分开关**不在这里**：它已搬进设置区顶部那两行（形状照
             dsh-connect-trae 的「在输入框工具栏显示积分读数」）。标题行只剩
             标题与右端的状态芯片——一个是名字，一个是状态，各归各位。 */}
-        {/* 「谁在服务」只有一处答案：池关着是选号下拉（名字由控件自己带着，
-            再挂一枚芯片就是同一件事写两遍），池开着是「当前使用」芯片。
-            workbuddy 同构（94c339f）。
+        {/* 「谁在服务」只由当前账号芯片回答；内嵌形态由宿主标题呈现。
             池里一个能用的都没有时，宿主把 `current` 全部置为 false 并给
             `servingUnavailable`——这时芯片改说「没有账号在服务」，而不是让
             它凭空消失：位置空了会让人以为卡片坏了。 */}
-        {manualPicker !== null
-          ? manualPicker
-          : embedded
+        {embedded
             ? null
             : currentAccount === undefined
             ? pool?.servingUnavailable === true
@@ -1534,34 +1488,13 @@ export function AccountPool(props: AccountPoolProps): ReactNode {
           一侧的改动不影响另一侧，而这一行只是把它换了个说法再说一遍。 */}
 
       {/* Activity log */}
-      <div className={`dsm-qoder-pool-log${logOpen ? ' dsm-qoder-pool-log-open' : ''}`}>
-        <div className="dsm-qoder-pool-log-head">
-          <button
-            type="button"
-            className="dsm-qoder-pool-log-toggle"
-            aria-expanded={logOpen}
-            aria-label={`${t(logOpen ? 'row.collapse' : 'row.expand')}: ${t('row.poolLogTitle')}`}
-            onClick={() => { setLogOpen(value => !value) }}
-          >
-            <span>{t('row.poolLogTitle')}</span>
-            {log.length === 0 ? null : (
-              <span className="dsm-qoder-pool-log-count">{t('row.poolLogCount', { count: String(log.length) })}</span>
-            )}
-            <span className="dsm-qoder-chevron" aria-hidden="true" />
-          </button>
-          <button type="button" className="dsm-btn dsm-btn-outline dsm-qoder-pool-log-clear" onClick={() => { clearLog() }}>{t('row.poolLogClear')}</button>
-        </div>
-        <div className="dsm-qoder-pool-log-body" hidden={!logOpen}>
-          {log.length === 0
-            ? <div className="dsm-qoder-pool-log-empty">{t('row.poolLogEmpty')}</div>
-            : [...log].map((entry, index) => (
-              <div key={`${entry.atMs}-${index}`} className="dsm-qoder-pool-log-row">
-                <span className="dsm-qoder-pool-log-time">{formatClock(entry.atMs)}</span>
-                <span className={`dsm-qoder-pool-log-text dsm-qoder-pool-log-${logToneOf(entry)}`}>{logTextOf(t, entry)}</span>
-              </div>
-            ))}
-        </div>
-      </div>
+      <PoolLog
+        log={log}
+        logOpen={logOpen}
+        t={t}
+        onToggle={() => { setLogOpen(value => !value) }}
+        onClear={() => { clearLog() }}
+      />
       {/* 内嵌形态：删除确认浮层锚在按钮下方，行内「删除」按钮不替换、不变宽 */}
       {embedded && confirmDeleteId !== undefined && confirmAnchor !== undefined
         ? createPortal(
@@ -1673,14 +1606,8 @@ function RenderSettings(props: {
         <span className="dsm-qoder-chevron" aria-hidden="true" />
       </button>
       <div className={`dsm-qoder-pool-settings${advancedOpen ? ' dsm-qoder-pool-settings-open' : ''}`}>
-      {/* 「使用哪个账号」**不在这里**：它搬进了标题行，与「当前使用」芯片共用
-          一个槽位（见本文件顶部的 `manualPicker`）。同一屏上第三次复述同一个
-          账号名，正是让页面读起来像机器拼的那处重复。
-          「启用账号池」**也不在这里**：它是整页的模式选择器，现在站在标题正下方
-          （模式条）。这里剩下的是手动**测试**需要的两个设置，所以池关着时它们
-          仍然够得着。 */}
-      {/* 「使用哪个账号」已经搬进标题行（`manualPicker`），判据不变：只在池
-          **确实**关闭时出现，用 `saved.enabled` 而不是草稿。 */}
+      {/* 这里只剩手动**测试**需要的两个设置，所以池关着时它们仍然够得着。
+           「启用账号池」是整页的模式选择器，站在标题正下方（模式条）。 */}
       <div className="dsm-qoder-pool-set">
         <div className="dsm-qoder-pool-set-copy">
           <b>{t('row.poolTargetLabel')}</b>
@@ -1789,35 +1716,6 @@ function parseCheckinRow(value: unknown): QoderWebPoolCheckinRow | undefined {
   }
 }
 
-/** 文本行或宿主结构化签到事实的语气。 */
-function logToneOf(entry: PoolLogEntry): PoolLogTextEntry['tone'] {
-  if (!isCheckinEntry(entry)) return entry.tone
-  return entry.status === 'failed' ? 'warn' : 'ok'
-}
-
-/** 一行签到日志的文案（三态各说各的，`already` 不能写成失败）。 */
-function logTextOf(t: Translate, entry: PoolLogEntry): string {
-  if (!isCheckinEntry(entry)) return entry.text
-  if (entry.status === 'claimed') {
-    return entry.credit === undefined
-      ? t('row.poolLogCheckinClaimed', { accountName: entry.accountName })
-      : t('row.poolLogCheckinClaimedAmount', { accountName: entry.accountName, credit: String(entry.credit) })
-  }
-  if (entry.status === 'already') {
-    return t('row.poolLogCheckinAlready', { accountName: entry.accountName })
-  }
-  // 失败原因理论上总有（上游错误消息）；万一没有就退回「未知」这个通用词，
-  // 而不是让整行显示成 `{message}`。
-  return t('row.poolLogCheckinFailed', {
-    accountName: entry.accountName,
-    message: entry.message ?? t('row.poolCheckinUnknown'),
-  })
-}
-
-function isCheckinEntry(entry: PoolLogEntry): entry is QoderActivityCheckinEntry {
-  return 'kind' in entry && entry.kind === 'checkin'
-}
-
 function sameIds(a: readonly string[], b: readonly string[]): boolean {
   if (a.length !== b.length) return false
   const set = new Set(b)
@@ -1864,35 +1762,4 @@ function sortAccountsByOrder(
       return left.rank - right.rank || left.index - right.index
     })
     .map(entry => entry.account)
-}
-
-/** 统计同名字号出现次数（`accountName` 为空串也算一组，显示名会是「未命名」）。 */
-function nameCountsOf(accounts: readonly QoderWebPoolAccount[]): Map<string, number> {
-  const counts = new Map<string, number>()
-  for (const account of accounts) {
-    counts.set(account.accountName, (counts.get(account.accountName) ?? 0) + 1)
-  }
-  return counts
-}
-
-/**
- * 「使用哪个账号」下拉里一个账号显示成什么。
- *
- * 同名账号必须还能分辨：同一个邮箱重新签发 PAT 会得到**两条**记录（id 由 PAT
- * 推导，是不同的），两条显示名一模一样。只显示名字的话，「我当前在用哪一条」
- * 这个问题的答案是「看不出」——用户实拍的就是这种两条同名、一条已过期的情况。
- * 重名时补 id 尾号（id 形如 `pat-0123456789abcdef`，末 4 位足够区分）。
- *
- * 这里**不**再加「使用中」后缀：下拉的选中值本身就是当前在服务的账号，头部还
- * 有一枚 `row.poolCurrentHeader` 标签，同一个事实说三遍反而是噪音。
- */
-function poolAccountLabel(
-  t: Translate,
-  account: QoderWebPoolAccount,
-  counts: ReadonlyMap<string, number>,
-): string {
-  const base = account.accountName === '' ? t('row.accountUnnamed') : account.accountName
-  return (counts.get(account.accountName) ?? 0) > 1
-    ? `${base} · ${account.accountId.slice(-4)}`
-    : base
 }

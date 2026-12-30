@@ -228,7 +228,7 @@ publish 的日志，**文件已经不在了**，只剩其间 `npm view` 等命�
 
 ```bash
 python3 -c "import json;print(json.load(open('package.json'))['version'])"   # package.json
-grep -m1 "^## 0" CHANGELOG.md                                                # CHANGELOG 顶部
+grep -m1 "^## [0-9]" CHANGELOG.md                                           # CHANGELOG 顶部版本号
 node -e 'import("./lib/index.js").then(m=>console.log(m.QODER_CONNECT_VERSION))'  # 构建期注入的运行时值
 ```
 

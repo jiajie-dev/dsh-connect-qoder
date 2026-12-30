@@ -2,7 +2,7 @@
 
 > 本文档是 `dsh-connect-qoder` 的**唯一权威发布流程**。发布前请通读一遍。
 >
-> 🤖 **由 AI 助手代跑发布时，请先读 [`docs/RELEASE_EXPERIENCE.md`](docs/RELEASE_EXPERIENCE.md)**：
+> 🤖 **由 AI 助手代跑发布时，请先读 [`docs/archive/RELEASE_EXPERIENCE.md`](docs/archive/RELEASE_EXPERIENCE.md)**：
 > 其中 §1 记着一条硬规矩 —— **`npm login` 与 `npm publish` 交给用户在自己的交互式终端执行，
 > AI 不要代跑**。0.4.3 发布当天 AI 试了 4 次全部失败（含用 `script` 伪造 pty），原因是 npm 的
 > 2FA 授权窗口**只有约 5 分钟**，人工往返转述链接赶不上；用户在自己终端跑的那一次 **49 秒**完成。
@@ -10,11 +10,11 @@
 
 ## 前置条件
 
-- npm 已登录：`npm whoami` 应显示 `jiajie-dev`（若报 `401 Unauthorized` 或 `need auth`，先按第 6 步的固定顺序重新登录）。**发布前务必重新敲一次**：token 会在后台被作废，1.3.0 发布前它就已是 401，而 1.2.1 七小时前还用同一枚发成功（见 [`docs/RELEASE_EXPERIENCE.md`](docs/RELEASE_EXPERIENCE.md) §9.1）；1.28.4 与 1.28.6 两次发布都因登录过期，直接 `npm publish` 撞上 `E404 ... PUT ... - Not found`，白试一轮。
+- npm 已登录：`npm whoami` 应显示 `jiajie-dev`（若报 `401 Unauthorized` 或 `need auth`，先按第 6 步的固定顺序重新登录）。**发布前务必重新敲一次**：token 会在后台被作废，1.3.0 发布前它就已是 401，而 1.2.1 七小时前还用同一枚发成功（见 [`docs/archive/RELEASE_EXPERIENCE.md`](docs/archive/RELEASE_EXPERIENCE.md) §9.1）；1.28.4 与 1.28.6 两次发布都因登录过期，直接 `npm publish` 撞上 `E404 ... PUT ... - Not found`，白试一轮。
 - 账号若开启 2FA（两步验证）：`npm publish` 时需**在浏览器确认一步**（见第 7 步）。**这一步请在
-  自己的交互式终端里做**，理由见 [`docs/RELEASE_EXPERIENCE.md`](docs/RELEASE_EXPERIENCE.md) §1。
+  自己的交互式终端里做**，理由见 [`docs/archive/RELEASE_EXPERIENCE.md`](docs/archive/RELEASE_EXPERIENCE.md) §1。
 - GitHub 仓库：`https://github.com/jiajie-dev/dsh-connect-qoder`（默认分支 `main`）。
-- GitHub 身份为 `jiajie-dev`（第 9 步建 Release 用 git credential 里的 token 调 API；本机没有 `gh`，不要假设它存在）。
+- GitHub 身份为 `jiajie-dev`（第 9 步建 Release 优先用 `gh`，无 `gh` 时走 GitHub API 兜底，凭据取自 `git credential fill`；本机目前没有 `gh`）。
 
 ## 每次发布的完整步骤
 
@@ -54,7 +54,7 @@ git diff --stat -- docs/assets
 ### 1. 确认代码、测试与版权
 
 ```bash
-cd ~/DshProject/dsh-connect-qoder
+cd <插件仓库目录>
 pnpm run check        # typecheck + test + build，应全部通过
 grep -F "Copyright (c) 2026 LaoDing" LICENSE
 ```
@@ -70,43 +70,30 @@ grep -F "Copyright (c) 2026 LaoDing" LICENSE
 ```bash
 # 第三方声明随包分发
 grep -F "THIRD_PARTY_NOTICES.md" package.json   # 应在 files 白名单内
-
-# 双语 README 的致谢章节仍在
-grep -F "Zhengyuuuui/qoder2api" README.md README.en.md
-grep -F "dingminhua/dsh-connect-workbuddy" README.md README.en.md
-grep -F "dsh-codex-connect" README.md README.en.md   # 唯一的 Apache-2.0 参考项
 ```
 
 核对清单：
 
 - [ ] `THIRD_PARTY_NOTICES.md` 在 `package.json` 的 `files` 白名单中，随包分发
-- [ ] README 与 README.en.md 的致谢章节列出全部参考项目及许可证
+- [ ] `THIRD_PARTY_NOTICES.md` 列出全部参考项目及许可证（README 已简化，不再重复致谢列表）
 - [ ] `dsh-codex-connect`（Apache-2.0）的声明义务在 `THIRD_PARTY_NOTICES.md` 中单独履行
 - [ ] 本轮新增/修改的源文件，头部注释标注了参考来源（现有文件都标了）
 - [ ] 若引入了新的 Qoder 相关依赖或复用了他人代码，`THIRD_PARTY_NOTICES.md` 已同步更新
 - [ ] **GPL 红线**：任何情况下都不得把 `wangtufly/QCCG`（GPL-3.0）或 `Zhengyuuuui/qoder2api` 的源码直接复制进本项目；只能参照协议行为独立实现
 
-### 2.5 宿主范围核对（peer 上界，**不得跳过**）
+### 2.5 宿主范围核对（**不得跳过**）
 
 每次发布前确认声明的宿主范围与当前 DSH 线一致。**上界写错不会让任何构建或测试失败**——它只在下一个 DSH 版本落地那一刻生效，且用户侧表现为插件**静默消失**（组合包被 `loadProfileDirectory` 跳过，只打到 stderr）。
 
 ```bash
-# 所有 dsh-* peer 必须是同一条范围，且上界带 -0（DSH 至今只发预发布）
-# ⚠️ 1.5.1 起多了 >=0.2.1-rc.1 一支、1.17.6 起又多了 >=0.2.2-rc.1 一支：
-# 每次开新宿主线，下面这条断言都必须跟着改，否则它恒为 0、恒假失败
-grep -c '">=0.1.7-rc.1 <0.2.0-0 || >=0.2.0-rc.1 <0.3.0-0 || >=0.2.1-rc.1 <0.3.0-0 || >=0.2.2-rc.1 <0.3.0-0"' package.json
-
-# 宿主线是否已经前进？有 0.3.x 的 tag 就说明该复核上界了
-git -C ../deepseek-harness tag -l 'dsh-v0.3.*'
+pnpm exec vitest run tests/dsh-line.spec.ts
 ```
 
 核对清单：
 
-- [ ] `package.json` 里全部 `dsh-*` peer 范围完全一致（`tests/dsh-line.spec.ts` 会强制这一点）
-- [ ] **下界之后的每一条宿主线都要有自己的预发布分支**：node-semver 只有当范围里*某个*比较符与该版本的 `major.minor.patch` 元组完全一致、且自身带预发布标签时，才放行预发布版本。只写 `>=0.1.7-rc.1 <0.3.0-0` 会静默排除整条 `0.2.0-rc.*`——而那正是 `@deepseek-ai/dsh` 当前的 `latest`，用户侧报 `ERESOLVE`。宿主开新线时**同时补一条分支**（`tests/dsh-line.spec.ts` 会挡）
-- [ ] 上界仍是 `<0.3.0-0`；若 DSH 已进入 0.3.x 线，先在真机或 tag 上复核再决定是否放宽，**不要只改数字**
-- [ ] 上界带 `-0` 后缀（写成 `<0.3.0` 等于不挡：DSH 至今全部 tag 都是预发布，围栏会静默失效）
-- [ ] 两条 README 的「受支持的宿主范围」表与 `package.json` 三者一致
+- [ ] `package.json` 的 `engines.dsh` 是**现行门禁**（`>=0.2.0-rc.2 <0.5.0-0`）；`tests/dsh-line.spec.ts` 钉住放行线与 0.5 预发布边界
+- [ ] 全部 `@deepseek-ai/dsh-*` peer 范围完全一致；node-semver 下界之后的每条宿主线都要有独立预发布分支，否则会静默排除整条 `0.x.y-rc.*`（`tests/dsh-line.spec.ts` 会挡）
+- [ ] 上界带 `-0` 后缀（写成 `<0.5.0` 等于不挡：DSH 至今全部 tag 都是预发布）
 - [ ] 若本次放宽了上界，已在 `CHANGELOG.md` 说明**依据**（哪些包、如何复核），而不是只写「支持新版本」
 
 ### 3. 更新版本号
@@ -118,6 +105,8 @@ git -C ../deepseek-harness tag -l 'dsh-v0.3.*'
 ### 4. 更新 CHANGELOG.md
 
 在 `CHANGELOG.md` 顶部新增一节 `## X.Y.Z (YYYY-MM-DD)`，按 `Features` / `Fixes` / `Docs` 分组记录本次变更。
+
+> 新版本统一用 `### 变更` 与 `### 验证` 两组（可选 `### 新增`）：变更写用户可感知的结果与依据，验证记实测命令与数字。历史版本的 `Features` / `Fixes` / `Docs` 分组保持原样，不回改。
 
 ### 5. 提交并打 git tag
 
@@ -149,9 +138,10 @@ git push origin vX.Y.Z
 第 1 步的 `pnpm run check` 只在**本机平台**跑过。CI 是 `ubuntu-latest` + `windows-latest` 两个 job，**本地绿不等于 Windows 绿**。
 
 ```bash
-gh run list --limit 1 --json databaseId,headSha,conclusion -q '.[0] | "\(.databaseId) \(.headSha[0:7]) \(.conclusion)"'
-gh run watch <run-id> --exit-status --interval 15
-gh run view <run-id> --json conclusion,jobs -q '.conclusion as $c | "OVERALL: \($c)", (.jobs[] | .name + " => " + .conclusion)'
+# 优先 gh；无 gh 时用 GitHub API 兜底（凭据取自 git credential fill）
+gh run list --limit 1 --json databaseId,headSha,conclusion
+# 无 gh：
+node -e "const t=require('child_process').execFileSync('git',['credential','fill'],{input:'protocol=https\nhost=github.com\n\n'}).toString().split('\n').find(l=>l.startsWith('password=')).slice(10);fetch('https://api.github.com/repos/jiajie-dev/dsh-connect-qoder/actions/runs?per_page=1',{headers:{Authorization:'Bearer '+t}}).then(r=>r.json()).then(j=>console.log(j.workflow_runs.map(r=>({id:r.id,head:r.head_sha.slice(0,7),conclusion:r.conclusion}))))"
 ```
 
 核对清单：
@@ -182,24 +172,20 @@ npm publish                                                 # 由维护者在自
 | `ENOENT ... C:\Users\<用户>\package.json` | 新开终端或 `npm login` 后 cwd 在主目录 | `cd` 到仓库目录再 `npm publish` |
 | `EOTP` / 浏览器链接 404 | 2FA 会话超时（≈4.6 分钟） | 重跑 `npm publish` 生成新链接，**无需改版本号** |
 
-> ⚠️ **`npm publish` 成功退出（exit 0）不等于版本已上线。** 本账号/包可能走 npm 的**暂存发布（staged publishing）**：此时 registry 返回 **`202 Accepted`**，npm 把它当成功（打印 `info ok`、退出码 0），但版本只是进了**暂存区**，**公开的 packument 里看不到**，用户也装不到。
->
-> **判据**：`npm publish` 只报 `PUT 202` / `info ok`（**没有** `+ @jiajie-dev/dsh-connect-qoder@X.Y.Z` 那一行），且第 8 步直连核验里 `latest` 仍是旧版本 —— 那就是**待批准**，不是失败。
->
-> **必须再由维护者用 2FA 批准**：到 npmjs.com 的 **Staged Packages** 标签页点 **Approve**；或在 npm CLI **≥ 11.15.0** 下用 `npm stage approve <stage-id>`。
+> ⚠️ **`npm publish` 成功退出（exit 0）不等于版本已上线。** 本账号/包可能走 npm 的**暂存发布（staged publishing）**：registry 返回 `202 Accepted`，npm 打印 `info ok` 并退出 0，但版本只在暂存区，用户装不到。发布成败的**唯一判据**见第 8 步的三态表（含 Approve 操作）。
 
 **作用域包**：`package.json` 的 `name` 是 `@jiajie-dev/dsh-connect-qoder`，且带 `publishConfig.access: "public"`——**没有这一项，`npm publish` 会按 restricted 报价并可能失败**。发布名与插件在 DSH 内的标识是两件事：`cordis.patch.yml` 的 entry `id`、设置命名空间、`/plugins/dsh-connect-qoder/…` 路由与 CLI 程序名**故意保持不带作用域**（改名会孤儿化老配置）。
 
-**打包内容**：`package.json` 的 `files` 字段限定只发布 `lib/`、`icons/`、`docs/assets/`、`docs/PAT.md`、`docs/PRIVACY.md`、`docs/DESIGN.md`、`docs/PROMO_BADGE.md`、`docs/DSH-0.2.1-RC1-FOLLOWUP.md`、`docs/DSH-0.2.2-RC1-FOLLOWUP.md`、`docs/DSH-0.2.2-RC2-FOLLOWUP.md`、`docs/DSH-0.2.2-RC3-FOLLOWUP.md`、`docs/DSH-0.2.2-RC5-FOLLOWUP.md`、`screenshots.json`、`cordis.patch.yml`、README 双语、`CHANGELOG.md`、`THIRD_PARTY_NOTICES.md`、`LICENSE`。`tests/`、`scripts/`、`docs/audit/` 与 `node_modules/` 不会进入发布包——`npm pack --dry-run` 的输出里若出现它们（或任何 `pt-` 样式的字符串），先修再发。
+**打包内容**：**以 `package.json` 的 `files` 字段为唯一真相**，不要另抄一份清单（手写清单已经漂移过一次）。用 `npm pack --dry-run` 看实际文件；其中若出现 `tests/`、`scripts/`、`docs/archive/audit/` 或任何 `pt-` 样式字符串，先修再发。
 
 > **README 里相对链接到的 `docs/` 文件必须在这份清单里**：README 在 npm 页面上是正文，相对链接指向包内路径，清单漏一项就是一个 404（`docs/PROMO_BADGE.md` 首次加进来时就漏过一次）。改 `files` 时对照 README 双语里的 `](docs/…)` 全量核一遍。
 
 > **改包名时必须同时核对的三处身份**（0.3.0 在这上面栽过两次，都是**静默**的）：
 > 1. `tsdown.config.ts` 的 `PLUGIN_ID` —— 客户端 bundle 在 `window.__ModuleLoader__` 声明的模块 id **必须等于包名**，否则花名册配不上行、永不 invalidate，第二次执行抛 `duplicate factory registration`（插件「启用失败」）。
-> 2. `src/client/slot-keys.ts` —— 配置卡片槽位按**包名**建键（`plugins.bundle.config` 用裸包名、`plugins.row.config` 用 `<包名>#<entry id>`），硬编码旧名会让卡片正文**整片空白且不报错**。
+> 2. `src/client/index.tsx` —— 配置卡片槽位按**包名**建键（`plugins.bundle.config` 用裸包名、`plugins.row.config` 用 `<包名>#<entry id>`），硬编码旧名会让卡片正文**整片空白且不报错**。
 > 3. profile 侧的依赖键与 `dsh.profile.bundles` —— 本地 `link:` 安装的键名也要跟着改成 scoped，否则 patch 里的 `name` 解析不到（`ERR_MODULE_NOT_FOUND`）。
 >
-> 前两处由 `tests/plugin-id.spec.ts` 钉住（含「旧写法必然失败」的回归断言与构建产物断言）。第三处是**本地 `link:` 安装**时才走到的路径，静态测试覆盖不到，真出错表现为加载 patch 时 `ERR_MODULE_NOT_FOUND`——改包名后要在本地 link 安装一次确认 profile 侧键名与 `dsh.profile.bundles` 都已跟着改成 scoped。（旧文此处写「见第 10 步」，但本文件从未有过第 10 步，该引用自加入起即悬空，已就地说明。）
+> 前两处由 `tests/plugin-id.spec.ts` 钉住（含「旧写法必然失败」的回归断言与构建产物断言）。第三处是**本地 `link:` 安装**时才走到的路径，静态测试覆盖不到，改包名后要在本地 link 安装一次确认 profile 侧键名与 `dsh.profile.bundles` 都已跟着改成 scoped。
 
 **发布前检查**（可选但推荐）：
 
@@ -218,16 +204,12 @@ npm pack --dry-run
 > 拿到 `E404`。所以「AI 跑命令 → 把链接转述给用户 → 用户切窗口确认 → 回复 AI」这条链路**必然赶不上**：
 > 0.4.3 发布当天这样试了 4 次（含用 `script` 伪造 pty 绕过 TTY 那层）**全部失败**，而用户在自己的终端
 > 里跑的那一次，**49 秒**就完成了（轮询 13 次即 `GET 200`）。实测数据见
-> [`docs/RELEASE_EXPERIENCE.md`](docs/RELEASE_EXPERIENCE.md) §1。
+> [`docs/archive/RELEASE_EXPERIENCE.md`](docs/archive/RELEASE_EXPERIENCE.md) §1。
 
 若浏览器打开的验证 URL 失效（404），重跑一次 `npm publish` 让 npm 生成新的授权链接，再在浏览器确认。
 （链接 404 = 那次 2FA 会话已过期，此时**包一个字节都没上传**，重试安全、**不需要改版本号**。）
 
-> ⚠️ **1.1.0 实测（2026-10-17）：看 `+ 包名@X.Y.Z` 那一行不足以判断成功。** 那次 2FA 没在窗口内
-> 完成，`npm publish` 却**照样打印了 `+ @jiajie-dev/dsh-connect-qoder@1.1.0` 并以 exit 0 结束**，
-> 而注册表里查无此版本（tarball 直链 404、带 token 查 404、镜像 404）。**只有第 8 步那条直连回查
-> 才作数**——`+` 行只能读作「CLI 以为成功了」。详见
-> [`docs/RELEASE_EXPERIENCE.md`](docs/RELEASE_EXPERIENCE.md) §2。
+> ⚠️ **1.1.0 实测（2026-10-17）：`+ 包名@X.Y.Z` 那一行不足以判断成功**（2FA 未完成却照样打印并以 exit 0 结束，注册表查无此版本）。发布成败**只认第 8 步的直连回查与三态表**；详见 [`docs/archive/RELEASE_EXPERIENCE.md`](docs/archive/RELEASE_EXPERIENCE.md) §2。
 
 ### 8. 验证发布成功
 
@@ -245,11 +227,19 @@ curl -s --noproxy '*' -H "Cache-Control: no-cache" https://registry.npmjs.org/@j
 
 应打印 `latest: X.Y.Z` 与本次发布时间。**再核对 tarball 的 shasum 与本地 `npm pack --dry-run` 输出一致**，确认上传的就是本次构建的代码。
 
-> ⚠️ **先看 packument，别用 tarball 直链下结论（1.2.1 实测）。** packument 与 tarball 是**两个**传播时刻：`time['X.Y.Z']` 出现（约 2 分钟）后，tarball 直链仍可能 **404 约 3 分钟**——返回的是 21 字节的 `{"error":"Not found"}`（`file` 会告诉你那是 JSON 不是 gzip）。**registry 的 `dist.shasum` 与本地 dry-run 一致即已足够**，不需要下载就能核；真要逐字节比对产物，把下载重试放宽到几分钟。把「packument 有版本 + tarball 404」读成失败，会把一次**成功**的发布误判掉。这个滞后**不是固定值**：1.4.0 那次 `latest` 翻转后 tarball 立刻就是 HTTP 200（见 [`docs/RELEASE_EXPERIENCE.md`](docs/RELEASE_EXPERIENCE.md) §10.1），所以「轮询第 N 次仍 404」不能当健康度读——判据始终是 packument 的 `time` 与 `dist.shasum`。
+**发布结果唯一判据（三态，取代正文其他各处的成败说法）**：
+
+| 观测 | 结论 | 动作 |
+| --- | --- | --- |
+| 直连 packument 出现 `time['X.Y.Z']`，且 `dist.shasum` 与本地 `npm pack --dry-run` 一致（或 `latest === X.Y.Z`） | **已上线** | 完成，继续第 9 步 |
+| `npm publish` 报 `PUT 202` / `info ok` 且**没有** `+ @jiajie-dev/dsh-connect-qoder@X.Y.Z` 行，直连 packument 仍无该版本 | **暂存待批准** | 到 npmjs.com 的 **Staged Packages** 点 **Approve**，或在 npm CLI ≥ 11.15.0 下 `npm stage approve <stage-id>`；**不要重跑 publish** |
+| `npm publish` 非 0 退出（401/404 PUT、EOTP、网络中断），或打印了 `+` 行但直连 packument 始终查不到该版本 | **未发布** | 按第 6 步报错表处理；`+` 行只代表 CLI 以为成功，不作数 |
+
+> ⚠️ **先看 packument，别用 tarball 直链下结论（1.2.1 实测）。** packument 与 tarball 是**两个**传播时刻：`time['X.Y.Z']` 出现（约 2 分钟）后，tarball 直链仍可能 **404 约 3 分钟**——返回的是 21 字节的 `{"error":"Not found"}`（`file` 会告诉你那是 JSON 不是 gzip）。**registry 的 `dist.shasum` 与本地 dry-run 一致即已足够**，不需要下载就能核；真要逐字节比对产物，把下载重试放宽到几分钟。把「packument 有版本 + tarball 404」读成失败，会把一次**成功**的发布误判掉。这个滞后**不是固定值**：1.4.0 那次 `latest` 翻转后 tarball 立刻就是 HTTP 200（见 [`docs/archive/RELEASE_EXPERIENCE.md`](docs/archive/RELEASE_EXPERIENCE.md) §10.1），所以「轮询第 N 次仍 404」不能当健康度读——判据始终是 packument 的 `time` 与 `dist.shasum`。
 
 > ⚠️ **本机 `~/.npmrc` 可能配置了本地代理**，`npm view` 与普通 `curl` 会走代理并可能读到**缓存的旧版本**，从而把一次**成功**的发布误判成失败。验证发布**只认上面那条 `--noproxy '*'` 的直连命令**，不要用裸 `npm view` 下结论。
 
-> ⚠️ **packument 本身也可能滞后几分钟**（1.28.4、1.28.6 实测：终端打印了 `+ @jiajie-dev/dsh-connect-qoder@X.Y.Z`、`prepack` 构建正常，但直连 packument 仍显示旧 `latest`）。此时**以终端的 `+` 行为准，不必反复轮询等待**；只在上一条对照表里命中真失败（401/404 PUT、EOTP、暂存未批准）时才重跑。需要确证时隔几分钟再查一次即可。
+> ⚠️ **传播滞后**：`+` 行打印后直连 packument 可能仍滞后几分钟（1.28.4、1.28.6 实测）。此时**隔几分钟复查直连命令**，不要在第一次没查到就重发 publish；重发只在三态表的「未发布」一行成立时执行。
 
 ### 9. 创建 GitHub Release（**最容易漏的一步**）
 
@@ -257,42 +247,72 @@ curl -s --noproxy '*' -H "Cache-Control: no-cache" https://registry.npmjs.org/@j
 
 ```bash
 gh release create vX.Y.Z \
-  --title "vX.Y.Z — <一句话说明>" \
+  --title "vX.Y.Z" \
   --notes-file /tmp/release-X.Y.Z.md \
   --verify-tag
 ```
 
 - **`--verify-tag`（务必带上）**：tag 必须已存在（第 5 步推过）。漏了它，命令会在 tag 不存在时**悄悄新建一个指向当前 HEAD 的 tag**。
-- **`--title` 的形态是 `vX.Y.Z — <一句话>`**（破折号 `—`，不是 tag message 里的冒号 `:`）。
 - **`--notes-file` 指向临时文件**。不要用 `--notes-from-tag`（正文会空得离谱），也不要用 `--generate-notes`。
 - 不加 `--draft`、不加 `--prerelease`；**不附任何构建产物**（本插件经 npm 分发）。
 
-**正文的形态**（注意：它与 `CHANGELOG.md` 里那一节**不是同一份文本**）：
+#### 9.1 标题规则（用户明确要求，2026-12-30 起）
+
+- **标题只写纯版本号 `vX.Y.Z`**，不带 emoji、不带 `— <一句话>`、不带任何说明文字。
+- 原因：GitHub 的 Release 侧边栏与版本列表直接取标题作为导航项；写进内容会让整列变成一长串句子，版本号反而不容易扫到。本版主线与说明全部放正文。
+- 历史 Release（`v1.28.1`–`v1.28.9`）已按此统一，新增版本不得回退到旧写法 `vX.Y.Z — <一句话>`。
+
+#### 9.2 正文规则（对齐 DSH 官方 Release 的形态）
+
+正文与 `CHANGELOG.md` **不是同一份文本**：CHANGELOG 是逐条变更记录（含验证数据与依据），Release 是给普通用户看的简短发布说明。
+
+- **版本号只在标题**：正文不写 `# vX.Y.Z …` 这类 H1、不写主题 emoji、不写 `---` 分隔线、不写 `## 一、二、三` 中文编号小节。技术事实里自带的依赖范围（如 `engines.dsh` 的 `>=0.2.0-rc.2 <0.5.0-0`）属于正文内容，不受此限。
+- **固定四组、固定顺序**：`**新增功能**` → `**体验优化**` → `**问题修复**` → `**其他变更**`。
+  - 分组标题必须**加粗**，单独占一行，前后各留一个空行；不要写成 `##` 标题或普通文本。
+  - **只保留有内容的分组**，空组直接省略，不写「无」。
+- **每条 `- ` 平铺**：一段话讲清一个变化，不嵌套子列表；行内代码/字段名用反引号（如 `autoCheckin`、`reasoningEffort: "none"`），路径与文件名也用反引号。
+- **只写用户能感知的结果**：压缩自对应版本的 `CHANGELOG.md`，不照抄验证行数、色值对比度、内部函数名等开发细节；不编造 `@贡献者` 署名（本插件单人维护，除非确有外部贡献者）。
+
+模板（示例，空组省略）：
 
 ```markdown
-# <一个主题 emoji> vX.Y.Z — <比 --title 再完整一档的一句>
+**新增功能**
 
-<本版主线，一到两段>
+- 活动记录落盘到 `.qoder-activity.<region>.json`，后台自动签到与手动批统一记录，跨插件重载与宿主重启保留。
 
----
+**体验优化**
 
-## 一、<主题>
-## 二、<主题>
+- 「账号池」改名为「账号」，与「自动运行」同级外置标题，两区各自独立圆角卡片，开关说明收进悬停。
+
+**问题修复**
+
+- 关闭思考现在显式下发 `reasoningEffort: "none"`，不再被上游默认档覆盖。
 ```
 
-- H1 带一个主题 emoji，副标题比 `--title` 更长一档。
-- 正文按 **`## 一、` `## 二、` 主题**分节，而不是照抄 CHANGELOG 的 Features / Fixes / Docs 分组：CHANGELOG 是逐条变更记录，Release 是**可独立阅读的发布公告**。
+#### 9.3 API 兜底推送的 UTF-8 硬约束（1.28.9 踩过的坑）
+
+`git push` 到 GitHub 常因连接中断失败，按第 5 步改用 GitHub API 上传 blob→tree→commit→更新 `refs/heads/main`。**命令行能成功不等于中文能正确落盘**：
+
+- Windows PowerShell 5.1 的 `Invoke-RestMethod -Body <字符串>` 在 `Content-Type: application/json`（无 `charset=utf-8`）下会把非 ASCII 字符按单字节编码成 `?`；同时无 BOM 的 `.ps1` 会被 PS 5.1 按 ANSI 解码，源码里的中文常量同样先坏一遍。1.28.9 因此出现过 commit 信息、tag 说明、Release 标题与正文全是 `????` 的事故。
+- **正确做法（二选一）**：
+  1. 用 Node `fetch` + `JSON.stringify` 发请求（Node 原生 UTF-8），最省心；
+  2. 用 PowerShell 时，脚本文件必须存成 **UTF-8 BOM**，且请求体先转成字节数组：`$bytes = [Text.Encoding]::UTF8.GetBytes($json)`，再 `Invoke-RestMethod -Body $bytes -ContentType 'application/json; charset=utf-8'`。
+- **改已有 Release 用 release ID `PATCH /releases/<id>`**，不要为了重建 tag 先删 `refs/tags/<tag>`——删过之后 `GET /releases/tags/<tag>` 可能短暂 404，而 Release 其实还在，按 ID 改最稳。
+- 改完**必须回读** `name` 与 `body` 的前几十个字符，确认中文不是 `?`，再看一眼 GitHub 页面。
 
 核对清单（**做完逐条勾掉**）：
 
-- [ ] `gh release list` 里能看到本次版本，标题以 `vX.Y.Z — ` 开头（破折号）
+- [ ] `gh release list` 里能看到本次版本，标题就是纯版本号 `vX.Y.Z`
 - [ ] Release 指向的 tag 与第 5 步推的是同一个：`gh release view vX.Y.Z --json tagName`
 - [ ] 不是 draft、不是 prerelease
 - [ ] `assets` 为空
 - [ ] 正文不是 CHANGELOG 的复制粘贴，单独读也讲得通
+- [ ] 正文不含本版版本号、H1、`---` 与中文编号小节
+- [ ] 分组标题已加粗、顺序正确、无空组，要点为 `- ` 平铺
+- [ ] 通过 API 写入的中文已回读校验（无 `????` 乱码）
 
 ```bash
-# 一次确认以上五点
+# 一次确认元数据各点
 gh release view vX.Y.Z --json name,tagName,isDraft,isPrerelease,assets
 ```
 
@@ -307,4 +327,4 @@ gh release view vX.Y.Z --json name,tagName,isDraft,isPrerelease,assets
   - `You cannot publish over the previously published versions: X.Y.Z` —— 这才是**已经发布成功**。此时第 8 步的直连核验会显示 `latest: X.Y.Z`。
 - **`npm error code E404 ... GET https://registry.npmjs.org/-/v1/done?authId=***`**：**2FA 会话过期**，不是包名错、也不是网络问题（npm 轮询约 92 次 ≈4.6 分钟后作废该 authId）。重跑 `npm publish` 生成新链接即可，**不需要改版本号**——此时包一个字节都没上传。
 - **想用 `authId` 判断「这条链接属于哪次运行」——做不到，别试**：npm **自己**就把 authId 遮蔽成 `***` 写进日志，所以它不可能在任何日志里出现。0.4.3 发布时我用「authId 在日志里搜不到」推出过『这条链接不是我的运行』——那是**无效推理**（必然搜不到）。要归属请换指纹：轮询次数（92 次 = 超时；十几次就 200 = 当场确认成功）、时间戳、`~/.zsh_history`。
-- **判定发布成败，先读日志再查 registry**：日志里**没有任何 `PUT` 行** = 请求未到达；`PUT 401` + 轮询 92 次 + `GET 404` = 2FA 超时（真失败）；`PUT 202` + "being processed" = 已受理、等约 2 分钟；`exit 0` 且输出里有 `+ @jiajie-dev/dsh-connect-qoder@X.Y.Z` = 真发布（暂存时**没有**这一行）。完整三态表见 [`docs/RELEASE_EXPERIENCE.md`](docs/RELEASE_EXPERIENCE.md) §2。
+- **判定发布成败**：日志里没有 `PUT` 行 = 请求未到达；`PUT 401` + 轮询 92 次 + `GET 404` = 2FA 超时（真失败）；`PUT 202` + "being processed" = 暂存待批准。唯一权威判据是**第 8 步的三态表**（以直连 packument 为准，不以终端 `+` 行或 exit 0 为准）。历史实测见 [`docs/archive/RELEASE_EXPERIENCE.md`](docs/archive/RELEASE_EXPERIENCE.md) §2。

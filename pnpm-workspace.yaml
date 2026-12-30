@@ -12,20 +12,20 @@ nodeLinker: hoisted
 #
 # 为什么从 0.1.7 线上移：主树停在 0.1.7 时，`typecheck` / `test` 从未对着真宿主
 # 的声明跑过 —— 0.2.2-rc.1 的四处类型破坏就是这样漏出去的（见
-# docs/DSH-0.2.2-RC1-FOLLOWUP.md）。要覆盖 0.1.7 宿主，用 fixture 而不是主树。
+# docs/archive/DSH-0.2.2-RC1-FOLLOWUP.md）。要覆盖 0.1.7 宿主，用 fixture 而不是主树。
 #
 # rc.1 → rc.2 只加声明、不加破坏（本轮实测 0 处类型错误，见
-# docs/DSH-0.2.2-RC2-FOLLOWUP.md）：`dsh-llm-pi-ai` 给 replay 加了请求前缀摘要
+# docs/archive/DSH-0.2.2-RC2-FOLLOWUP.md）：`dsh-llm-pi-ai` 给 replay 加了请求前缀摘要
 # （`PrefixDigests`）与 `onThinkingOmitted` 观察点，`AttachmentError` 改为继承
 # `@deepseek-ai/dsh-error` 的 `HarnessError`，`dsh-client-ui-slots` 新增 `hoc`
 # 槽位种类 —— 都是**新增**面，插件均未触及。
 #
-# rc.2 → rc.3 连「新增面」都很少（见 docs/DSH-0.2.2-RC3-FOLLOWUP.md）：插件直接
+# rc.2 → rc.3 连「新增面」都很少（见 docs/archive/DSH-0.2.2-RC3-FOLLOWUP.md）：插件直接
 # import 的 11 个包 `lib/index.js` / `lib/client.js` 的 sha256 逐字节相同，改动集中
 # 在一个新 experimental bundle（DeepSeek 官网对话导出导入）及其所需的两个新槽
 # （`sidebar.session.action` 的 hoc、`workspace.picker` 的 Factory）。
 #
-# rc.3 → rc.5 跨 rc.4 / rc.5 两个版本（见 docs/DSH-0.2.2-RC5-FOLLOWUP.md）：两条
+# rc.3 → rc.5 跨 rc.4 / rc.5 两个版本（见 docs/archive/DSH-0.2.2-RC5-FOLLOWUP.md）：两条
 # 升级指南都落在 DeepSeek 模型面（拒答码 CONTENT_REFUSED、DeepSeek 模型搜索默认），
 # 插件不触及；import 的 11 个包里 10 个逐字节相同、dsh-llm 只新增一个错误码枚举。
 minimumReleaseAge: 0

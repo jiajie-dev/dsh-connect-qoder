@@ -441,7 +441,7 @@
 
 ### 文档
 
-- 新增 [`docs/DSH-0.2.2-RC5-FOLLOWUP.md`](docs/DSH-0.2.2-RC5-FOLLOWUP.md)：钉在 rc.5 的
+- 新增 [`docs/DSH-0.2.2-RC5-FOLLOWUP.md`](docs/archive/DSH-0.2.2-RC5-FOLLOWUP.md)：钉在 rc.5 的
   329 个 `@deepseek-ai/*` 依赖逐包 diff 的结果、两条升级指南的逐条核对（拒答码
   `CONTENT_REFUSED`、`DeepSeek` 模型搜索默认提供方）、`settings-general` / `sidebar`
   的 `client.js` 只差内嵌版本串（归一化后逐字节相同）、复现命令，以及「看起来要改
@@ -765,7 +765,7 @@
 
 ### 文档
 
-- 新增 [`docs/DSH-0.2.2-RC3-FOLLOWUP.md`](docs/DSH-0.2.2-RC3-FOLLOWUP.md)：钉在 rc.3 的
+- 新增 [`docs/DSH-0.2.2-RC3-FOLLOWUP.md`](docs/archive/DSH-0.2.2-RC3-FOLLOWUP.md)：钉在 rc.3 的
   329 个 `@deepseek-ai/*` 依赖逐包 diff 的结果（17 个有实质变化、11 个被 import 的
   逐字节相同）、槽位目录从 114 条到 116 条的逐条比对、复现命令，以及「看起来要改其实
   不用」的清单（新的 `sidebar.session.action` hoc 槽、`workspace.picker` Factory、
@@ -807,7 +807,7 @@
 
 ### 文档
 
-- 新增 [`docs/DSH-0.2.2-RC2-FOLLOWUP.md`](docs/DSH-0.2.2-RC2-FOLLOWUP.md)：逐包 diff、
+- 新增 [`docs/DSH-0.2.2-RC2-FOLLOWUP.md`](docs/archive/DSH-0.2.2-RC2-FOLLOWUP.md)：逐包 diff、
   六个真实文案的新旧分类对比、以及「看起来要改其实不用」的清单
   （`dsh-llm-pi-ai` 的 `PrefixDigests`/`onThinkingOmitted`、`HarnessError` 搬到
   `@deepseek-ai/dsh-error`、`ui-slots` 的 `hoc` 种类、`settings.launcher` 的
@@ -2090,7 +2090,7 @@
 
 ### 文档
 
-- 新增 [`docs/DSH-0.2.2-RC1-FOLLOWUP.md`](docs/DSH-0.2.2-RC1-FOLLOWUP.md)：逐条实测证据、
+- 新增 [`docs/DSH-0.2.2-RC1-FOLLOWUP.md`](docs/archive/DSH-0.2.2-RC1-FOLLOWUP.md)：逐条实测证据、
   复现脚本、落地记录，以及两处有意留下的缺口。
 - README 双语的「当前宿主基线」整节换成 0.2.2-rc.1 的实测结论（0.2.1-rc.4/rc.5 的逐条核查
   不再冒充「当前」）。
@@ -3065,7 +3065,7 @@ rc.3 的客户端改动全部是增量的，且都落在本插件用不到的地
 ### Fixed
 
 - **积分胶囊在池接管时显示被排除号的余额。**（用户实拍：面板高亮「当前选用
-  丁晓潇 100」，胶囊却读「QD AI · 773」——773 是已用量上限的 `ddd`。）根因：胶囊读
+  acct-demo 100」，胶囊却读「QD AI · 773」——773 是已用量上限的 `ddd`。）根因：胶囊读
   usage 文档的**文档级** `credits`，而那份文档是 `refreshUsage` 用第一发目标（选中号）
   读上来的；池开且选中号被排除时，真正计费的号另有其人，两个数必然分叉。现在胶囊读
   **此刻在计费那个号**的余额：优先表格逐号读数（面板打开/切号/测试后取），其次同一份
@@ -4398,7 +4398,7 @@ pi-ai 从 1.3.0 回落到 1.1.0 是同一 `^1.1.0` 范围重新解析的结果�
 
 宿主升级到 **DSH Desktop 0.2.1-rc.1**，随之把 pi-ai 从 0.85 换到 **1.x**。本次是**行为修复**而不是纯适配：宿主升级后，模型的工具调用会**静默失效** —— 不报错、网关也不拒，只是从此再也调不动任何工具。按语义化版本取 minor（改变了发往上游的请求体形态与「账号池开关」的实际含义）。
 
-调研与全部实测证据见 [`docs/DSH-0.2.1-RC1-FOLLOWUP.md`](docs/DSH-0.2.1-RC1-FOLLOWUP.md)。
+调研与全部实测证据见 [`docs/DSH-0.2.1-RC1-FOLLOWUP.md`](docs/archive/DSH-0.2.1-RC1-FOLLOWUP.md)。
 
 ### Fixed
 
@@ -4694,7 +4694,7 @@ pi-ai 从 1.3.0 回落到 1.1.0 是同一 `^1.1.0` 范围重新解析的结果�
 
 ## 0.3.0 (2026-10-12)
 
-三条主线：**每日签到真的接通了**（我早期把它判成「Qoder 没有签到」，那是没实测就下的结论）、**与 dsh-connect-workbuddy 的逐模块对等审计**，以及收尾的**国际版（global）对等审计**（结论见 [`docs/audit/AUDIT-REPORT.md`](docs/audit/AUDIT-REPORT.md)）。对等审计的每条都以 workbuddy 的已验证行为为基准，并对照 pi-ai / DSH 宿主源码逐条核实。
+三条主线：**每日签到真的接通了**（我早期把它判成「Qoder 没有签到」，那是没实测就下的结论）、**与 dsh-connect-workbuddy 的逐模块对等审计**，以及收尾的**国际版（global）对等审计**（结论见 [`docs/audit/AUDIT-REPORT.md`](docs/archive/audit/AUDIT-REPORT.md)）。对等审计的每条都以 workbuddy 的已验证行为为基准，并对照 pi-ai / DSH 宿主源码逐条核实。
 
 国际版审计最重要的结论**不是**国际版缺代码：一是它此前从未被执行过（`~/.dsh` 下没有 `.qoder-accounts.global.json` / `.qoder-pool.global.json`，CLI `doctor` 实测 `global: vault=0`），二是审计顺带挖出两个**双区域都受影响**的功能性 bug（账号转移的导出/导入往返、CLI 子命令分发）——见下面的 Fixed。
 

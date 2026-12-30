@@ -66,8 +66,8 @@ fallback（`trigger` 位胶囊在前，`menu` / `option` 在后）。不是裸�
 
 `model.badge` 那一支同理，**并且和数据来自哪里无关**：它是宿主目录里的字段
 （`LlmModelInfo.badge` → 选择器的 `props.model.badge`），我们不知道也不关心是谁填的，
-代码里没有任何「某个插件在场」的判断。规则见 dsh-connect-workbuddy 的
-`docs/MODEL-LABEL-SPEC.md` §4（同族共用的一套做法）。
+代码里没有任何「某个插件在场」的判断；这一委托规则由本仓库
+`tests/model-label.spec.tsx` 钉住。
 
 `tests/model-label.spec.tsx` 的「外来 provider 的委托」一节把这两条钉住：被委托的组件
 必须作为子元素渲染（它有自己的 hooks；直接函数调用会把两边的 hook 序列混在一起）；
