@@ -8,9 +8,9 @@
 
 - 国内版 / 国际版分开管理，配了 PAT 才显示对应模型。
 - 多 PAT 账号池：按可用性、临期积分与用户手动顺序排序，失败时自动换号；也可逐个测试、签到。
-- 积分与活动：显示余额与临期提示（不显示具体到期时刻）；活动原样展示，不混加专属积分包。
+- 积分与活动：行内显示余额与临期提示，点开明细可见积分包到期日；活动原样展示，不混加专属积分包。
 - 模型管理：刷新目录、勾选模型、查看倍率 / 上下文 / 思考档位，逐模型测试。
-- 本地安全：PAT 只在本机使用；对外请求走本地 shim 与 cosy 会话，不进入 pi-ai。
+- 本地安全：PAT 只在本机使用；pi-ai 只连本地回环 shim，真实 PAT 留在插件进程内、不交给 pi-ai。
 
 ## 安装
 
@@ -36,7 +36,7 @@ dsh plugin --profile desktop add .
 
 - PAT：国内版用 `QODERCN_PERSONAL_ACCESS_TOKEN`，国际版用 `QODER_PERSONAL_ACCESS_TOKEN`；插件详情页里保存的 PAT 优先。详细步骤见 [docs/PAT.md](docs/PAT.md)。
 - 账号池：开启后按可用性、临期积分、用户排序决定服务账号；失败时依次换号。签到与测试是手动动作，池为空时不执行。
-- 自动签到：`autoCheckin` 默认关闭；按 10:00 窗口先读活动状态（claimStatus / 先读活动状态）再领取，进度写入 `.qoder-auto-checkin.<region>.json`（issue #36）。
+- 自动签到：`autoCheckin` 默认关闭；按 10:00 窗口先按 `claimStatus` 读活动状态再领取，进度写入 `.qoder-auto-checkin.<region>.json`（issue #36）。
 - 窗口时刻：签到窗口写入 `.qoder-pool.<region>.json` 的 `windows` 字段；重启后仍可恢复。
 - 重试预算：`regions.<region>.retry` 配 `maxRetries`、`initialDelayMs`、`maxDelayMs`；`queueWaitMs: 0 = 关掉`。上游排队时插件最多等申报时长一次再重发（issue #29）。
 - 两种排队：`serviceAvailable: true` 表示排队等待、换号有意义；`serviceAvailable: false` 表示上游整体拒服务，换号也无效。

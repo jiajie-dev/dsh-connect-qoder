@@ -8,9 +8,9 @@ Connect Qoder (Lingma CN / Global) models to DeepSeek Harness, with a multi-acco
 
 - Separate CN / Global tabs; each region lists models only after a PAT is configured.
 - Multi-PAT account pool: rank by availability, soon-to-expire credits and manual order; fail over on errors, and test or check in each account.
-- Credits and campaigns: show balance and soon-to-expire hints (no exact expiry time); quote campaigns as-is and keep exclusive credit packages separate.
+- Credits and campaigns: show balance and soon-to-expire hints inline, with credit-package expiry dates in the detail popover; quote campaigns as-is and keep exclusive credit packages separate.
 - Model management: refresh the catalog, toggle models, inspect multiplier / context / reasoning tiers and run per-model probes.
-- Local security: the PAT stays on this machine; outbound requests use a local shim and cosy sessions, never pi-ai.
+- Local security: the PAT stays on this machine; pi-ai only talks to the local loopback shim, and the real PAT never reaches pi-ai.
 
 ## Install
 
@@ -37,7 +37,7 @@ The installed package is `@jiajie-dev/dsh-connect-qoder`; the DSH settings names
 
 - PAT: use `QODERCN_PERSONAL_ACCESS_TOKEN` for CN and `QODER_PERSONAL_ACCESS_TOKEN` for Global; the value saved on the plugin detail page wins. See [docs/PAT.md](docs/PAT.md).
 - Account pool: when enabled, availability, soon-to-expire credits and manual order decide the serving account; failures move to the next account. Check-in and tests are manual and do nothing when the pool is empty.
-- Auto check-in: `autoCheckin` is off by default; on the 10:00 window it reads the campaign status (claimStatus / reads the campaign status) before claiming, and writes progress to `.qoder-auto-checkin.<region>.json` (issue #36).
+- Auto check-in: `autoCheckin` is off by default; on the 10:00 window it reads `claimStatus` before claiming, and writes progress to `.qoder-auto-checkin.<region>.json` (issue #36).
 - Window timestamps: the check-in window is written to the `windows` field of `.qoder-pool.<region>.json` and survives restarts.
 - Retry budget: `regions.<region>.retry` uses `maxRetries`, `initialDelayMs` and `maxDelayMs`; `queueWaitMs: 0 = off`. On upstream queueing the plugin waits once for the declared delay before retrying (issue #29).
 - Two queue states: `serviceAvailable: true` means waiting in line and switching accounts can help; `serviceAvailable: false` means the upstream service is refusing requests and switching accounts does not help.
