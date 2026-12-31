@@ -534,22 +534,30 @@ describe('AccountPool render（workbuddy 单表同构）', () => {
       ['上游今日没有下发可领取的签到活动', 'row.poolCheckinNoActivity', 'row.poolAutoCheckinLastResult'],
       ['HTTP 503 upstream down', 'row.poolCheckinFailed', 'row.poolAutoCheckinFailed'],
     ] as const
-    for (const [message, cellKey, barKey] of cases) {
-      const { container, unmount } = await mountPool({
-        pool: {
-          ...poolFixture(),
-          autoCheckin: true,
-          autoCheckinToday: { done: 0, total: 2, pending: 2, lastError: message },
-        },
-      })
-      try {
-        const cell = container.querySelector('.dsm-qoder-pool-checkin')!
-        expect(cell.textContent).toContain(cellKey)
-        expect(cell.querySelector('span')?.getAttribute('title')).toBe(message)
-        expect(container.textContent).toContain(barKey)
-      } finally {
-        await unmount()
+    // 自动签到状态条只在 UTC+8 当日 10:00 之后出现；CI 常在 08:xx 跑，
+    // 不冻时钟会随运行时段红/绿漂移。
+    vi.useFakeTimers()
+    vi.setSystemTime(Date.parse('2026-12-30T02:30:00Z')) // 10:30 UTC+8
+    try {
+      for (const [message, cellKey, barKey] of cases) {
+        const { container, unmount } = await mountPool({
+          pool: {
+            ...poolFixture(),
+            autoCheckin: true,
+            autoCheckinToday: { done: 0, total: 2, pending: 2, lastError: message },
+          },
+        })
+        try {
+          const cell = container.querySelector('.dsm-qoder-pool-checkin')!
+          expect(cell.textContent).toContain(cellKey)
+          expect(cell.querySelector('span')?.getAttribute('title')).toBe(message)
+          expect(container.textContent).toContain(barKey)
+        } finally {
+          await unmount()
+        }
       }
+    } finally {
+      vi.useRealTimers()
     }
   })
 
